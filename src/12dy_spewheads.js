@@ -131,12 +131,12 @@ const ACID_COLOR = `{
    the heads read as smooth dark blobs: here the features are 2.4x larger, the tone painted in 7 steps, creases and veins drawn as hard
    lines, the stalk and the everted neck in ribbed bands, the mouth and throat lit enough to read; the wet highlight is a painted band
    (patchCommon), not a specular glint, so it cannot shimmer */
-const FLESH_P1 = FLESH_COLOR.replace('? 170.0 : 62.0', '? 90.0 : 26.0').replace('vSt.x * 370.0', 'vSt.x * 150.0')
+const FLESH_P1 = FLESH_COLOR.replace('? 170.0 : 62.0', '? 90.0 : 26.0').replace('bruise = s2l(vec3(0.21, 0.075, 0.17))', 'bruise = s2l(vec3(0.22, 0.06, 0.08))').replace('s2l(vec3(0.20, 0.11, 0.24)), vein * 0.55', 's2l(vec3(0.17, 0.05, 0.06)), vein * 0.55').replace('s2l(vec3(0.17, 0.07, 0.2)), vein * 0.8', 's2l(vec3(0.17, 0.05, 0.06)), vein * 0.8').replace('vSt.x * 370.0', 'vSt.x * 150.0')
   .replace('col *= 1.0 - 0.9 * vX.y;', 'col *= 1.0 - 0.6 * vX.y;')
   .replace('  gH = h; gRough', `  { col = mix(col, col * vec3(1.0, 0.85, 0.9), thin * 0.6); float L = max(dot(col, vec3(0.3, 0.59, 0.11)), 1e-4), Lq = max(floor(pow(L, 0.4545) * 7.0) / 7.0 + 0.04, 0.03);
     col *= pow(Lq, 2.2) / L;
     if (reg < 1.5 || reg > 3.5) col = mix(col, col * 0.4, step(0.25, crease));
-    if (reg < 1.5 || reg > 3.5) col = mix(col, s2l(vec3(0.22, 0.07, 0.26)), step(0.25, vein) * 0.85);
+    if (reg < 1.5 || reg > 3.5) col = mix(col, s2l(vec3(0.15, 0.04, 0.05)), step(0.25, vein) * 0.85);   // (veins dark maroon: no purple on the console's heads)
     if (reg < 0.5) col *= 0.72 + 0.28 * step(0.5, fract(vSt.x * 20.0));
     if (reg > 3.5) col *= 0.7 + 0.45 * step(0.5, fract(vSt.x * 150.0 / 6.2832 + 0.25));
     if (reg > 1.5 && reg < 2.5) col = max(col, s2l(vec3(0.36, 0.09, 0.08)) * (1.0 - 0.55 * vX.y)); }
@@ -153,7 +153,7 @@ function patchCommon(sh, pars, color, tube, rim, lab) {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (PS ? '' : 'normal = perturbN(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)) * gBump, faceDirection);'))
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gSSS;' + (rim ? '\ntotalEmissiveRadiance += ' + (lab ? 'vec3(0.62, 0.16, 0.2) * 1.3' : 'vec3(0.5, 0.2, 0.13)') + ' * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6) * 0.5 * uRimK * diffuseColor.rgb;' : ''))
     .replace('#include <aomap_fragment>', 'reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(0.95, 0.76, 0.55);\n#include <aomap_fragment>');
-  if (lab && PS && rim) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float hb = smoothstep(0.9, 0.95, dot(normalize(vNormal), normalize(vec3(-0.35, 0.75, 0.55)))); totalEmissiveRadiance += vec3(0.30, 0.19, 0.13) * hb * 0.3 * (0.5 + 0.5 * (1.0 - gRough)); }');   // (ps1: the wet highlight painted, a soft band fixed to the lens side, warm)
+  if (lab && PS && rim) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float hb = smoothstep(0.955, 0.975, dot(normalize(vNormal), normalize(vec3(-0.35, 0.75, 0.55)))); totalEmissiveRadiance += vec3(0.42, 0.26, 0.17) * hb * 0.35 * (0.5 + 0.5 * (1.0 - gRough)); }');   // (ps1: the wet highlight painted, a soft band fixed to the lens side, warm)
   if (lab) sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = spwLabOut(gl_FragColor.rgb);\n#include <tonemapping_fragment>')
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = gRough;')
     .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\nmaterial.specularShininess = 14.0; material.specularColor = vec3(0.16, 0.12, 0.1);')   // (ps1: the lab's broad sheen, whatever 16a/16b set)
