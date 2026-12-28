@@ -148,7 +148,7 @@ if (!LOOK.ps1) {
     const tooth = (x, y0, y1, w, bone, off) => { const b0 = TB.n, zf = (y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
       const q = [[x - w, y0], [x + w, y0], [x - w * 0.72, y1], [x + w * 0.72, y1]].map(([qx, qy]) => hpt(qx, qy, zf(qy), off)), n = headNrm(new V(x, y0, zf(y0)).normalize());
       q.forEach((p, k) => pushVert(TB, p, n, 0, 0, [[bone, 1]], k < 2 ? SH : IV)); TB.idx.push(b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3); };
-    const TO = FOPT.teeth;
+    const TO = FOPT.teeth, LOW = FACE20 ? 0.028 : 0.11;   /* (face20: the lower teeth are a thin ivory edge along the lip with the dark mouth behind; the deep strip read as a pale oval filling an open cry) */
     /* round 17 teeth: a curved strip of enamel along the lip (T1 a solid band with faint divisions, T2 the same, small and set back behind the lips) */
     const band = (X, n, y0f, y1f, bone, off, divK) => { const b0 = TB.n, zf = (x, y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
       for (let i = 0; i <= n; i++) { const x = lerp(-X, X, i / n), ya = y0f(x), yb = y1f(x), dv = divK && i % divK === 0 && i > 0 && i < n ? 0.84 : 1, nn = headNrm(new V(x, ya, zf(x, ya)).normalize());
@@ -158,18 +158,18 @@ if (!LOOK.ps1) {
       addGeo("skin", "fluff", new THREE.ConeGeometry(upR, upL, 6), M4(up.x, up.y - 0.0055 + (0.0135 - upL) * 0.75, up.z, 0.2, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfffbee) });
       addGeo("skin", "fluff", new THREE.ConeGeometry(loR, loL, 6), M4(lo.x, lo.y + 0.003 - (0.0085 - loL) * 0.5, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfffbee) }); };
     if (TO === "1" || TO === "2") { const hid = TO === "2", q2 = (x, X) => (x / X) ** 2;
-      band(0.24, 24, () => LIP_MID + 0.1, (x) => LIP_MID + (hid ? 0.01 : -0.006) + 0.012 * q2(x, 0.24), R.head, (x) => (hid ? -0.0064 : -0.0047) - 0.0022 * q2(x, 0.24), 3);
-      band(0.21, 22, () => LIP_MID - 0.11, (x) => LIP_MID + (hid ? -0.012 : 0.002) - 0.01 * q2(x, 0.21), R.mouth, (x) => (hid ? -0.0078 : -0.0062) - 0.0022 * q2(x, 0.21), 3);
+      band(0.24, 24, () => LIP_MID + (FACE20 ? 0.03 : 0.1), (x) => LIP_MID + (hid ? 0.01 : -0.006) + 0.012 * q2(x, 0.24), R.head, (x) => (hid ? -0.0064 : -0.0047) - 0.0022 * q2(x, 0.24), 3);
+      band(0.21, 22, () => LIP_MID - LOW, (x) => LIP_MID + (hid ? -0.012 : 0.002) - 0.01 * q2(x, 0.21), R.mouth, (x) => (hid ? -0.0078 : -0.0062) - 0.0022 * q2(x, 0.21), 3);
       for (const s of [-1, 1]) hid ? fang(s, 0.009, 0.0024, 0.006, 0.002, 0.0012) : fang(s, 0.011, 0.003, 0.0075, 0.0026, 0.0004);
     } else if (TO === "3") {                                                    // T3: the picket row tidied: no gap, shorter, set back, smaller fangs
       for (let i = -5; i <= 5; i++) { const x = i * 0.042, k = Math.min(2, Math.abs(i));
-        tooth(x, LIP_MID + 0.1, LIP_MID - 0.005 + 0.012 * k * 0.5, 0.022, R.head, -0.0054 - 0.0006 * Math.abs(i));
-        tooth(x * 0.92, LIP_MID - 0.11, LIP_MID - 0.002 - 0.008 * k * 0.5, 0.021, R.mouth, -0.007 - 0.0006 * Math.abs(i)); }
+        tooth(x, LIP_MID + (FACE20 ? 0.03 : 0.1), LIP_MID - 0.005 + 0.012 * k * 0.5, 0.022, R.head, -0.0054 - 0.0006 * Math.abs(i));
+        tooth(x * 0.92, LIP_MID - LOW, LIP_MID - 0.002 - 0.008 * k * 0.5, 0.021, R.mouth, -0.007 - 0.0006 * Math.abs(i)); }
       for (const s of [-1, 1]) fang(s, 0.0105, 0.0029, 0.0072, 0.0025, 0.0008);
     } else {
     for (let i = -5; i <= 5; i++) { const x = i * 0.047; if (Math.abs(i) === 2) continue;             // the gap is where the fang sits
-      tooth(x, LIP_MID + 0.1, LIP_MID - 0.012 + 0.012 * Math.min(2, Math.abs(i)) * 0.5, 0.02, R.head, -0.0042 - 0.0006 * Math.abs(i));
-      tooth(x * 0.92, LIP_MID - 0.11, LIP_MID + 0.004 - 0.008 * Math.min(2, Math.abs(i)) * 0.5, 0.019, R.mouth, -0.0058 - 0.0006 * Math.abs(i)); }
+      tooth(x, LIP_MID + (FACE20 ? 0.03 : 0.1), LIP_MID - 0.012 + 0.012 * Math.min(2, Math.abs(i)) * 0.5, 0.02, R.head, -0.0042 - 0.0006 * Math.abs(i));
+      tooth(x * 0.92, LIP_MID - LOW, LIP_MID + 0.004 - 0.008 * Math.min(2, Math.abs(i)) * 0.5, 0.019, R.mouth, -0.0058 - 0.0006 * Math.abs(i)); }
     for (const s of [-1, 1]) {
       const up = hpt(s * 0.096, LIP_MID + 0.05, 0.9, -0.0046), lo = hpt(s * 0.083, LIP_MID - 0.045, 0.88, -0.0066);
       addGeo("skin", "fluff", new THREE.ConeGeometry(0.0034, 0.0135, 6), M4(up.x, up.y - 0.0055, up.z, 0.2, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfffbee) });
