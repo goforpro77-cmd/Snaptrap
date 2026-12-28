@@ -35,6 +35,7 @@ const SETUP_LIST = [
   ["snaptrap-open-hang", "Hanging on: nearer lens, her face fills a third of the frame (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-bite", "The bite: seen through a section cut of the funnel wall (round 22, needs X-ray on)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-kick", "From below: her legs really kick, slowing as the collar takes her (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-miss", "The hack: a 0.4 s beat after the miss, blade down, it rears over her (round 22; film 0.4 s longer)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-r22", "Opening shot fixes (round 22): the face shot in the taunt 0.8 s, she is in frame from the first frame over the lip", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-gulp", "The gulp look (a held second in the throat's mouth)", [["on", "On: 1 s longer; the funnel's gulp seen from above"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],

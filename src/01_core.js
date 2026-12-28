@@ -86,7 +86,14 @@ const OPEN20 = (() => { try { return localStorage.getItem("snaptrap-open20") !==
 /* open20 batch 3: THE FEELERS TAUNT HER. localStorage `snaptrap-open-taunt` = "on" (default) | "off"; needs the bold feelers. OPEN_X scene seconds are inserted
    at T_TAUNT (where "Wrist vine" cut in, 12.75 s): she has cut one feeler and twists round to look, two more rise out of the pit and stand over her, one
    creeps in to her face, feints, she hacks at it and it sways back; then the wrist grab plays as before. Every anchor from T_WRIST on is OPEN_X later */
-const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vines") !== "classic" && localStorage.getItem("snaptrap-open-taunt") !== "off"; } catch (e) { return true; } })() ? 3.4 : 0;
+const OPEN_X0 = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vines") !== "classic" && localStorage.getItem("snaptrap-open-taunt") !== "off"; } catch (e) { return true; } })() ? 3.4 : 0;
+/* open22 (parent): THE MISS BEAT. localStorage `snaptrap-open-miss` = "on" (default) | "off"; needs the taunt and open21's hack. MISS_X scene seconds are inserted
+   in the taunt at T_MISS (TAUNT_FEINT + 0.66; 0.40 s, not 0.35: at 0.34-0.36 her hand met the funnel wall 1-11 mm at 22.9, phase luck. The chop has gone through where the feeler hung, her blade is down in the dirt): she is held there, blade low, staring
+   up at it as it rears back over her, before she hauls the blade up again. The taunt is that much longer (OPEN_X carries it, so every anchor from T_TAUNT1 on comes
+   MISS_X later and the open-taunt row of FILM_INSERTS is that much longer). What is keyed inside the taunt (her pose, the feeler, the hack's lens, the late face
+   cue) runs on tauntW(t): the taunt's own clock, which settles to a stop over the beat and picks up where it was */
+const MISS_X = OPEN_X0 > 0 && (() => { try { return localStorage.getItem("snaptrap-open-hack") !== "off" && localStorage.getItem("snaptrap-open-miss") !== "off"; } catch (e) { return true; } })() ? 0.4 : 0;
+const OPEN_X = OPEN_X0 + MISS_X;
 /* open20 batch 7: A LOOK AT HER OVER THE BONES. localStorage `snaptrap-open-camp` = "on" (default) | "off". CAMP_X scene seconds are inserted at T_CAMP (5.7 s, the end of
    "The last camp"): an added shot from past the camp, low, her face over the bones and the pack as she reads it. Every anchor from T_SEE on is CAMP_X later
    (OPEN_S = both of this act's inserts, for the anchors after the taunt) */
@@ -125,6 +132,10 @@ const BITE22 = (() => { try { return localStorage.getItem("snaptrap-open-bite") 
 const KICK22 = (() => { try { return localStorage.getItem("snaptrap-open-kick") !== "off"; } catch (e) { return true; } })();   // (open22: a real kick in "From below: her legs kick": big alternating scissor, slowing as the collar takes her, 10_pose kick22)
 const OPEN22 = (() => { try { return localStorage.getItem("snaptrap-open-r22") !== "off"; } catch (e) { return true; } })(), TAUNT_FACE = OPEN22 ? 0.9 : 1.3;
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
+const T_MISS = TAUNT_FEINT + 0.66;
+const tauntW = (t) => { if (!(MISS_X > 0) || t <= T_MISS) return t; const u = (t - T_MISS) / MISS_X; return u >= 1 ? t - MISS_X : T_MISS + MISS_X * u * (1 - u) * (1 - 2 * u); };   // (slope 1 at both ends, within 0.034 s of T_MISS between: what was under way eases to rest, gives a little, goes on)
+const tauntI = (x) => (MISS_X > 0 && x > T_MISS ? x + MISS_X : x);   // (a time on the taunt's clock, in scene time)
+const missBeat = (t) => { if (!(MISS_X > 0) || t <= T_MISS || t >= T_MISS + MISS_X + 0.12) return 0; const s3 = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; return s3(T_MISS, T_MISS + 0.12, t) * (1 - s3(T_MISS + MISS_X - 0.08, T_MISS + MISS_X + 0.12, t)); };   // (0..1 over the beat: her look up at it, its rearing back)
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
    in the opening (10_pose: poseBase, the slide into the throat, bgStruggle) ran on raw scene time, so each insert moved which frames a kick landed on (clip_check caught a
    different foot each time). openPh(t) is the scene clock with this act's inserts taken out: what t was in the film without them. It steps back at the END of each insert,

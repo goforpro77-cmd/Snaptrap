@@ -147,7 +147,7 @@ function handLayer(P, t) {
   const sw = sm(T_SLASH - 0.45, T_SLASH - 0.3, t) * (1 - sm(T_SLASH + 0.15, T_SLASH + 0.4, t)), wrist = sm(T_WRIST - 0.05, T_WRIST + 0.05, t) * (1 - sm(T_ANCHOR - 0.35, T_ANCHOR - 0.2, t));
   for (const i of [0, 1]) {
     let w = Math.max(brace, claw) * fade; if (i === 0) w *= (1 - sw) * (1 - wrist);
-    const hk = HACK21 ? sm(0.05, 0.55, t - T_TAUNT) * (1 - sm(OPEN_X - 0.34, OPEN_X - 0.04, t - T_TAUNT)) : 0;   // (open21, the hack: the pose's own IK has her blade arm (it comes in as P.ikL and outweighs the clawing below))
+    const hk = HACK21 ? sm(0.05, 0.55, tauntW(t) - T_TAUNT) * (1 - sm(OPEN_X0 - 0.34, OPEN_X0 - 0.04, tauntW(t) - T_TAUNT)) : 0;   // (open21, the hack: the pose's own IK has her blade arm (it comes in as P.ikL and outweighs the clawing below))
     if (w <= 0 && !(EASE21 && i === 1 && t > T_HANG - 0.24 && fade >= 1)) continue;
     const bp = h.clone().addScaledVector(fw, 0.82).addScaledVector(sd, (i ? 1 : -1) * 0.3).setY(0.03);
     const p = claw > 0 ? clawHand(i, t).lerp(bp, brace / Math.max(brace + claw, 1e-3)) : bp;
