@@ -316,3 +316,39 @@ wall on a concave cut of her (between her legs, round her tail).
 
 Off path: still_ab classic vs dev 10/10 0.000 %, default vs dev 5/5 0.000 %; seek OK on both models.
 Stills and clip: `img/r19/clamp/b15_skin_39_classic_left_on_right_ps1_top.png`, `img/r19/clamp/b15_skin_wave_38.4-41.6_ps1_classic_left_on_right.mp4`.
+
+## Batch 16: both sphincters on her drawn body (snaptrap-sph-skin, default classic)
+
+Measured: the gap from the purse-string's inner lip (on each bearing, the row closest to the ring's axis) to her body, by point-to-triangle distance
+to her skinned, squashed mesh.
+- **36-41 s:** no ring mesh is near her (throat 2.2 m+, cardia 1.3 m+). The "valve" in those shots is the gullet clamp's own rows (thR / gcR hold
+  ~33 rows on her from 32 to 58 s), so its gap is batch 15's (snaptrap-gul-skin).
+- **Cardia (58-65.5) and throat at the gulp (29.5-31):** the lip lay ON her proxy (1-9 mm, no pass-through) but 50-110 mm off her body as drawn. Her
+  hips capsules are round (r 165-190 mm) where her drawn waist is flatter (100-130 mm off their axis front and back), and 12a6 squashes her further.
+
+The toggle (07d):
+- psDrawn: a fixed subsample of her skinned vertices (≤ 2400 PS1 / 3200 detailed), skinned on the CPU and put through 12a6's squash, once a frame,
+  only while a ring is near.
+- psHull: cut from those points (discs r 20 / 12 mm) instead of her capsules. Each point slides in from the axis over a wide band (≥ 4.5 cm).
+- The band (her outline): a 3-frame trailing mean, fresh after a seek.
+- The last guard: clears her drawn points, not her proxy.
+- The strands' anchor (C.inR): walked out to clear her proxy. Hung from inside it, they were thrown out across the shot.
+- No `updateMatrixWorld` mid-frame: one threw a line up out of the ring.
+
+Lip to her drawn body, median mm (classic → on):
+
+| | detailed | PS1 |
+|---|---|---|
+| throat 29.5-30.5 | 51-68 → 11-18 | 69-80 → 22-28 |
+| cardia 60.8-65.5 | 51-100 → 4-15 | 69-109 → 10-31 |
+
+Gates with it on: seek OK on both models; clip_check 30-68 identical to dev on both; wrack within shots identical (5 bins, p99 3.03 / 3.08).
+**But the rim moves:** velocity reversal of its vertices over 61-64 s is p95 / p99 0 / 4.2 mm a frame classic vs 0.4 / 8.5 on (detailed), 0.5 / 7.8
+(PS1). Her own skin within 25 cm of the ring is 0 / 4.0 (detailed) and 0.6 / 8.0 (PS1), so on PS1 it moves with her, while on detailed it moves about
+twice as much as she does. Off by default for a review by eye.
+
+Off path: still_ab default vs dev 6/6 0.000 %, classic vs dev 8/8 0.000 %.
+
+**Parent, after the stills: on by default for PS1** (row value `auto`), where the rim moves with her skin. Detailed stays classic until its rim p99 is <= 5 mm a frame. Checked: detailed default vs dev 3/3 0.000 %, PS1 classic vs dev 3/3 0.000 %; seek OK on both models.
+Clips: `img/r19/clamp/b16_cardia_60.8-66.4_{ps1,detailed}_classic_left_on_right.mp4`, `img/r19/clamp/b16_throat_29.3-31.2_{ps1,detailed}_classic_left_on_right.mp4`;
+stills `img/r19/clamp/b16_rings_classic_left_on_right_ps1_top4_detailed_bottom4.png`.
