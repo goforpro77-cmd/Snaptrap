@@ -759,7 +759,7 @@ const BG_BEATS = [[-2.45, 0.8, -1.55, -2.45, -0.8, -1.55, 0.2, 0.3, 0.12, 0.3], 
   [-2.35, 0.75, -1.65, -3.0, -0.3, -0.15, -0.95, 0.9, -0.05, 0.7],                    // right hand high
   [-2.6, 0.95, -0.9, -2.6, -0.95, -0.9, -1.0, 1.0, -0.15, 1.0]];                      // kick and gasp: arms thrown wide up the funnel
 // (her arms stay in the cone over her head: herContain swings anything held out to the sides back in, against the collar and the funnel)
-const _bgB = new Array(10);
+const _bgB = new Array(10), STUCK_HEAD = -0.9, STUCK_LEN = 0.6;
 function bgStruggle(P, t, w, bite, biteH = bite) {
   if (!(w > 0)) return; const tq = openPh(t);   // (open21: her idle motion on the film's clock without the opening's inserts, 01_core)
   const ph = (t - T_THROAT) / 0.34 + 0.6 * afbm(tq * 0.45, 141), k = Math.floor(ph), f = ph - k, e = f * f * (3 - 2 * f), n = BG_BEATS.length;
@@ -769,6 +769,8 @@ function bgStruggle(P, t, w, bite, biteH = bite) {
   P.lSh = [lerp(P.lSh[0], _bgB[0] + tr, w), lerp(P.lSh[1], _bgB[1], w)]; P.rSh = [lerp(P.rSh[0], _bgB[3] + tr2, w), lerp(P.rSh[1], _bgB[4], w)];
   P.lEl = lerp(P.lEl, _bgB[2] - 0.08 * Math.abs(tr2), w); P.rEl = lerp(P.rEl, _bgB[5] - 0.08 * Math.abs(tr), w);
   P.headX = lerp(P.headX, _bgB[6], w); P.mouth = lerp(P.mouth, _bgB[7], w); P.spine = lerp(P.spine, _bgB[8], w); P.headY += 0.25 * afbm(tq * 1.6, 142) * w;
+  if (STUCK22) { const a0 = T_THROAT + 0.5 + THR_P - 0.02, hw = sm(a0 - 0.16, a0 + 0.02, t) * (1 - sm(a0 + STUCK_LEN, a0 + STUCK_LEN + 0.2, t)) * w;   // (open22, "Stuck in the throat (her face)": for that shot her head is up and back, face strained to the lens, mouth wide; the brace beat and the bite no longer drop her chin in it)
+    P.headX = lerp(P.headX, STUCK_HEAD - 0.06 * Math.sin((t - a0) / STUCK_LEN * Math.PI), hw); P.headY *= 1 - 0.6 * hw; P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.85), hw); }
   const kk = Math.sin(tq * 15 + 2 * afbm(tq, 143)), ka = 0.5 * _bgB[9] * w;                   // the kick beat throws her legs hardest
   P.lHip += ka * kk; P.rHip -= ka * kk; P.lKnee += 0.6 * ka * Math.max(0, kk); P.rKnee += 0.6 * ka * Math.max(0, -kk);
 }
