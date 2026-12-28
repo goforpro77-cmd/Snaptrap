@@ -10062,7 +10062,7 @@ function stoClenchPress(P, t, limp = 0, under = 0) {
   const c0 = T_CLENCH + 0.35, tau = t - c0; if (tau < -0.5 || tau > 6 * 1.55 + 1) return;   // (sto19's own press times: T_CLENCH + 0.35 + k 1.55, k = 0..5)
   const pr = (x) => { if (x < 0 || x >= 6 * 1.55) return 0; const ph = x % 1.55; return ph < 0.3 ? sst(ph / 0.3) : ph < 1.02 ? 1 : 1 - sst((ph - 1.02) / 0.38); };
   const k = (1 - 0.5 * limp) * (1 - 0.6 * under), cr = pr(tau) * k, rel = pr(tau - 0.3) * (1 - pr(tau)) * k;
-  const c1 = T_CLENCH + 0.95, bs = typeof tnBindSq === "function" ? clamp(tnBindSq(t) || 0, 0, 1) : -1;   // (sph18's helix cinch, 12c: how far the waist coil has cinched (last frame's); -1: not there, the time stand-in)
+  const c1 = T_CLENCH + 0.95, bs = typeof tnBindSq === "function" && typeof TN_BIND !== "undefined" && TN_BIND ? clamp(tnBindSq(t) || 0, 0, 1) : -1;   /* (r21: with sph18's coil toggle off tnBindSq is 0 throughout, which held the cinch off: the time stand-in then) */   // (sph18's helix cinch, 12c: how far the waist coil has cinched (last frame's); -1: not there, the time stand-in)
   const cn = (bs >= 0 ? sst(bs) : sst((t - c1) / 0.3) * (1 - sst((t - c1 - 0.9) / 0.9))) * k, gs = (bs >= 0 ? sst((bs - 0.25) / 0.15) * (1 - sst((bs - 0.75) / 0.25)) : sst((t - c1) / 0.12) * (1 - sst((t - c1 - 0.3) / 0.45))) * k, q = Math.max(cr, cn);   // (the gasp as it bites, 0.3-0.4, gone by full: sph18)
   if (q <= 0 && rel <= 0) return;
   P.sqS = Math.max(P.sqS || 0, 0.075 * cr + 0.06 * cn);
