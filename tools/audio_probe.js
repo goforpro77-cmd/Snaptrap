@@ -74,7 +74,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   fs.mkdirSync(opt.out, { recursive: true }); const P = (f) => path.join(opt.out, opt.tag + f);
   fs.writeFileSync(P('film.wav'), Buffer.from(R.wav, 'base64')); delete R.wav;
   // doubles: the same cue name twice within 60 ms of scene time; silence: runs of seconds under -50 dBFS RMS while the film plays
-  const dbl = []; for (let i = 1; i < R.cues.length; i++) for (let k = i - 1; k >= 0 && R.cues[i][1] - R.cues[k][1] < 0.06; k--) if (R.cues[k][2] === R.cues[i][2] && R.cues[k][4] === R.cues[i][4]) dbl.push([R.cues[i][1], R.cues[i][2], +(R.cues[i][1] - R.cues[k][1]).toFixed(3)]);
+  const dbl = []; for (let i = 1; i < R.cues.length; i++) for (let k = i - 1; k >= 0 && R.cues[i][0] - R.cues[k][0] < 0.5; k--) if (Math.abs(R.cues[i][1] - R.cues[k][1]) < 0.06 && R.cues[i][0] - R.cues[k][0] < 0.12 && R.cues[k][2] === R.cues[i][2] && R.cues[k][4] === R.cues[i][4]) dbl.push([R.cues[i][1], R.cues[i][2], +(R.cues[i][1] - R.cues[k][1]).toFixed(3)]);
   const gaps = []; { let g0 = -1; R.rows.forEach((r, i) => { const q = r.rms < -50; if (q && g0 < 0) g0 = i; if ((!q || i === R.rows.length - 1) && g0 >= 0) { if (i - g0 >= 2) gaps.push([R.rows[g0].t, R.rows[i].t, i - g0]); g0 = -1; } }); }
   const rep = { html: opt.html, opt, info, from, to, sr, total: R.tot, cueTiming: R.lateS, doubles: dbl, silences: gaps, events: R.ev, rows: R.rows, cues: R.cues, map: R.map, ptrace: R.ptrace, errors: errs };
   fs.writeFileSync(P('probe.json'), JSON.stringify(rep).replace(/\},\{/g, '},\n{').replace(/\],\[/g, '],\n['));

@@ -12,6 +12,18 @@ const _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion(), _sv = new V()
    them back up the tube against the way she is driven. SECG is set per frame from scene time (secondaryMotion), so it is seek-safe. */
 const SECG = { on: false, t: 0, sq: 0, wet: 0, kick: 0, dx: 0, dy: 0, dz: 0 };
 let TAIL_C = null;
+/* end20 (qa19 60, the parent): in the everter sequence's cower her tail hung in front of her, between her legs: the wall is at her back
+   and the containment brought it forward. From the cower to the sequence's end each link is turned toward a line out from the tail's root
+   to her LEFT, then forward along her flank and curling down by her thigh, never across her front. A bias on the bones after the chain
+   and the first swing-in (a pull on the chain's particles alone did not reach the picture: the swing-in re-places them); the calm and the
+   rate limit after it ease it, and the wall's second swing-in keeps the last word (11b herContain). In over 0.6 s, out over 0.5 s. */
+const END20_TS = { w: 0 }, END20_TSD = [[-1, -0.3, -0.1], [-0.75, -0.5, 0.3], [-0.35, -0.65, 0.6], [-0.1, -0.6, 0.85], [-0.05, -0.5, 0.9], [0.1, -0.7, 0.75], [0.2, -0.85, 0.5], [0.25, -0.95, 0.25]].map((a) => new V(a[0], a[1], a[2]).normalize());
+const _tsQ = new THREE.Quaternion(), _tsP = new THREE.Quaternion(), _tsR = new THREE.Quaternion(), _tsD = new V(), _tsW = new V();
+function end20TailSide(tt) { const e = END20_TS; e.w = 0; if (!END20 || !EVS_ON || escapeAt !== null) return;
+  const u = tt - T_EVS0; if (u < EVS.aSpew - 0.95 || tt > T_EVS1 + 0.5) return; e.w = sm(EVS.aSpew - 0.95, EVS.aSpew - 0.35, u) * (1 - sm(T_EVS1, T_EVS1 + 0.5, tt)); if (!(e.w > 0)) return;
+  R.pelvis.getWorldQuaternion(_tsP);
+  R.tail.forEach((b, i) => { b.parent.updateMatrixWorld(true); b.updateMatrixWorld(true); b.getWorldQuaternion(_tsQ); _tsD.set(0, -1, 0).applyQuaternion(_tsQ); _tsW.copy(END20_TSD[Math.min(i, END20_TSD.length - 1)]).applyQuaternion(_tsP);
+    _tsR.setFromUnitVectors(_tsD, _tsW); _tsR.multiply(_tsQ); b.parent.getWorldQuaternion(_tsQ); _tsR.premultiply(_tsQ.invert()); b.quaternion.slerp(_tsR, e.w); }); R.tail[0].updateMatrixWorld(true); }
 function secChain(bones, tipLocal, o) {
   const n = bones.length;
   const c = { bones, tipLocal, stiff: o.stiff, damp: o.damp || 0.06, grav: o.grav || 0, maxAng: o.maxAng || 1.1, X: [], Xp: [], T0: [], T1: [], len: [], out: bones.map(() => new THREE.Quaternion()), ok: false };
