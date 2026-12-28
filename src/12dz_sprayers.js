@@ -408,6 +408,25 @@ function spwLabLights(t) {
   const face = dh < 2.1 ? sm(spwLabK.angle * 0.9, spwLabK.angle * 1.6, ang) : 1;   // (her face out of the cone: the key fades as the cone nears it)
   spwLabK.intensity = (LOOK.ps1 ? 3.0 : 5.5) * w * face;
 }
+/* fix18 r21 (the lab's motion; snaptrap-spwlabm, default on, off = v41.06): the lab's weave and bob on the head (spwFrame), and its
+   speed capped at 1.0 m/s (spwHeadCap: the guard pushes jerked S2 and S4 up to ~3 m/s in a frame). Not in 110-113.8 (B's window);
+   state per distinct time, a seek or a cut-sized gap resets it */
+const SPW_LABM = !!SPHD && SPHD.LAB && (() => { try { return localStorage.getItem("snaptrap-spwlabm") !== "off"; } catch (e) { return true; } })();
+const spwLabWin = (t) => 1 - sm(109.6, 110.0, t) * (1 - sm(113.8, 114.2, t));
+const SPW_CAP = [];
+const SPW_TCAP = [], _tcD = new V();
+function spwTipCap(i, n, t, vmax) {   // (the drawn tip, after every guard: capped too; the correction blended down the stalk (s^2), so it bends, no kink)
+  const o = (n - 1) * 3; _tcD.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); const v = _tcD.clone();
+  spwHeadCap(16 + i, t, v, vmax); _tcD.subVectors(v, _tcD); if (_tcD.lengthSq() < 1e-12) return;
+  for (let j = 0; j < n; j++) { const s = j / (n - 1), w = s * s; SPW_PC[j * 3] += _tcD.x * w; SPW_PC[j * 3 + 1] += _tcD.y * w; SPW_PC[j * 3 + 2] += _tcD.z * w; }
+}
+function spwHeadCap(i, t, v = _sH, vmax = 1.0) {
+  const C = SPW_CAP[i] || (SPW_CAP[i] = { t: -1e9, p: new V(), t0: -1e9, p0: new V(), ok: false });
+  if (t !== C.t) { C.t0 = C.t; C.p0.copy(C.p); C.ok0 = C.ok; C.t = t; }
+  const dt = t - C.t0;
+  if (C.ok0 && dt > 0 && dt <= 0.1 && spwLabWin(t) > 0.999) { const d = v.distanceTo(C.p0), mx = vmax * dt; if (d > mx) v.sub(C.p0).multiplyScalar(mx / d).add(C.p0); }
+  C.p.copy(v); C.ok = true;
+}
 const SPW_TI = (t) => SPW_CALM ? t * 0.55 + 2.0 : t, SPW_IA = SPW_CALM ? 0.75 : 1;
 const SPW_VE = [], SPW_VE0 = [], _veT = [], _veP = [];
 function spwVEase(k, v, t, tau) {   // (a point eased over time, per slot; state per distinct time; a seek resets it)
@@ -507,6 +526,9 @@ function spwFrame(S, i, t, py) {
     _sTg.addScaledVector(_lnD, 0.1); }   // (and it aims at her own side of it: the mouths stay apart)
   else { const hs = SPHD ? 1.35 : 1; _sH.copy(_sTg).add(new V(0, 0.5 * hs + (bob - 0.06) * tw, 0)).addScaledVector(_sF, -0.34 * hs).addScaledVector(_sW, S.lean + wv * tw); }   // (12dy: held further off her: the everter's proboscis reaches the rest)
   if (EVS_ON && i < 2 && evsOn(t)) evsPlace(i, t, ti);   // (round 19: the everter sequence places A and B)
+  if (SPW_LABM && !S.over) { const c = sphC(S, t), idle = clamp(1 - sm(1.7, 2.2, c) + sm(5.5, 6.0, c), 0, 1), wb = spwLabWin(t) * (1 - 0.7 * tw), sd = i * 2.1 + 0.7;   // (fix18 r21: the lab's weave and bob, in real time, never quite still; before the guards, which still clear it)
+    const lw = (0.12 * Math.sin(t * 0.85 + sd) + 0.05 * Math.sin(t * 1.9 + 2 * sd)) * (0.35 + 0.65 * idle) * 0.8 * wb, lb = (0.05 * Math.sin(t * 0.6 + sd) + 0.025 * Math.sin(t * 1.4 + 3 * sd)) * (0.4 + 0.6 * idle) * 0.8 * wb;
+    _sH.addScaledVector(_sW, lw); _sH.y += lb; }
   _sTg.addScaledVector(_sW, 0.12 * Math.sin(ti * 1.05 + i + 0.7) * tw);
   sprInside(_sH, t, 0.24);
   if (SPW_CALM) { spwVEase(i * 2, _sTg, t, 0.12); spwVEase(i * 2 + 1, _sH, t, 0.12); }   // (batch 7: her pose snaps 15 cm in a frame at 72.65 (the clench); its aim follows her eased)
@@ -515,6 +537,7 @@ function spwFrame(S, i, t, py) {
   _sH.lerp(_sR, 0.38 * ret);
   const reach = _sH.distanceTo(_sR), sL = S.len * evsLen(i, t); if (reach > sL) { _sC.copy(_sH).sub(_sR).normalize(); _sH.copy(_sR).addScaledVector(_sC, sL); }   // (evsLen: the everter sequence lets A and B out further)
   if (SPW_EVX && SPHD && !S.over) spwHeadPush(S, i, t, u);   // (round 19: clear of the heads, stalks and proboscises placed before it, and of the sphincter head's column)
+  if (SPW_LABM && !S.over) spwHeadCap(i, t);   // (fix18 r21: no jerks: the head's speed capped, its pushes eased in)
   const L = _sH.distanceTo(_sR), g = sst(u * 2.2), un = (SPW_EVX && SPHD ? clamp((u - 0.15) / 0.85, 0, 1) : sst((u - 0.25) / 0.75)) * (1 - 0.4 * ret);   // it swells out of the wall, then uncoils (and half coils again as it pulls back)
   _sA.copy(_sR).addScaledVector(_sN, 0.38 * L); _sB.copy(_sH).addScaledVector(_sD, -0.32 * L);
   _sW.copy(_sH).sub(_sR); _sW.addScaledVector(_sN, -_sW.dot(_sN)); if (_sW.lengthSq() < 1e-6) _sW.copy(side); _sW.normalize();
@@ -612,7 +635,8 @@ function spwHang(S, i, t, n, pre, gsh, tw, g) {
   if (EVS_ON && SPW_EVX) { const u = evsU(t), wR = sst((u - EVS.deluge + 0.9) / 0.4) * (1 - sst((u - EVS.deluge - 2.0) / 0.4));   // (round 21, the parent: it rears UP before it lets go: its mouth >= 0.6 m over her ducked forearms from deluge - 0.5 to the pour's end, so the pour has height)
     if (wR > 0) { let fy = -1e9; for (const A of [R.armL, R.armR]) for (const q of [A.el, A.hand]) { q.getWorldPosition(_hgF); if (_hgF.y > fy) fy = _hgF.y; }
       _hgY = _hgY < -1e8 || Math.abs(t - _hgYt) > 0.2 ? fy : lerp(_hgY, fy, 1 - Math.exp(-Math.max(0, t - _hgYt) * 5)); _hgYt = t;   // (her forearms' top, eased: its head does not twitch with her flinches)
-      const need = _hgY + 0.9; if (_hgH.y < need) _hgH.y = lerp(_hgH.y, Math.min(need, _sR.y - 0.12), wR); } }   // (its head point 0.9 m over them: the mouth then sits ~0.7 m over them)
+      const need = _hgY + 0.9; if (_hgH.y < need) _hgH.y = lerp(_hgH.y, Math.min(need, _sR.y - 0.12), wR); } }
+  if (SPW_LABM) spwHeadCap(i, t, _hgH, 1.0 + 1.5 * sm(0.1, 0.4, gsh));   // (fix18 r21: S4 too: no spike at a cut (its cone-away and reach follow the lens); its spew lunge kept up to 2.5 m/s)   // (its head point 0.9 m over them: the mouth then sits ~0.7 m over them)
   for (let j = 0; j < n; j++) { const s = j / (n - 1), o = j * 3, sag = Math.sin(Math.PI * s);
     SPW_PC[o] = lerp(_sR.x, _hgH.x, s) - 0.4 * sag * (sw1 * _sW.x + sw2 * _sF.x) + 0.01 * sag * Math.sin(ti * 1.3 + s * 5);
     SPW_PC[o + 1] = lerp(_sR.y, _hgH.y, s) - 0.035 * sag;
@@ -805,7 +829,7 @@ function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
   if (SPW_CALM) { spwReach(i, n, t, (S.over ? 0.14 : 0.15) * k); SPW_RAW.set(SPW_PC.subarray(0, n * 3)); }
   spwKeepOff(i, n, t, (S.over ? 0.14 : 0.15) * k);
   if (SPW_CALM) spwEase(i, n, t, (S.over ? 0.14 : 0.15) * k);
-  spwLensClear(n); spwConeFinal(n); if (SPW_EVX) spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); const rdt = SPW_EVX ? spwRateRows(i, n, t) : 0; if (SPW_EVX) spwTentLast(i, n, t, (S.over ? 0.14 : 0.15) * k, k); spwPathRec(i, n, t);
+  spwLensClear(n); spwConeFinal(n); if (SPW_EVX) spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); const rdt = SPW_EVX ? spwRateRows(i, n, t) : 0; if (SPW_EVX) spwTentLast(i, n, t, (S.over ? 0.14 : 0.15) * k, k); if (SPW_LABM) spwTipCap(i, n, t, 1.0 + 1.5 * sm(0.1, 0.4, gsh)); spwPathRec(i, n, t);
   if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n), tg: [_sTg.x, _sTg.y, _sTg.z], raw: SPW_CALM ? Array.from(SPW_RAW.subarray((n - 1) * 3, n * 3)) : null };   // (tools: the clipping sweep reads each stalk's path this frame; batch 7: its aim and raw tip, for the motion probe)
   _hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); sprHerPt(part, _hT0, _hL0);
   sp.maxExt = clamp((_hT0.distanceTo(_hL0) - 0.3) / k - 0.19, 0.008, 0.22);   // (its mouth stays >= 0.3 m off her: a pour, not a kiss)
