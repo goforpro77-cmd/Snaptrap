@@ -79,6 +79,9 @@ function updateBodyProxy() {
     }
   });
   if (_gsqReady && GSQ_T !== null) gsqRawStore(GSQ_T, A, B, RB, BP.n);   // (round 18 r6 review, gul18, peri only: her capsules unsquashed, for the gullet's drape, 12a6)
+  if (BP_SKINON && _gsqReady && GSQ_T !== null && !GSQ_RAW) { const SK = BP.sk || (BP.sk = new Float32Array(BP.n));   // (r20 clamp18, snaptrap-gul-skin: the gullet wall's tight proxy, her drawn body squashed, 12a6 gsqTight)
+    for (let i = 0; i < BP.n; i++) { const f = BP_SKFIT[BP.part[i]]; SK[i] = f ? Math.min(RB[i] + BP.wp[i], f + BP_SKPAD) : RB[i] + BP.wp[i]; }
+    BP.tight = gsqTight(GSQ_T, A, B, SK, BP.n); }
   if (!(_gsqReady && GSQ_T !== null && !GSQ_RAW && gsqCaps(GSQ_T, A, B, BP.r, RB, BP.n))) BP.r.set(RB);
   BP.raw = GSQ_RAW && _gsqReady && GSQ_T !== null && gsqAt(GSQ_T).n > 0;   // (unsquashed while a ring is on her: applyPose rebuilds it after her secondary motion)   // (round 14b, 12a6: a gullet ring squeezes her capsules as it squeezes her drawn body)
   BP.defs.forEach((d, i) => {
@@ -138,8 +141,8 @@ function bodyPushOut(p, margin) {
 }
 /* where the ray O + tD (|D| = 1) enters and leaves capsule i inflated to radius R0: returns the exit (-1 if it misses), entry in _bpE.v */
 const _bpE = { v: 0 };
-function capRayExit(i, ox, oy, oz, dx, dy, dz, R0) {
-  const A = BP.a, B = BP.b, o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2];
+function capRayExit(i, ox, oy, oz, dx, dy, dz, R0, A = BP.a, B = BP.b) {
+  const o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2];
   const bax = B[o] - ax, bay = B[o + 1] - ay, baz = B[o + 2] - az, oax = ox - ax, oay = oy - ay, oaz = oz - az;
   const baba = bax * bax + bay * bay + baz * baz, bard = bax * dx + bay * dy + baz * dz, baoa = bax * oax + bay * oay + baz * oaz, rdoa = dx * oax + dy * oay + dz * oaz, oaoa = oax * oax + oay * oay + oaz * oaz;
   let ex = -1, en = 1e9;
@@ -182,7 +185,22 @@ function capsAcrossPlane(px, py, pz, nx, ny, nz, pad) {
   }
   return n;
 }
+/* (r20 clamp18, snaptrap-gul-skin: the gullet wall's exits off her drawn surface. Measured, 39 s, both models: her proxy plus its wall pad stood
+   25-45 mm out from her drawn body on her tail, thighs and feet, 15-25 on her hands and chest (the proxy is fat for her own collisions), so the wall
+   could never lie on her. Per part, her drawn extent off the capsule's axis (about its p97, the larger of the two models) + BP_SKPAD; it only ever
+   lowers the radius. 12a6 gsqTight then maps it through the squash as the shader draws her. 12a sets BP_SKUSE round the gullet's exits only.
+   Off by default: hug under the peak PS1 63 -> 94 %, but the wall then copies her limbs' motion, jitter within shots p99 3.0 -> 5.8, docs/r19_clamp.md) */
+const BP_SKINON = (() => { try { return localStorage.getItem("snaptrap-gul-skin") === "on"; } catch (e) { return false; } })(), BP_SKPAD = 0.005;
+const BP_SKFIT = { thighL: 0.135, thighR: 0.135, shinL: 0.08, shinR: 0.08, footL: 0.08, footR: 0.08, handL: 0.066, handR: 0.066, chestL: 0.11, chestR: 0.112, earL: 0.095, earR: 0.095,
+  tail0: 0.07, tail1: 0.07, tail2: 0.075, tail3: 0.072, tail4: 0.068, tail5: 0.068, tail6: 0.068, tail7: 0.068 };
+let BP_SKUSE = false;
 function bodyRayExitList(n, ox, oy, oz, dx, dy, dz, margin, maxEntry, from = 0) {
+  if (BP_SKUSE && BP.tight && BP.tight.n) { let best = from; const T = BP.tight, TM = T.m;   // (r20 clamp18: off her squashed, drawn body: each listed capsule's short pieces)
+    for (let k = 0; k < n; k++) { const i = BP_LIST[k]; for (let j = T.s[i]; j < T.s[i + 1]; j++) {
+      const mx = TM[j * 4] - ox, my = TM[j * 4 + 1] - oy, mz = TM[j * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = TM[j * 4 + 3] + margin;
+      if (al + R1 <= best || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
+      const e = capRayExit(j, ox, oy, oz, dx, dy, dz, T.r[j] + margin, T.a, T.b); if (e > best && _bpE.v < maxEntry) best = e; } }
+    return best; }
   let best = from; const M = BP.m;
   for (let k = 0; k < n; k++) { const i = BP_LIST[k];
     const mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + BP.wp[i];
@@ -475,7 +493,7 @@ function herContain(tt) {
         if (!(LAB19 && LEGHOLD19 && SECG.on && tt < T_SPHINCTER - 1.4)) footReachIn(L, tt, BP.r[ci("foot" + s)[0]] + 0.012);   // (lab19, under clamp18's leg hold: her legs are held tucked (10 gulLegHold) and the wall holds them; reached in every frame against the moving wall they reversed 6 mm a frame, p99, which the held wall copied)
         if (q0) { L.hp.quaternion.copy(qs.slerp(L.hp.quaternion, fr)); L.kn.rotation.x = lerp(ks, L.kn.rotation.x, fr); L.hp.updateMatrixWorld(true); } }
       sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
-  GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2(tt);
+  GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; if (END20) end20TailSide(tt); tailCalm2(tt);
   /* end20: in the stomach the wall has the last word. The calm above eases the tail towards this frame's swing-in, so when her body is thrown it lagged
      and stayed out through the wall (ps1: up to 336 mm at 106.3 .. 106.7). Swing it in once more from the calmed pose (near last frame's, so the same one
      of the wall's two answers), and the calm remembers the contained pose */

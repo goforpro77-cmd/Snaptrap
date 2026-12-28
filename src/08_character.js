@@ -269,6 +269,7 @@ function wearShader(m) {
 }
 
 /* materials: Lambert/Phong only (the post passes expect plain forward rendering) */
+const MPOCKET = FACE20 && (() => { try { return localStorage.getItem("snaptrap-mouthpocket") !== "off"; } catch (e) { return true; } })();
 const MATDEF = {
   fur:     { map: () => TX.fur, vc: true },
   tail:    { map: () => TX.tail },
@@ -276,7 +277,7 @@ const MATDEF = {
   dark:    { color: 0xffffff, vc: true },            // claws, eyeliner, pupils, brows, soles: tinted per vertex
   eye:     { map: () => TX.iris, phong: 80, emissive: 0x1a1612, noWear: true },
   glint:   { basic: 0xffffff, noWear: true },
-  mouth:   { color: 0x2a0a08, side: THREE.BackSide, noWear: true },
+  mouth:   { color: FACE20 ? 0x0d0405 : 0x2a0a08, side: MPOCKET ? THREE.DoubleSide : THREE.BackSide, noWear: true },   // (face20: near black, so the lining never reads as a lit pink shape under a key)
   hair:    { map: () => TX.hair, vc: true, side: THREE.DoubleSide, emissive: 0x1a1406 },
   shirt:   { map: () => TX.shirt, color: 0xcfb48a, side: THREE.DoubleSide },
   top:     { color: 0x3a2618, vc: true },
