@@ -260,6 +260,10 @@ body[data-style="vhs80"] .v80.rating { display: flex; }
 .v80.rating span { font: 400 11px/1.25 var(--font-bill); letter-spacing: .1em; padding: 4px 8px; display: grid; align-content: center; }
 body[data-style="vhs80"] #card .inner { box-sizing: border-box; width: min(680px, calc(100% - 24px)); max-height: calc(100% - 120px - env(safe-area-inset-bottom, 0px)); margin-top: 6px; overflow: auto; gap: 10px; padding: 18px; pointer-events: none;
   background: linear-gradient(180deg, rgba(11,7,22,.72), rgba(26,6,30,.8)); border: 2px solid var(--v80-cream); outline: 5px solid var(--v80-night); box-shadow: 0 0 0 7px var(--v80-mag); }
+/* (ev19, LATER22: at 720-900 px high the card's credits were cut off by its own bottom edge and the player's rows read through them: the credits run the card's width, and the card is solid) */
+body.later22[data-style="vhs80"] #card .inner { background: linear-gradient(180deg, rgb(13,9,25), rgb(28,8,33)); }
+body.later22[data-style="vhs80"] #card .v80.billing { max-width: none; }
+@media (max-height: 900px) { body.later22[data-style="vhs80"] #card .inner { gap: 7px; padding: 12px 16px; max-height: calc(100% - 32px); } body.later22[data-style="vhs80"] #card .v80.billing { font-size: 10px; } body.later22[data-style="vhs80"] #card .v80.tagline { max-width: none; } }
 body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: var(--v80-cream); color: var(--v80-cream); }
 @media (max-width: 760px) { body[data-style="vhs80"] #card { padding-top: calc(52px + env(safe-area-inset-top, 0px)); } }
 @media (max-width: 420px) { body[data-style="vhs80"] #title .inner, body[data-style="vhs80"] #card .inner { padding: 14px 10px 12px; box-shadow: 0 0 0 4px var(--v80-mag); outline-width: 3px; } .v80.rating span { font-size: 10px; } }

@@ -260,6 +260,10 @@ body[data-style="vhs80"] .v80.rating { display: flex; }
 .v80.rating span { font: 400 11px/1.25 var(--font-bill); letter-spacing: .1em; padding: 4px 8px; display: grid; align-content: center; }
 body[data-style="vhs80"] #card .inner { box-sizing: border-box; width: min(680px, calc(100% - 24px)); max-height: calc(100% - 120px - env(safe-area-inset-bottom, 0px)); margin-top: 6px; overflow: auto; gap: 10px; padding: 18px; pointer-events: none;
   background: linear-gradient(180deg, rgba(11,7,22,.72), rgba(26,6,30,.8)); border: 2px solid var(--v80-cream); outline: 5px solid var(--v80-night); box-shadow: 0 0 0 7px var(--v80-mag); }
+/* (ev19, LATER22: at 720-900 px high the card's credits were cut off by its own bottom edge and the player's rows read through them: the credits run the card's width, and the card is solid) */
+body.later22[data-style="vhs80"] #card .inner { background: linear-gradient(180deg, rgb(13,9,25), rgb(28,8,33)); }
+body.later22[data-style="vhs80"] #card .v80.billing { max-width: none; }
+@media (max-height: 900px) { body.later22[data-style="vhs80"] #card .inner { gap: 7px; padding: 12px 16px; max-height: calc(100% - 32px); } body.later22[data-style="vhs80"] #card .v80.billing { font-size: 10px; } body.later22[data-style="vhs80"] #card .v80.tagline { max-width: none; } }
 body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: var(--v80-cream); color: var(--v80-cream); }
 @media (max-width: 760px) { body[data-style="vhs80"] #card { padding-top: calc(52px + env(safe-area-inset-top, 0px)); } }
 @media (max-width: 420px) { body[data-style="vhs80"] #title .inner, body[data-style="vhs80"] #card .inner { padding: 14px 10px 12px; box-shadow: 0 0 0 4px var(--v80-mag); outline-width: 3px; } .v80.rating span { font-size: 10px; } }
@@ -779,6 +783,13 @@ const T_HER_END = FIX18 ? T_BONES : T_BLACK + 0.2, T_HER_HOLD = T_BLACK + 0.38;
 /* fix18: and the epilogue's switches (the pool drained to its low level, the tentacles gone, the walls' slow breath, the remains herded,
    her lamp out) come at that same cut, not inside "Under (section)" at T_BLACK, where the flood drained in one frame. Off: T_BLACK */
 const T_EPI = FIX18 ? T_BONES : T_BLACK;
+/* round 22 (ev19), "snaptrap-later" (default on, "off": as before): "Later: the chamber, flooded" is days on, but the clench went on pressing in on the place she had been (its slices'
+   centres were last set while she was there; after a jump, never set, on the world's origin: the dome stood 4.8 m tall). The wall stands round its own axis there, half let go */
+const LATER22 = (() => { try { return localStorage.getItem("snaptrap-later") !== "off"; } catch (e) { return true; } })();
+const LATER_CLAMP = 0.3;
+/* round 22 (ev19), "snaptrap-sto22" (default on, "off": as before): the stomach's wall side. Its hanging ropes grow out of the wall (their ends stood 5 cm short of it: pink hooks in the
+   air), the machete's blade keeps its shape under her key light (it burned out to a flat white), the cut wall in section is one solid band (12b, 12dx, 15b) */
+const STO22 = (() => { try { return localStorage.getItem("snaptrap-sto22") !== "off"; } catch (e) { return true; } })();
 /* (end20, qa19 53: the gut's look, sky, tape look and her wet look all went over to the clearing's across the last 0.4 s before the cut
    to it, which the old black hid; with the dim dip in its place the jungle's light stood in the stomach. They hold to the cut) */
 const afterOut = (t) => END20 ? (t < T_AFTER ? 0 : 1) : sm(T_AFTER - 0.4, T_AFTER, t);
@@ -14138,6 +14149,7 @@ function stoWave(t) {
   O.churn = stowRise(t, STOW_CH[0], STOW_CH[1]) * (1 - stowRise(t, STOW_CH[2], STOW_CH[3]));
   O.churnAngle = stowChurnAngle(t);
   O.clamp = stowRise(t, stowT(T_FLOOD, 0.35), stowT(T_RISE, 0.3)) * (1 - 0.35 * stowRise(t, stowT(T_STILL, 0.3), stowT(T_BLACK, -0.1)));
+  if (LATER22 && _sw.t >= T_EPI) O.clamp *= LATER_CLAMP;
   O.exitShut = Math.max(O.exitShut, O.clamp);
   return O;
 }
@@ -14296,7 +14308,7 @@ function stwPrep(t, W) {
   const NS = STW_NS, NA = STW_NA, C = STW_C, CW = STW_CW, PR = STW_PR, RH = STW_RH, Q = STW_Q;
   CW.fill(0); RH.fill(0); if (STO19) STW_RT.fill(0); STW.her = gutS.body && BP.t !== null; STW.t = t;
   for (let i = 0; i < NS; i++) { const si = STW_SA + i * STW_DS; Q[i] = Math.max(stwSqueezeS(W, si), W.exitShut * sst((si - 0.88) / 0.1)); }   // (the exit's pucker too: her hand at the exit holds it off)
-  if (!STW.her) { PR.fill(0); return; }
+  if (!STW.her) { PR.fill(0); if (LATER22) for (let j = 0; j < NS; j++) { stoAxisPt(STW_SA + j * STW_DS, _stwA); C[j * 3] = _stwA.x; C[j * 3 + 1] = _stwA.y; C[j * 3 + 2] = _stwA.z; } return; }   // (ev19: round the chamber's own axis, not where she last was: 01_core LATER22)
   const A = BP.a, B = BP.b;
   for (let i = 0, o = 0; i < BP.n; i++, o += 3) { const ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o] - ax, by = B[o + 1] - ay, bz = B[o + 2] - az, L = hyp3(bx, by, bz), m = Math.max(1, Math.ceil(L / 0.03)), w = BP.r[i] * BP.r[i];
     for (let k = 0; k <= m; k++) { const f = k / m; _stwP.set(ax + bx * f, ay + by * f, az + bz * f); const fi = (stoAxisS(_stwP) - STW_SA) / STW_DS, j = Math.round(fi); if (j < 0 || j >= NS) continue;
@@ -16611,6 +16623,7 @@ function buildStrands() {
   const P = new Float32Array(nv * 3), N = new Float32Array(P.length), C = new Float32Array(P.length), I = []; let hardI = 0;
   for (const s of strands) {
     for (let k = 0; k < s.n * STR_S; k++) C.set(s.col, (s.v0 + k) * 3);
+    if (STO22 && s.stoCap) for (let k = 0; k < s.n; k++) { const e = Math.min(1, Math.min(k, s.n - 1 - k) / (0.3 * s.n)), w = [0.4, 0.12, 0.13], m = [0.6, 0.38, 0.36]; for (let j = 0; j < STR_S; j++) for (let c = 0; c < 3; c++) C[(s.v0 + k * STR_S + j) * 3 + c] = w[c] + (m[c] - w[c]) * e * e; }   // (ev19: the wall's own red at their roots)
     for (let k = 0; k < s.n - 1; k++) for (let j = 0; j < STR_S; j++) { const a = s.v0 + k * STR_S + j, bb = s.v0 + k * STR_S + (j + 1) % STR_S, c = a + STR_S, d = bb + STR_S; I.push(a, c, bb, bb, c, d); }
     if (!s.soft) hardI = I.length;
   }
@@ -17015,13 +17028,16 @@ function writeStrand(s) {
   if (sm3 && !s.stoCap && char.visible && BP.t === strandNow) { const q = strandSmooth(p, n);   // (fix18, the gullet's webs: a rope any of whose smoothed nodes would come within 2 cm of her is drawn as the drawn pass left it)
     for (let k = 1; k < n - 1; k++) if (bodySD(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]) - STR_HER_M < R[k] + 0.02) { sm3 = false; break; } }
   if (sm3) { const q = strandSmooth(p, n);   // (a smoothed node that a clenched fold would put through the wall is drawn in toward the chamber's middle, the rope's radius inside it)
-    for (let k = 0; k < n; k++) { const o = k * 3; if (s.stoCap && k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
+    for (let k = 0; k < n; k++) { const o = k * 3; if (s.stoCap && k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; }
+    if (STO22 && s.stoCap) for (const [k, w] of [[0, 1], [n - 1, 1], [1, 0.3], [n - 2, 0.3]]) { const o = k * 3, x = p[o] - STO.x, y = p[o + 1] - STO.y, z = p[o + 2] - STO.z, qo = strOut(p[o], p[o + 1], p[o + 2]);   // (ev19: its roots go on into the wall)
+      if (qo < 0.04 && qo > -0.3) { const l = Math.hypot(x, y, z), f = 1 + w * (0.04 - qo) / l; p[o] = STO.x + x * f; p[o + 1] = STO.y + y * f; p[o + 2] = STO.z + z * f; } } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
   if (s.f18keep && s.vis && char.visible && BP.t === strandNow) for (let k = 1; k < n - 1; k++) { const o = k * 3; _f18p.set(p[o], p[o + 1], p[o + 2]);   // (fix18: a kept stomach rope does not snap off her
       if (bodyPushOut(_f18p, Math.min(R[k], s.stoCap || R[k]) + STR_HER_M + 0.018)) { p[o] = _f18p.x; p[o + 1] = _f18p.y; p[o + 2] = _f18p.z; } }   //  as it did: where she presses into one, its drawn nodes are set out on her skin)
   for (let k = 0; k < n; k++) {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
     if (s.stoCap && rad > s.stoCap) rad = s.stoCap;
+    if (STO22 && s.stoCap && sm3) { const e = Math.min(k, n - 1 - k); if (e < 3) rad *= [2.6, 1.7, 1.2][e]; }   // (ev19: and flare where they leave it)
     if (s.f18cut && s.kb >= 0) rad *= 1 - sm(0.05, 0.45, strandNow - s.st[1] / RP_HZ);   // (fix18: a cardia rope she snaps melts back into the lip over 0.4 s: its halves stood out of the wall round her as pale sticks, 52-55.5)
     if (FIX18 && MAW_LO && s.i === 127 && s.set === "gut80") rad *= 1 - sm(39.55, 39.85, strandNow) * (1 - sm(41.93, 42.23, strandNow));   // (fix18: the choke shots (39.7-42.08): this web hangs across the lens beside her face as a pale bar; faded out over 0.3 s about each cut)   // (round 17, bold stomach: slack ropes thickened at constant volume into fat flesh-red pillars round her, a forest of spikes: kept threads)
     _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
@@ -18930,6 +18946,7 @@ const evbGrip = (u) => sst((u - EVB.pull - 0.2) / 0.22) * (u < EVB.land ? 1 : 0)
 const _emA = new V(), _emB = new V(), _emQ = new THREE.Quaternion(), _emR = new THREE.Quaternion(), _emS = new V(), _emM = new THREE.Matrix4(), _emT = new THREE.Quaternion(), _emU = new THREE.Quaternion();
 function evbMachete(t) {
   if (EVB_ON) { const f = evbOn(t) ? (evbU(t) - EVB.hit) / (EVB.land - EVB.hit) : 0; machete.children[0].material.emissive.setHex(0x222222).addScalar(f > 0 && f < 1 ? 0.3 * Math.exp(-Math.pow((f - 0.5) / 0.13, 2)) : 0); }   // (r24: the light runs along the blade at the top of its arc: a slow swell, not a flash)
+  if (EVB_ON && STO22) { const M = machete.children[0].material, d = escapeAt === null && t >= T_EVB0 && inGut(t); M.color.setHex(0xd0d0d0); if (d) { M.color.multiplyScalar(0.36); M.emissive.multiplyScalar(0.45); } }   // (ev19: her key light an arm's length off burned the blade out to a flat white shape)
   if (!evbOn(t)) return; const g = evbGrip(evbU(t));
   { const a = evbU(t) - EVB.land; if (a >= 0 && a < 0.9 + 9) { const hv = evbHaul(evbU(t)); if (hv) machete.matrix.multiply(_emM.makeRotationAxis(_xA, 0.05 * hv)); if (a >= 0.9) return; machete.matrix.multiply(_emM.makeRotationAxis(_xA, 0.2 * Math.exp(-6 * a) * Math.sin(a * 58))); return; } }   // (it judders where it struck)
   if (g <= 0) return;
@@ -23328,6 +23345,11 @@ const _stg = { n: -1, t: NaN, P: null, st: "", L: null, on: (() => { try { retur
 function stagedShots(t, P) { if (!_stg.on) return stagedShots0(t, P);
   if (_stg.n === FRAME_N && _stg.t === t && _stg.P === P && _stg.st === S.staging) return _stg.L;
   const L = stagedShots0(t, P); _stg.n = FRAME_N; _stg.t = t; _stg.P = P; _stg.st = S.staging; _stg.L = L; return L; }
+/* round 22 (ev19), SEEKFIX: the frame's first shotIndex runs before she is posed, so the list (whose section lenses aim at her head as it is built) was made on LAST frame's
+   head and kept for the frame. In play that is one frame; after a jump it is wherever she was before: "Shoved on (cutaway)", "The coil (from its heart)" and "Under (section)"
+   opened on bare earth. On a jump the list is dropped once she is posed (17_game, after applyPose) */
+let _stgT = null;
+function stgPosed(t) { const jump = _stgT === null || t < _stgT || t - _stgT > 0.25; _stgT = t; if (jump && SEEKFIX) _stg.n = -1; }
 function stagedShots0(t, P) { const clear = S.staging === "clear"; return c19FaceSects(withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P))).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
 /* cam19 (qa20 detailed pass, parent's face rule: a shot named for her face holds her face at 15%+ of the frame's height, lit, for most of it):
    the tube's face shots look down the gullet onto her crown, or at a dot 1.6 m down it (her arms overhead keep the tube lens back). With the
@@ -24784,7 +24806,8 @@ const xrCapMatF = SPH_SLAM ? new THREE.ShaderMaterial({ uniforms: Object.assign(
 const xrCapMatFJ = FIX18 && xrCapMatF ? new THREE.ShaderMaterial({ uniforms: {}, side: THREE.DoubleSide, fog: false, fragmentShader: xrCapMatF.fragmentShader,
   vertexShader: "uniform float uYJ;\n" + xrCapMatF.vertexShader.replace("vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * (normal * uNs)); w.xyz += n * uTh;", "vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * (normal * uNs)); w.xyz += n * uTh; if ((modelMatrix * vec4(position, 1.0)).y < uYJ + 0.004) w.y -= 0.045;") }) : null;
 if (xrCapMatFJ && !xrCapMatFJ.vertexShader.includes("uYJ + 0.004")) console.warn("fix18: funnel cap patch missed");
-const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? (xrCapMatFJ || xrCapMatF || xrCapMat.clone()) : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
+const xrCapMatS = STO22 && xrCapMatF ? new THREE.ShaderMaterial({ uniforms: xrCapMatF.uniforms, side: THREE.DoubleSide, fog: false, vertexShader: xrCapMatF.vertexShader, fragmentShader: xrCapMatF.fragmentShader.replace("s < -0.3) discard;", "s < -1.2) discard;") }) : null;   // (ev19: where the stomach's wall folds, the look into the cut ran past the band's 0.3 m: a black slit in the flesh)
+const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? (xrCapMatFJ || xrCapMatF || xrCapMat.clone()) : m === gullet && xrCapMatW ? xrCapMatW : m === stomach && xrCapMatS ? xrCapMatS : xrCapMat);
   if (m === xrFunnel) { c.material.uniforms = Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: m.userData.nsign || 1 }, uYJ: { value: THR_YJ } }, XRU); c.matrixAutoUpdate = false; }   // (the funnel: a child of the pit, its own normal sign)
   c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; });
 /* sph18 batch 2 (slam): the throat's purse-string band gets the same cap, so where a section slices the ring its cut shows as a thick
@@ -25338,6 +25361,19 @@ if (LOOK.ps1) {
   });
 }
 ps1Set();
+/* round 22 (ev19), LATER22: "Aftermath: the lantern": her lantern and hat lie on the ground (their lowest points 5-8 mm over it), but the sun's shadow starts clear of them (its
+   bias), and the ps1 set has none, so both looked to hang in the air. A soft dark patch where each one touches, from the aftermath's first frame */
+if (LATER22) { document.body.classList.add("later22");
+  const tx = canvasTex(32, 32, (g, w, h) => { const grd = g.createRadialGradient(16, 16, 1, 16, 16, 16); grd.addColorStop(0, "rgba(0,0,0,1)"); grd.addColorStop(0.5, "rgba(0,0,0,.75)"); grd.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = grd; g.fillRect(0, 0, w, h); });
+  const mk = (sx, sz, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: op, depthWrite: false, color: 0x0a0612, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.rotation.order = "YXZ"; m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.renderOrder = 1; m.visible = false; noOutline.add(m); return m; };
+  const pl = mk(0.44, 0.34, 0.9), ph = mk(0.7, 0.66, 0.85), c = new V(), ax = new V(), q = new THREE.Quaternion();
+  envTickers.push((t) => { const on = escapeAt === null && t >= T_AFTER; pl.visible = ph.visible = on; if (!on) return;
+    lantern.updateWorldMatrix(true, true); LAT_BOX.setFromObject(lantern).getCenter(c); pl.position.set(c.x, groundH(c.x, c.z) + 0.006, c.z);
+    ax.set(0, 1, 0).applyQuaternion(lantern.getWorldQuaternion(q)); pl.rotation.y = Math.atan2(-ax.z, ax.x);   // (along the lying lantern)
+    R.hat.updateWorldMatrix(true, true); LAT_BOX.setFromObject(R.hat).getCenter(c); ph.position.set(c.x, groundH(c.x, c.z) + 0.006, c.z); });
+}
+const LAT_BOX = new THREE.Box3();
 /* ===== 16b_vhs80.js ===== */
 /* ---------- VHS '80s: the practical-FX creature-feature pass (style "vhs80"; every other style is untouched) ----------
    applyStyle (15_post.js) calls vhs80Style(on) when the style changes; frameBody (17_game.js) calls vhs80Frame(t, real) right after applySky.
@@ -26099,7 +26135,7 @@ function frameBody(now, force) {
   const P = pose(herT(t));
   if (END20) END20_SI = shotIndex(t, P);   // (the shot on screen this frame, for 11a armCalm: before her bones are set)
   if (END20) { END20_T = t; END20_HT = herT(t); }
-  applyPose(P, herT(t)); escBlend(herT(t));
+  applyPose(P, herT(t)); escBlend(herT(t)); stgPosed(t);
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (BOLD_GULP && t < T_SNAP + 0.3) || (t >= T_SNAP + 0.3 && t < T_HER_END);   // (round 16 bold gulp: she is never gone at the snap)
   // (the follow lens is placed after the creature pass, but the walls below part round cam.position: a trial step here, on a copy of its
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
@@ -26497,6 +26533,8 @@ const SETUP_LIST = [
   ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
   ["snaptrap-fix18", "Regression fixes (fix18: rounds 18-20)", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
   ["snaptrap-open-skull", "The camp's skull turned to the lens and held longer", [["on", "On"], ["off", "Off (v41.06)"]], "Opening"],
+  ["snaptrap-later", "The ending: the flooded chamber stands clear, her lantern and hat sit on the ground, the end card fits", [["on", "On"], ["off", "Off (v41.06)"]], "Ending"],
+  ["snaptrap-sto22", "The stomach's wall: ropes rooted in it, the blade keeps its shape, a solid cut edge", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
   ["snaptrap-evblade", "The blade knocked from her hand: followed to the wall (0.5 s longer)", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
   ["snaptrap-seekfix", "Same picture after any jump in time", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
 ];
