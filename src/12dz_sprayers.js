@@ -1305,12 +1305,21 @@ function evsHeadRef(t) {
 function evsLook2(t) {   // (round 21, qa19 #28: the close lens on her LIVE head and B's mouth both, eased; was a fixed point that left its mouth at the top edge on PS1)
   const st = SPW_ST[1]; _evsLk2.copy(evsHeadRef(t).p); if (st && st.on) _evsLk2.lerp(st.M, 0.4);
   if (_evsLkT < 0 || t < _evsLkT || t - _evsLkT > 0.2) _evsLk.copy(_evsLk2); else _evsLk.lerp(_evsLk2, 1 - Math.exp(-(t - _evsLkT) * 6)); _evsLkT = t; return _evsLk; }
+const EVS_AA = { t: -1, ok: false, w: 0, p: new V(), v: new V(), c: new V(), T: new V() };   // (A's landing point last frame, for its lead)
 function evsOutW(t) { if (!EVS_ON) return 0; const u = evsU(t); return sst((u - EVS.bOut + 0.4) / 0.3) * (1 - sst((u - EVS.bOut - 0.6) / 0.3)); }
 function evsPlace(i, t, ti) {
   const u = evsU(t), w = sst((u + 0.6) / 0.8) * (1 - sst((u - EVS_E + 1.2) / 1.2)); if (w <= 0) return;
   if (i === 0) { const a = evsTrackA(u), wv = sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.bIn - 0.4) / 0.8));   // (it weaves as it rears: slow, wide)
     evsPt(t, a.hx + 0.13 * wv * Math.sin(u * 2.6) + 0.02 * Math.sin(u * 0.9), a.hy + 0.06 * wv * Math.sin(u * 1.7 + 1) + 0.015 * Math.sin(u * 1.3), a.hz + 0.04 * wv * Math.sin(u * 2.1 + 2), _evsH);
-    evsPt(t, a.ax + 0.1 * wv * Math.sin(u * 2.6 - 0.5), a.ay, a.az, _evsT); }
+    evsPt(t, a.ax + 0.1 * wv * Math.sin(u * 2.6 - 0.5), a.ay, a.az, _evsT);
+    if (SPEW21_LS && SPW_EVX && typeof spew21Aim === 'function') { const P = spew21Aim("A"), wT = sst((u - EVS.aSpew + 0.8) / 0.3) * (1 - sst((u - EVS.aSpew - 1.9) / 0.5)), st = SPW_ST[0];   // (round 21, spew21: while A fires its mouth follows where its stream lands (spew21Aim("A"), its walk off her included), led by 0.25 s of its walk; corrected by how far its drawn mouth pointed off that line last frame (the proboscis bends on its own))
+      const dt = t - EVS_AA.t; if (dt === 0) { if (EVS_AA.ok) _evsT.lerp(EVS_AA.T, EVS_AA.w); } else { const ok = P && wT > 0 && isFinite(P.x) && P.distanceTo(_evsH) < 2.5 && st && st.M.lengthSq() > 0 && st.D.lengthSq() > 0 && dt > 0 && dt < 0.2;
+      if (ok) { if (EVS_AA.ok) { EVS_AA.v.subVectors(P, EVS_AA.p).divideScalar(dt); if (EVS_AA.v.length() > 2) EVS_AA.v.setLength(2); } else { EVS_AA.v.set(0, 0, 0); EVS_AA.c.set(0, 0, 0); EVS_AA.w = 0; }
+        EVS_AA.w = Math.min(wT, EVS_AA.w + dt / 0.3); _skV.copy(P).addScaledVector(EVS_AA.v, 0.25).sub(st.M).normalize();
+        _evsF.copy(st.D).normalize(); EVS_AA.c.addScaledVector(_evsF.sub(_skV).negate(), Math.min(1, dt / 0.25)).clampLength(0, 0.9);
+        const L = Math.max(0.3, _evsT.distanceTo(_evsH)); _skV.add(EVS_AA.c).setLength(L).add(_evsH); EVS_AA.T.copy(_skV); _evsT.lerp(_skV, EVS_AA.w); }
+      else if (!(dt > 0 && dt < 0.2)) EVS_AA.w = 0;
+      EVS_AA.ok = !!ok; if (P && ok) EVS_AA.p.copy(P); EVS_AA.t = t; } } }
   else { const b = evsTrackB(u), nr = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut) / 0.9));   // (round 21, qa19 #66: it withdraws over 0.9 s, not 0.4) (its hold at her face: trembling, slow; no jitter)
     evsPt(t, b.hx + 0.006 * nr * Math.sin(u * 13.2) + 0.012 * Math.sin(u * 0.75), b.hy + 0.005 * nr * Math.sin(u * 11.1 + 1) + 0.01 * Math.sin(u * 0.6 + 2), b.hz, _evsH);
     if (nr > 0) { const Q = evsQ(t), HR = evsHeadRef(t), hw = HR.p, f = HR.f;   // (round 21, qa19 #28: square in front of her face, not over her head: its sheath out along her facing, a touch up and to its own side, so its proboscis comes straight at her face; it keeps there as she turns from it)
@@ -1548,7 +1557,7 @@ function evsShots(t, out) {
   if (BURN_X > 0) out.push(["Her face: it burns", T_EVS1 - BURN_X, () => f20BurnLens(t), 0, undefined, () => f20BurnCut(t)]);   // (face20, 11c: added time, after the deluge's last slug)
   add("The roof lets go", EVS.deluge - 0.55, () => [L(dr(-0.75, -0.65, 16.8, 20), -0.05, 1.45), evsPt(t, 0.05, 0.25, 0.25)]);
 }
-if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
+if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name, aimA: () => { const st = SPW_ST[0], P = typeof spew21Aim === 'function' ? spew21Aim("A") : null; return st && st.on && P ? { M: st.M.toArray(), D: st.D.toArray(), P: P.toArray() } : null; },
   mouth: (i, t) => { const m = spwMouth(i, t); return m && Object.assign(m, { p: m.p.toArray().map((v) => +v.toFixed(3)), d: m.d.toArray().map((v) => +v.toFixed(3)) }); },
   dlg: () => { const st = SPW_ST[SPW_IO]; if (!st || SPW_IO < 0) return null; let fy = -1e9; const RR = window.__st.dbg.R; for (const A of [RR.armL, RR.armR]) for (const k of ['el', 'hand']) { const p = A[k].getWorldPosition(new V()); if (p.y > fy) fy = p.y; }
     sprWall(SPW[SPW_IO].dir, window.__st.t, _sR, _sN); return { on: st.on, my: +(st.M.y - fy).toFixed(3), ry: +(_sR.y - fy).toFixed(3), hy: +(headW().y - fy).toFixed(3), shot: SPW_SHOT.name }; },
