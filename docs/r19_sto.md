@@ -233,3 +233,34 @@ At full strength the lit wall visibly comes up round her; the tuned version is s
 **The limit:** the drawn stomach mesh's edges near her are 5–17 cm (median 10 cm). A triangle bridging her rim and the wall behind her can't come within 3 cm of her outline. 60% within 3 cm needs a finer wall there: a local contact skirt or more rows round her. That is a structural decision, put to the parent.
 
 Gates: the default (clench off) is pixel-identical to dev head. seek_test ps1 and detailed: OK. clip_check of the ray press: not yet run.
+
+## Batch 10 (r20, WIP, opt-in): ray press toward the parent's loose target. Not gated
+
+Parent's target: median outline-to-wall gap ≤ 12 cm at the squeeze peaks, ≥ 50% within 10 cm. Plus no pop at cuts, off in X-ray/section shots, and 0 new clip steps.
+
+Changes in this batch:
+- **Measure:** acid in front of the wall is excluded too. The acid doesn't write depth, so the probe renders its own depth pass for it.
+- **Ray press:**
+  - Each point keeps its last full move, and the release eases that out (0.4 s).
+  - At a cut the press restarts from 0 and eases in over 0.15 s.
+  - Off in X-ray and section modes.
+  - Band widened to 0.6 m.
+  - Moves are tested along their whole path against her proxy, the tentacle rings, and spheres at her extra rig nodes.
+  - A sideways gather toward her outline was tried and removed (the wall folded over).
+
+Results at the squeeze peaks (all frames, including cut frames):
+
+| | median gap | within 10 cm |
+|---|---|---|
+| clench off | 45 cm | 1% |
+| ray press | 20–25 cm | 6–9% |
+
+Per frame within a shot: 60 cm → 15–20 cm (overhead shot 9 cm).
+
+clip_check 119–135 with the press on fails:
+- detailed: 22 stomach steps (ears, tail, braid, shoulder) and 30 tentacle steps through the wall;
+- ps1: 66 stomach steps.
+
+With it off: 0 / 0.
+
+Cause: her ears, tail, braid, hair and coat stand well outside her capsule proxy. The rig-node spheres sit at group origins and don't cover them. Next (put to the parent): a hash of her real skinned geometry during the squeezes.
