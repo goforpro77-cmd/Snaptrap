@@ -417,3 +417,32 @@ Not in this batch:
 Strips (6 fps, off top / on bottom): `img/r19/clamp/b17_peri_{in,se,fa}_{ps1,detailed}_6fps_off_top_on_bottom.png`.
 The shots: in = "The coil (from its heart)" 42.2-44.3, se = "The folds (section)" 45.0-49.75, fa = "It lets up (her face)" 49.85-50.85.
 Real speed: `img/r19/clamp/b17_peri_{section_45.0-49.75,inside_42.2-44.3}_{ps1,detailed}_off_left_on_right.mp4`.
+
+## Batch 18: "bold" waves, the new default (snaptrap-peri-vis = bold | on (b17) | classic)
+
+Parent, on b17: "barely visible ... must be UNMISSABLE at film size". Why b17 barely showed: the section's outer skin is the wall plus a shader
+thickness (aTh, 4.5 cm × k), and k read only the four waves' squeeze (GULW_RQ / GULW_BG), so the outline never saw the new crests.
+
+Bold (12a periVis):
+- **Every crest runs the whole tube** (±7.5 m about her hips, faded at the welds), at her pace (0.5 m/s relative; periRel's speed-up away from
+  her swept the empty tube shut and open in 3 frames). One more crest each end: before the first wave and after the last.
+- **Every crest necks the tube:** onto her where she is (the marched, damped contact, as b17), and shut to 5 cm off the axis where the tube is
+  empty, faded in with distance from her: no switch.
+- **The bulge either side** is 12 cm (±0.34 m, σ 0.15) along the whole tube.
+- **Between crests on her stretch** the wall eases 4 cm out (the wall, not her limbs), by the envelope.
+- **The crests go into GULW_RQ / GULW_BG after the pass**, which the shading and the section's thickness read: the outer skin necks (k 0.15) and
+  swells (+0.8), with a dark dense band at the neck and a pale swell either side.
+- **The envelope** is periOn averaged over 0.8 s: the choke's 0.25 s edge brought everything in at once at 53.9.
+
+Gates:
+- wrack within shots p99: PS1 3.30, detailed 3.42 (dev 3.03 / 3.08; the limit is 5.2)
+- clip_check 30-60: 0 gullet bad steps on both models
+- seek OK on both models
+- classic vs batch 16: 4/4 0.000 %
+
+Not yet: the coil shot's wall onto her (it stays 30 cm out there; the bulges and necks run in it), the folds bunching at the neck, her body
+answering (lab18 / end20 hooks).
+
+Strips, 6 fps, off top / bold bottom: `img/r19/clamp/b18_peri_bold_{wv,se,in}_{ps1,detailed}_6fps_off_top_bold_bottom.png`.
+The shots: wv = "The wave (section)" 38.45-41.6, se = "The folds (section)" 45.0-49.75, in = the coil 42.2-44.3.
+Real speed: `img/r19/clamp/b18_peri_bold_{wv,se,in}_{ps1,detailed}_off_left_bold_right.mp4`.
