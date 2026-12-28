@@ -291,3 +291,20 @@ Still wrong: stills only, no real-speed clip. On ps1 a few thrown pieces are sti
 thrown teardrops read as pointed streaks in a still. Column length waits on the head rearing up. Flood rise and gulp strings not started.
 
 Stills: `img/r21/spew/b15_deluge_detailed.jpg`, `b15_deluge_ps1.jpg` (116.6 .. 117.6 every 0.2 s).
+
+## Batch 16 (qa Q53): A is on her shoulder 0.45 s at most then walks up the wall; B lands low, clear of her head
+
+- A: its target is her left shoulder for 0.42 s after it lands, then moves in 0.3 s to the wall behind her on A's side (0.75 m from her
+  head, 0.37 m above it) and stays there. The crown, gobbets, streaks, runnels' feed and mist on her end with the dwell; a small crown
+  and three gobbets come off the wall where it walks.
+- B: lands on the wall at wallAt(0.5, -0.16) (was 0.36, +0.12): 0.57 m from her head, below head height. The part of its fan that was
+  thrown at her hair now goes to her near shoulder and upper back.
+
+Gates on the merged build (dev 807fcff): seek_test OK both; still_ab toggle off vs dev head, 6 times 80 .. 128, 0.000% both; clip_check
+95 .. 125 both, 0 bad steps; cost detailed 0.1 .. 0.9 ms, ps1 <= 0.5.
+
+Still wrong: ps1 stills only (114.1 .. 115.8), not seen on detailed, no real-speed clip. B's stream still passes her raised right
+forearm on its way; its clearance from her head along the path is not measured, only its landing. The everter A's body does not
+visibly sweep with the stream (acid18's motion); wear20's marks on her still assume the old 1.3 s dwell.
+
+Stills: `img/r21/spew/b16_AB_ps1.jpg`.
