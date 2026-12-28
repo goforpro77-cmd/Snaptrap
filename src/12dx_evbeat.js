@@ -7,6 +7,7 @@
    Nothing touches her. Its jaws stay >= 0.4 m off her. 12dz's spewers are drawn back into their walls for the whole beat.
    Keyed in u, seconds from T_EVB0, through springs; pure in t. Frame EVF: origin on the wall behind her, x her right, y up, z out into the chamber. */
 const EVB = { rise: 0.35, jaws: 3.0, seen: 4.7, come: 5.9, pull: 6.2, wall: 7.9, lunge: 8.45, cut: 8.92, under: 10.2, breath: 11.6, turn: 12.5, slip: 13.2, stab: 14.05, hit: 13.86, land: 14.36, look: 14.72, haul: 15.62 };
+if (EVB_LONG) Object.assign(EVB, { land: 14.56, look: 15.1, haul: 16.1 });
 const EVF = (() => { const a = 197 * Math.PI / 180, z = new V().addScaledVector(away, -Math.cos(a)).addScaledVector(side, -Math.sin(a)).normalize(), yaw = Math.atan2(z.x, z.z);
   return { o: STO.clone().addScaledVector(z, -1.85), z, x: rightOf(yaw), yaw }; })();
 const evbPt = (x, y, z, out) => (out || new V()).copy(EVF.o).addScaledVector(EVF.x, x).addScaledVector(EVF.z, z).add(_ebU.set(0, y, 0)), _ebU = new V();
@@ -25,6 +26,7 @@ const EVH = [
   [EVB.cut + 1.1, 0.5, 0.7, { yw: -0.35, r: 0.3, p: -0.45, j: 0.3 }], [EVB.under - 0.1, 0.8, 0.9, { y: 0.2, p: -0.55, j: 0.6 }], [EVB.under + 0.3, 2.3, 0.97, { y: -0.95, z: 2.1, p: -0.75 }], [EVB.under + 0.4, 0.7, 0.8, { yw: 0.25, r: -0.25 }],   // it goes down backwards, its jaws last
   [EVB.look - 0.32, 0.5, 0.95, { x: 0.0, y: 0.1, z: 1.75, p: -0.08, yw: -0.55, r: 0.12, j: 0.1 }], [EVB.look + 0.12, 0.6, 0.97, { yw: 0.42, r: -0.06, p: 0.02 }], [EVB.haul - 0.05, 1.0, 0.95, { y: -0.95, p: -0.2, j: 0.03 }],   // (r22) it has struck: it comes up, turns its head to her, slowly, and looks; and is gone
 ];
+if (EVB_LONG) for (const k of EVH) if (Math.abs(k[0] - EVB.look + 0.32) < 1e-6) Object.assign(k[3], { y: 0.24, z: 2.0, x: 0.12, yw: 1.25, p: -0.2, j: 0.3 }); if (EVB_LONG) { EVH.splice(-1, 0, [EVB.look + 0.05, 1.0, 0.98, { y: 0.46 }], [EVB.look + 0.4, 0.8, 0.98, { z: 2.2, x: 0.1 }]); for (const k of EVH) if (Math.abs(k[0] - EVB.look - 0.12) < 1e-6) Object.assign(k[3], { yw: 0.75, r: 0.05, p: -0.24, j: 0.16 }); }   // (and it stays up as the pool drops away under it: it stands between the lens and her, and draws off as it sinks: 0.4 m from her legs, which it passed at 0.08)
 const _ebh = {}, evbHead = (u) => evbTrack(EVH, u, Object.assign(_ebh, EVH0));
 /* ---- the machete: 0 in the wall .. 1 in her left hand ---- */
 const EVB_WR = 0.55;
@@ -40,7 +42,7 @@ function evbMachete(t) {
   R.armL.hand.updateWorldMatrix(true, false); _emM.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); _emM.decompose(_emB, _emR, _emS); machete.matrix.decompose(_emA, _emQ, _emS);
   { const aim = sst((evbU(t) - EVB.slip + 0.05) / 0.75); if (aim > 0) { _emS.set(0, -1, 0).applyQuaternion(_emR); _epF.set(0, -1, 0).applyQuaternion(_emQ); _emR.premultiply(_emT.identity().slerp(_emU.setFromUnitVectors(_emS, _epF), aim)); } }   // (r21, qa19: she brings the point round to the wall as she winds up: it goes in the way it is already pointing, never flipped in her fist)
   /* (r21, qa20 #13: the lash strikes her wrist: the blade leaves her hand, turns once over on an arc, and goes into the wall) */
-  { const f = clamp((evbU(t) - EVB.hit) / (EVB.land - EVB.hit), 0, 1); if (f > 0) { _emB.lerp(_emA, f).addScaledVector(EVF.x, -0.1 * Math.sin(Math.PI * f)).addScaledVector(EVF.z, 0.08 * Math.sin(Math.PI * f)).y += 0.38 * 4 * f * (1 - f); _emR.slerp(_emQ, sst(f)).multiply(_emT.setFromAxisAngle(_xA, -2 * Math.PI * f)); } }
+  { const f = clamp((evbU(t) - EVB.hit) / (EVB.land - EVB.hit), 0, 1); if (f > 0) { _emB.lerp(_emA, f).addScaledVector(EVF.x, -0.1 * Math.sin(Math.PI * f)).addScaledVector(EVF.z, 0.08 * Math.sin(Math.PI * f)).y += (EVB_LONG ? 0.36 : 0.38) * 4 * f * (1 - f); _emR.slerp(_emQ, sst(f)).multiply(_emT.setFromAxisAngle(_xA, -2 * Math.PI * f)); } }
   machete.matrix.compose(_emA.lerp(_emB, g), _emQ.slerp(_emR, g), _ms.set(1, 1, 1));
 }
 /* ---- her ---- */
@@ -59,7 +61,7 @@ function evbPose(P, t) {
   if (!evbOn(t)) return P; const u = evbU(t), w = sst((u - EVB.seen + 1.2) / 1.1), H0 = P.ikL ? P.ikL.p.clone() : null;
   const HL = P.ikL && P.ikL.hint ? P.ikL.hint.clone() : null, HR = P.ikR && P.ikR.hint ? P.ikR.hint.clone() : null;
   { const k = sst((u - 2.2) / 0.9) * (1 - sst((u - EVB.come) / 1.0)); P.headY = lerp(P.headY, -0.7, 0.6 * k); P.fear = Math.max(P.fear || 0, k); }   // (she hears it: her head comes round)
-  const gq = sst((u - EVB.seen + 1.2) / 1.1), re = sst((u - EVB.look - 0.1) / 0.75), wb = sst((u - EVB.come - 0.1) / (EVB.wall - EVB.come)) * (1 - 0.9 * re);   // (gq: her hand on the grip itself, and she has stepped in to reach it; she holds on to the beat's last frame, a cut, where the film's own hold takes over)
+  const gq = sst((u - EVB.seen + 1.2) / 1.1), re = EVB_LONG ? sst((u - EVB.look - 0.55) / 0.5) : sst((u - EVB.look - 0.1) / 0.75), wb = sst((u - EVB.come - 0.1) / (EVB.wall - EVB.come)) * (1 - (EVB_LONG ? 0.55 : 0.9) * re);   // (gq: her hand on the grip itself, and she has stepped in to reach it; she holds on to the beat's last frame, a cut, where the film's own hold takes over)
   if (w <= 0 && gq <= 0) return P;
   P.hip = P.hip.clone().addScaledVector(EVF.z, -(u < EVB.slip - 0.3 ? 0.36 : 0.3 * re) * gq * (1 - w * wb));   // (after the stab she already hangs off it, close)
   const h = evbHead(u), py = poolYAt(t) - STO.y, k = (a) => kick(T_EVB0 + a, 0.14, t); evbPt(h.x, py + Math.max(h.y, -0.1) + 0.15, h.z - 0.5, _epF);
@@ -72,16 +74,19 @@ function evbPose(P, t) {
   P.hip = P.hip.clone().addScaledVector(EVF.z, 0.045 * hv + 0.055 * sst((u - EVB.hit) / 0.35) * (1 - sst((u - EVB.look - 0.25) / 0.6))); P.spine -= 0.26 * hv; P.headX -= 0.18 * hv;   // (two wrenches at it; it does not come)
   for (const [k, h] of [["ikL", HL], ["ikR", HR]]) { const q = k === "ikL" ? w * sst((u - EVB.pull - 0.2) / 0.6) * (1 - re) : w;   // (her left elbow stays down under the handle while her hand is on it, not out sideways)
     if (P[k] && h && q < 1) { const a = h.normalize(), b = P[k].hint.normalize(); P[k].hint = slerpDir(a, b, q).clone(); } }   // (her elbows swing over to the new way with w, not in a frame)
-  if (re > 0 && P.ikL && P.ikL.hint) P.ikL.hint = slerpDir(P.ikL.hint.clone().normalize(), new V(0, -1, 0).addScaledVector(EVF.x, 0.25).addScaledVector(EVF.z, 0.2).normalize(), re).clone();   // (her elbow down under the grip to haul)
+  if (re > 0 && P.ikL && P.ikL.hint) P.ikL.hint = slerpDir(P.ikL.hint.clone().normalize(), (EVB_LONG ? new V().crossVectors(EVF.x, new V(0, -1, 0).addScaledVector(EVF.z, 0.5)) : new V(0, -1, 0).addScaledVector(EVF.x, 0.25).addScaledVector(EVF.z, 0.2)).normalize(), re).clone();   // (her elbow down under the grip to haul; r22: the hint is the hinge's AXIS, so "down" put the elbow straight out at the lens, a cone)
   for (const k of ["ikFootL", "ikFootR"]) if (P[k] && w > 0) P[k] = Object.assign({}, P[k], { flat: (P[k].flat ?? 1) * (1 - w) ** 3 });   // (her soles take their set last, once her legs are there: no foot turned the long way round in a frame)
   { const tk = w * sst((u - EVB.come - 0.3) / 0.7); P.tailBase = lerp(P.tailBase, 0.8, 0.85 * tk); P.tailSide = -1.3 * tk; }   // (her tail laid out sideways along the wall behind her: straight back, the wall pushed it through under her to the front)
   { const e = sst((u - EVB.hit - 0.06) / 0.2) * (1 - sst((u - EVB.haul) / 0.6)), a = sst((u - EVB.slip) / 0.4) * (1 - e); P.headY = lerp(P.headY, 0.3, 0.8 * a); P.headY = lerp(P.headY, 0.62, 0.85 * e); P.headX = lerp(P.headX, 0.1, 0.8 * e) - 0.3 * e * (1 - sst((u - EVB.hit - 0.26) / 0.24)); }   // (she looks where she means to put it; then her face goes up after the blade and down with it to the wall)
+  if (EVB_LONG) { const lk = sst((u - EVB.look + 0.12) / 0.22) * (1 - sst((u - EVB.look - 0.7) / 0.35)); P.headY = lerp(P.headY, -0.95, lk); P.headX = lerp(P.headX, 0.3, lk);
+    P.headY -= 0.55 * sst((u - EVB.haul + 0.34) / 0.34); }   // (and round to it, when it comes up; she does not move while it looks)
   // the cut goes through her whole body: wound up away from it, then round and through
   const wind = sst((u - EVB.lunge + 0.1) / 0.35) * (1 - sst((u - EVB.cut + 0.13) / 0.14)), thr = sst((u - EVB.cut + 0.13) / 0.18) * (1 - sst((u - EVB.cut - 0.45) / 0.7));
   P.twist = (P.twist || 0) + 0.45 * wind - 0.6 * thr; P.spine += 0.4 * thr - 0.12 * wind; P.roll += 0.1 * thr; P.headY -= 0.3 * wind - 0.4 * thr;
   if (thr > 0 || wind > 0) P.mouth = lerp(P.mouth, 0.75, Math.max(thr, 0.5 * wind));
   // her left arm: on the handle, wrenching; then the machete is hers until she drives it back in
   const L = evbTrack(EVL, u, Object.assign(_epl, EVL0)), on = sst((u - EVB.pull - 0.2) / 0.5) * (1 - sst((u - EVB.look - 0.16) / 0.7)), T = evbPt(L.x, L.y, L.z, new V()), hd = TN_HANDLE.clone().lerp(evbHandle(_epT), gq).addScaledVector(EVF.z, 0.05 * Math.sin(Math.PI * clamp((u - EVB.pull + 0.3) / 0.5, 0, 1)));
+  if (EVB_LONG) { const c = sst((u - EVB.hit - 0.42) / 0.5); if (c > 0) T.lerp(tnShoulder(P, -1).addScaledVector(EVF.x, 0.06).addScaledVector(EVF.z, 0.24).add(_epT.set(0, -0.1, 0)), 0.9 * c); }   // (her hand is empty: it does not hang there, it comes in against her, a fist at her collarbone)
   T.y += 0.015 * Math.sin(u * 2.6);
   { const c0 = EVB.cut + 0.035, f = u > c0 ? 1 - sst((u - EVB.cut - 0.18) / 0.14) : 0; if (f > 0) T.addScaledVector(evbGash(u, _epT).sub(evbGash(c0, _epF)), 1.2 * f); }   // (r23, qa19 #34: the blade stays in the cut as the head goes down under it, then rips clear)
   { const sh = tnShoulder(P, -1), d = T.clone().sub(sh), l = d.length(), A = ARM_UP + ARM_LO, cutW = sst((u - EVB.lunge + 0.15) / 0.3) * (1 - sst((u - EVB.cut - 0.2) / 0.6)), mx = A * lerp(0.7, 0.985, cutW);   // (a bent elbow on guard; the arm straightens only into the cut)
@@ -153,7 +158,8 @@ float en(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   // its back, humped, going down into the acid behind the head
   const bg = new THREE.SphereGeometry(1, ps ? 12 : 30, ps ? 9 : 20), bp = bg.attributes.position, bc = new Float32Array(bp.count * 3);
   for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), l = 1 + 0.07 * nz(x * 5 + z * 7, 1941) + 0.1 * Math.pow(Math.max(0, y), 4) * Math.max(0, Math.sin(z * 16)), m = 0.5 + 0.5 * nz(z * 9 + x * 4, 1943); bp.setXYZ(i, x * 0.4 * l, y * 0.27 * l - 0.03, z * 0.55 * l - 0.6); bc.set([0.022 + 0.035 * m * m, 0.024 + 0.026 * m * m, 0.026 + 0.014 * m], i * 3); }
-  bg.setAttribute("color", new THREE.BufferAttribute(bc, 3)); bg.computeVertexNormals(); add(g, bg, skin);
+  bg.setAttribute("color", new THREE.BufferAttribute(bc, 3)); bg.computeVertexNormals(); EVC.hump = add(g, bg, skin);
+  if (EVB_LONG) EVC.eyes = evbEyes(add, up_, eyeM, skin, ps);
   { const n = 20, m = ps ? 6 : 10, ge = new THREE.BufferGeometry(), idx = [], co = []; for (let i = 0; i < n; i++) for (let k = 0; k <= m; k++) { const q = 0.6 + 0.4 * nz(i * 0.8 + k, 1957); co.push(0.1 * q, 0.03 * q, 0.03 * q); if (i < n - 1 && k < m) { const a = i * (m + 1) + k, b = a + m + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
     ge.setIndex(idx); ge.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * (m + 1) * 3), 3)); ge.setAttribute("color", new THREE.Float32BufferAttribute(co, 3)); const o = add(sprGroup, ge, gum); o.visible = false; EVC.lash = { o, n, m }; }   // (its tail)
   EVC.g = g; EVC.up = up_; EVC.jaw = jaw; g.visible = false; sprGroup.add(g); if (typeof xrHook === "function") { xrHook(skin); xrHook(bone); xrHook(gum); }
@@ -161,6 +167,16 @@ float en(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   if (SPHD) { EVC.fall = Array.from({ length: 13 }, (_, q) => { const f = new SPHD.Surf(q < 4 ? 40 : 34, q < 4 ? 12 : 7, q < 4 ? SPHD.acidFilm : SPHD.acidTube, sprGroup); f.mesh.visible = false; return f; });   // (four thin sheets, nine streaks)
     EVC.sheet = Array.from({ length: 11 }, () => { const f = new SPHD.Surf(9, 7, SPHD.acidTube, sprGroup); f.mesh.visible = false; return f; }); }
 }
+/* (r24, ev19) it reads as a head from behind and from the side: a heavy brow over each eye, running back as a low crest, a larger wet eye under it and a point of light in that */
+function evbEyes(add, up_, eyeM, skin, ps) { const out = [];
+  for (const s of [-1, 1]) { const e = add(up_, new THREE.SphereGeometry(0.03, ps ? 8 : 18, ps ? 6 : 14), eyeM); e.position.set(s * 0.222, 0.122, 0.43);
+    const n = ps ? 9 : 22, m = ps ? 6 : 12, pos = [], col = [], idx = [];                                                          // (the brow: a swollen ridge from over the eye back to the hinge)
+    for (let i = 0; i < n; i++) { const v = i / (n - 1), r = (0.044 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + 0.88 * v)), 0.7)) * (1 + 0.18 * Math.sin(v * 17)), cx = s * (0.212 - 0.04 * v), cy = 0.148 + 0.045 * Math.sin(Math.PI * (0.1 + 0.7 * v)), cz = 0.52 - 0.42 * v;
+      for (let k = 0; k <= m; k++) { const a = k / m * Math.PI * 2, q = 0.6 + 0.4 * Math.sin(i * 1.7 + k); pos.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8, cz); col.push(0.05 * q, 0.034 * q, 0.034 * q); } }
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < m; k++) { const a = i * (m + 1) + k, b = a + m + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const ge = new THREE.BufferGeometry(); ge.setIndex(idx); ge.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); ge.computeVertexNormals(); const b = add(up_, ge, skin);
+    const gl = add(up_, new THREE.SphereGeometry(0.0062, 6, 5), new THREE.MeshBasicMaterial({ color: 0xe8c8a0 })); out.push({ e, b, gl }); }
+  return out; }
 /* (r21) its tail, out of the pool: up, back, and across her wrist at EVB.hit, then on past and under again. Pure in t */
 const _elA = new V(), _elB = new V(), _elC = new V(), _elP = new V(), _elT = new V(), _elN = new V(), _elM = new V();
 function evbLash(t, py) { const L = EVC.lash; if (!L) return; L.o.visible = false; if (!evbOn(t)) return; const u = evbU(t), a = u - EVB.hit; if (a < -0.62 || a > 1.0) return;
@@ -173,11 +189,18 @@ function evbLash(t, py) { const L = EVC.lash; if (!L) return; L.o.visible = fals
   p.needsUpdate = true; L.o.geometry.computeVertexNormals(); L.o.visible = true;
   evbHandle(_elB); sprSplash(_elB.x, _elB.y, _elB.z, T_EVB0 + EVB.land, t, 1.4, 813); sprSplash(_elA.x, py, _elA.z, T_EVB0 + EVB.hit - 0.52, t, 2.0, 811); sprSplash(_elA.x, py, _elA.z, T_EVB0 + EVB.hit + 0.72, t, 1.8, 812); }
 const _ecA = new V(), _ecB = new V(), EVB_FX = 0.75, EVB_FZ = 1.75;   // (where the column lands: out in front of her, to her right)
+/* (r24, ev19) a fold of the wall under her hips, bare once the pool has dropped: she is down on something, not sitting on air */
+function evbFold(t) {
+  if (!EVB_LONG) return; const on = evbOn(t) && evbU(t) > EVB.look; if (!EVC.fold) { if (!on) return; const ps = LOOK.ps1, ge = new THREE.SphereGeometry(1, ps ? 12 : 32, ps ? 8 : 20), p = ge.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), l = 1 + 0.16 * Math.sin(x * 5 + 1) * Math.cos(z * 4) + 0.08 * Math.sin(x * 11 + z * 6), m = 0.55 + 0.45 * Math.sin(x * 9 + y * 5 + z * 7) * Math.sin(x * 4 - z * 6); p.setXYZ(i, x * l, y * l, z * l); c.set([0.05 + 0.07 * m * m, 0.007 + 0.009 * m, 0.013 + 0.012 * m], i * 3); }
+    ge.setAttribute("color", new THREE.BufferAttribute(c, 3)); ge.computeVertexNormals(); EVC.fold = new THREE.Mesh(ge, new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x1c0e0c, shininess: 14, emissive: 0x050102 })); EVC.fold.frustumCulled = false; sprGroup.add(EVC.fold); if (typeof xrHook === "function") xrHook(EVC.fold.material); }
+  EVC.fold.visible = on; if (on) { evbPt(0.14, -0.45, -0.04, EVC.fold.position); EVC.fold.rotation.y = EVF.yaw; EVC.fold.scale.set(0.85, 0.25, 0.42); } }
 function evbDraw(t, py) {
-  if (!EVC.g) return; evbLash(t, py); const G = EVC.g, F = EVC.fall; G.visible = false; if (F) { for (const f of F) f.mesh.visible = false; for (const f of EVC.sheet) f.mesh.visible = false; } BSU.uBSwarm.value = evbOn(t) ? evPinW(t) : 0; if (!evbOn(t)) return;
+  if (!EVC.g) return; evbLash(t, py); evbFold(t); const G = EVC.g, F = EVC.fall; G.visible = false; if (F) { for (const f of F) f.mesh.visible = false; for (const f of EVC.sheet) f.mesh.visible = false; } BSU.uBSwarm.value = evbOn(t) ? evPinW(t) : 0; if (!evbOn(t)) return;
   const u = evbU(t), h = evbHead(u), sway = sst((u - 1) / 2) * (1 - sst((u - EVB.under) / 1)) + 1.4 * sst((u - EVB.look + 0.3) / 0.3) * (1 - sst((u - EVB.haul) / 0.6));
   if ((u > EVB.rise - 0.1 && u < EVB.under + 1.9) || (u > EVB.look - 0.32 && u < EVB.haul + 0.85)) { G.visible = true;
     evbPt(h.x + 0.06 * sway * Math.sin(u * 1.3), py - STO.y + h.y + 0.025 * Math.sin(u * 1.9), h.z, G.position); G.rotation.set(h.p, EVF.yaw + Math.PI + h.yw + 0.09 * sway * Math.sin(u * 1.1 + 1), h.r, "YXZ");
+    if (EVC.eyes) { const lk = u > EVB.look - 0.4; EVC.hump.position.y = lk ? -0.3 : 0; for (const q of EVC.eyes) { q.e.visible = q.b.visible = q.gl.visible = lk; if (lk) { EVC.up.updateWorldMatrix(true, false); evbPt(-0.42, 1.0, 2.58, _ecA); EVC.up.worldToLocal(_ecA).sub(q.e.position).normalize(); q.gl.position.copy(q.e.position).addScaledVector(_ecA, 0.0285); } } }   // (only in the look: nearer shots before it keep the head they were made for)
     EVC.up.rotation.x = -0.42 * h.j; EVC.jaw.rotation.x = 0.58 * h.j; EVC.U.uCut.value = sst((u - EVB.cut) / 0.1) * (0.7 + 0.3 * sst((u - EVB.cut - 0.3) / 0.8)); EVC.U.uOoze.value = sst((u - EVB.cut - 0.12) / 1.0); G.updateMatrixWorld(true);
     // the acid sheeting off it as it comes up: curtains from the edge of its upper jaw to the pool, thinning to strings, breaking
     if (F) EVC.sheet.forEach((f, q) => { const a = (q + 0.5) / 11 * Math.PI, s0 = 0.2 + 0.76 * Math.pow(Math.sin(a), 0.7), t0 = 0.95 + 0.9 * hash(q, 71), k = sst((u - t0) / 0.35) * (1 - sst((u - t0 - 1.5 - 1.6 * hash(q, 72)) / 0.9)), k2 = 0.5 * sst((u - EVB.lunge - 0.05) / 0.15) * (1 - sst((u - EVB.lunge - 0.5 - 0.4 * hash(q, 73)) / 0.4)), wd = Math.max(k, k2);
@@ -229,6 +252,13 @@ function evbShots(t, out) {
   add("It goes under", EVB.under - 0.1, () => [L(-0.85, 0.52, 1.2), evbPt(0.28, dr(0.06, -0.12, 10.3, 11.4), 1.75)]);
   add("A breath", EVB.breath - 0.1, () => sprFaceLens(t, pose(t), 28, 0.54, 0.12));
   add("The stomach turns on her", EVB.turn + 0.1, () => [L(dr(0.0, 0.12, 12.6, 14.7), dr(0.62, 0.58, 12.6, 14.7), dr(2.0, 2.15, 12.6, 14.0)), evbPt(0.22, 0.46 + 0.24 * sst((u - EVB.hit + 0.35) / 0.5) * (1 - sst((u - EVB.land + 0.1) / 0.4)), 0.55)]);   // (r22: from in front of her: the tail, the blow, the blade over her head and her face after it)
+  if (EVB_LONG) {
+    out.pop(); add("The stomach turns on her", EVB.turn + 0.1, () => { const h = EVB.hit, k = sst((u - h - 0.06) / 0.72);   // from in front of her; as the blade leaves her hand the lens goes round to her right with it, to where it sticks
+      const kz = sst((u - h + 0.3) / 0.62);   // (in first, then across: round the inside of the falling acid)
+      return [L(lerp(dr(0.0, 0.1, 12.6, h), 0.92, k), lerp(0.6, 0.56, k), lerp(dr(2.0, 2.12, 12.6, h), 1.47, kz)), evbPt(lerp(0.12, 0.26, k) - 0.17 * sst((u - h + 0.3) / 0.36) * (1 - sst((u - h - 0.24) / 0.3)), 0.44 + 0.25 * sst((u - h + 0.02) / 0.3) * (1 - sst((u - EVB.land + 0.34) / 0.42)) - 0.04 * k, lerp(0.55, 0.38, k))]; });
+    add("It looks at her", EVB.look, () => [L(-0.42, 0.5, dr(2.62, 2.54, EVB.look, EVB.haul)), evbPt(0.05, 0.16, 0.9)]);
+    add("The wall has the blade", EVB.haul, () => [L(1.12, 0.56, 0.72), evbPt(0.17, 0.52, 0.3)]);
+    return; }
   add("It looks at her", EVB.look, () => [L(-0.52, 0.2, 0.86), evbPt(0, dr(-0.42, -0.38, 14.7, 15.6), 1.7)]);
   add("The wall has the blade", EVB.haul, () => [L(1.1, 0.72, 0.85), evbPt(0.36, dr(0.5, 0.48, 15.6, 16.5), 0.36)]);
 }

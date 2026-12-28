@@ -461,7 +461,7 @@ function f20KeyW(t) {
   const sh = curShot(t, F20.P); if (sh && /her face/i.test(sh[0])) k.w = F20.keyK * sm(0, 0.3, t - sh[1]);
   return k.w; }
 function face20(t, P, c) { F20.P = P;
-  const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = o.rec = o.sd = o.stop = 0; o.v = null;
+  const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = o.rec = o.sd = o.stop = 0; o.cap = 1; o.v = null;
   if (!f20Init() || t < T_SNAP) return o;
   const E = F20.E, T = F20.T, mix = (e, k) => { if (k > 0.002) { k = Math.min(1, k); for (const f of F_KEYS) c[f] += (e[f] - c[f]) * k; } };
   // ---- flinches: the blink, the wince, and the wide-eyed come-back; and before a spew, the dread of seeing it swell
@@ -509,6 +509,8 @@ function face20(t, P, c) { F20.P = P;
     gw = sst((u - 2.3) / 0.5) * (1 - sst((u - EVB_X + 0.8) / 0.8));
     evbPt(h.x, py + Math.max(h.y, -0.1) + 0.15, h.z - 0.5, T[0].p); T[0].w = 1 - 0.8 * trn; evbPt(0.5, 0.55, 1.5, T[1].p); T[1].w = 2.5 * trn; n = 2;
     heave = 0.85 * sst((u - EVB.breath + 0.15) / 0.45) * (1 - sst((u - EVB.turn + 0.15) / 0.3)); away = 0.12 + 0.25 * und * (1 - trn);
+    { const sn = sst((u - EVB.seen + 0.1) / 0.3) * (1 - sst((u - EVB.come - 1.3) / 0.4));   // (batch 18, parent: seeing it in the pool with her, her open mouth read as a pant: the corners are pulled down and back and her upper teeth show)
+      if (sn > 0) { o.cap = lerp(1, 0.48, sn);   /* (a fear gasp, not a scream: the jaw half open, so her chin does not drop onto her red neckerchief, which then read as a tongue) */ c.mouthSmile += (-0.95 - c.mouthSmile) * 0.9 * sn; c.teeth = Math.max(c.teeth, 0.55 * sn); c.snarl = Math.max(c.snarl, 0.4 * sn); c.browSad = Math.max(c.browSad, 0.8 * sn); } }
     if (EVB.look) {   // (batch 14, ev19's two shots. "It looks at her": frozen, eyes locked on it, breath held, not a blink. "The wall has the blade": teeth bared, hauling; it does not come, and her face falls)
       const lk = sm(EVB.look - 0.1, EVB.look + 0.08, u) * (1 - sm(EVB.haul - 0.06, EVB.haul + 0.06, u)), hl = sm(EVB.haul, EVB.haul + 0.12, u), ef = hl * (1 - sm(EVB.haul + 0.46, EVB.haul + 0.72, u)), lost = sm(EVB.haul + 0.5, EVB.haul + 0.8, u);
       if (lk > 0) { T[0].w = Math.max(T[0].w, 6 * lk); T[1].w *= 1 - lk; gw = Math.max(gw, lk); mix(E.frozen, 0.95 * lk); wide = Math.max(wide, 0.6 * lk); o.stop = lk; heave *= 1 - lk; }
@@ -627,6 +629,7 @@ function faceAt(t, P, out = {}) {
     jaw = lerp(jaw, v[0], k); c.mouthWide = lerp(c.mouthWide, v[1], 0.8 * k); c.pucker = lerp(c.pucker, v[2], k); c.browL += (1 - c.browL) * 0.4 * v[6] * k; c.browR += (1 - c.browR) * 0.4 * v[6] * k; }
   if (L20 && L20.seal > 0) jaw *= 1 - 0.92 * L20.seal * (1 - S);
   if (L20 && L20.stop > 0) jaw *= 1 - 0.92 * L20.stop;
+  if (L20 && L20.cap < 1) jaw = Math.min(jaw, L20.cap);
   const blink0 = Math.max(blinkHit, blinkAt(t, esc ? (branch === "clawed" ? FACE_BLINKS_CLAW : FACE_BLINKS_ESC) : FACE_BLINKS, esc ? escapeAt : 0, c.noBlink));
   const blink = L20 ? Math.max(blink0 * (1 - (L20.open || 0)), L20.blink) : blink0;   // (her eyes opening on what has been done to her: no stock blink across it)
   const lidG = 0.22 * Math.max(0, -eyeY) - 0.1 * Math.max(0, eyeY);          // lids follow the gaze
@@ -639,8 +642,12 @@ function faceAt(t, P, out = {}) {
   if (L20 && L20.vw > 0) { const v = L20.v, k = L20.vw * (1 - S); out.mouthWide = clamp(lerp(out.mouthWide, Math.max(out.mouthWide * 0.6, v[1]), k), 0, 1); }
   out.snarl = clamp(snarl + 0.08 * q2 + (L20 && L20.vw > 0 ? L20.vw * (1 - S) * L20.v[4] * 0.6 : 0), 0, 1); out.teeth = L20 && L20.vw > 0 ? clamp(lerp(teeth, L20.v[3], L20.vw * (1 - S)), 0, 1) : teeth; out.cheek = clamp(c.cheek, 0, 1); out.nose = clamp(nose, 0, 1);
   out.earsBack = clamp(c.earsBack, 0, 1); out.earsUp = clamp(c.earsUp, 0, 1); out.tear = clamp(c.tear, 0, 1); out.viseme = S > 0.35 ? sp.vis : "rest";
+  if (FACE20 && t > T_SNAP) {   // (batch 19, parent: an open mouth that is not bared teeth is never a wide flat-topped D (it read as a smile): taller and narrower, the corners down and back, the upper lip lifted off the upper teeth; a full scream keeps some width)
+    const k = sm(0.25, 0.45, out.jaw) * (1 - out.teeth);
+    if (k > 0) { out.mouthSmile = Math.min(out.mouthSmile, lerp(out.mouthSmile, -0.85, k)); out.mouthWide = Math.min(out.mouthWide, lerp(1, 0.28 + 0.3 * sm(0.75, 0.95, out.jaw), k)); out.snarl = Math.max(out.snarl, 0.45 * k); } }
   if (FACE20 && t > T_SPLASH) {   // (batch 16, parent: from the splash on, never a slack open mouth under half-shut lids. Where the two meet (not on a spoken word) the mouth becomes a grimace: teeth bared, lips pulled back and down, the jaw half as far)
-    const ld = Math.max(out.lidL, out.lidR, out.blink * 0.6), w = sm(0.28, 0.42, out.jaw) * (1 - out.teeth) * (1 - S) * sm(0.2, 0.3, ld) * (1 - sm(0.8, 0.9, ld));
+    const ld = Math.max(out.lidL, out.lidR, out.blink * 0.6), w0 = sm(0.28, 0.42, out.jaw) * (1 - out.teeth) * sm(0.2, 0.3, ld) * (1 - sm(0.8, 0.9, ld)), w = w0 * (1 - S);
+    if (w0 * S > 0) { const q = 1 - 0.85 * w0 * S; out.lidL *= q; out.lidR *= q; out.blink *= q; }   /* (on a spoken or gasped line the mouth keeps its shape and her eyes open instead) */
     if (w > 0) { out.teeth = Math.max(out.teeth, w); out.snarl = Math.max(out.snarl, 0.6 * w); out.jaw *= 1 - 0.55 * w; out.mouthWide = Math.max(out.mouthWide, 0.6 * w); out.mouthSmile = Math.min(out.mouthSmile, lerp(out.mouthSmile, -0.6, w)); out.squint = Math.max(out.squint, 0.5 * w); } }
   out.pucker = clamp(pucker, 0, 1); out.pout = clamp(c.pout + 0.15 * Math.max(0, q2), 0, 1); out.asym = clamp(c.asym, -1, 1); out.speak = S; out.loud = S * sp.loud;
   const tw = (seed) => { const k = Math.floor(t / 1.7 + hash(seed, 3)), u = t / 1.7 + hash(seed, 3) - k; return hash(k, seed) > 0.6 ? Math.sin(Math.PI * clamp(u / 0.12, 0, 1)) * (hash(k, seed + 1) - 0.3) : 0; };

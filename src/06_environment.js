@@ -242,6 +242,16 @@ function updateAmbient(t, real) {
   const sk = new THREE.Mesh(new THREE.SphereGeometry(0.13, lo ? 7 : 18, lo ? 5 : 14), boneM); sk.scale.set(1, 0.86, 1.15); sk.position.set(0.95, 0.06, -0.15); sk.rotation.set(0.35, -0.4, 0.55); sk.castShadow = sk.receiveShadow = true; g.add(sk);
   for (const sx of [-0.05, 0.05]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.032, lo ? 4 : 8, lo ? 3 : 6), lam(0x0a0806)); e.position.set(sx, 0.015, 0.108); sk.add(e); }
   const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.08), boneM); jaw.position.set(0, -0.085, 0.05); sk.add(jaw);
+  if (SKULL22) {
+    sk.position.y = 0.1; sk.rotation.set(0.02, 1.5, 0.16); sk.children[0].scale.set(0.95, 0.85, 0.9); sk.children[1].scale.set(0.95, 0.85, 0.9); jaw.position.set(0, -0.118, 0.06); jaw.scale.set(0.85, 0.7, 1);
+    const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.075, 0.09, 3, 2, 2), boneM); cheek.position.set(0, -0.058, 0.082); sk.add(cheek);
+    const dk = lam(0x0a0806), nose = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.032, 3), dk); nose.position.set(0, -0.034, 0.124); sk.add(nose);
+    for (let k = -2; k <= 2; k++) { const gap = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.024, 0.004), dk); gap.position.set(k * 0.02, -0.084, 0.127); sk.add(gap); }
+    // warm toward the lantern (her side of it), dim and cool away from it
+    const dir = new V(-1, 0.8, -0.1).normalize(), n = new V(), mat = lam(0xffffff); mat.vertexColors = true; g.updateMatrixWorld(true);
+    for (const m of [sk, jaw, cheek]) { m.updateMatrixWorld(true); const N = m.geometry.attributes.normal, C = new Float32Array(N.count * 3);
+      for (let i = 0; i < N.count; i++) { n.fromBufferAttribute(N, i).transformDirection(m.matrixWorld); const w = Math.pow(clamp(0.5 + 0.5 * n.dot(dir), 0, 1), 1.6); C[i * 3] = 0.42 + 1.58 * w; C[i * 3 + 1] = 0.39 + 0.88 * w; C[i * 3 + 2] = 0.37 + 0.23 * w; }
+      m.geometry.setAttribute("color", new THREE.BufferAttribute(C, 3)); m.material = mat; } }
   for (let k = 0; k < 5; k++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.13 - k * 0.012, 0.011, lo ? 3 : 5, lo ? 5 : 12, Math.PI), boneM); rib.position.set(1.2 + k * 0.1, -0.03, 0.1); rib.rotation.set(0, Math.PI / 2, 0.25); rib.castShadow = true; g.add(rib); }
   // bones scattered along the drag line to the pit: this has happened before
   const r = rnd(17);

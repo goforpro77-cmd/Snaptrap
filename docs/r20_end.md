@@ -392,3 +392,81 @@ Hooks outside end20's files: 10_pose (spsHitP, pgH), 01_core (afterOut), 12d1, 1
    tail is the simulated chain (it hangs, and the wall at her back brings it forward). It needs a side bias inside that simulation (lab18's).
 Gates: seek_test OK on both; still_ab toggle off vs dev 357be89 0.000% at 26.6, 27.2, 61.1, 103.3, 103.8, 104.5 (30 first).
 Clip: `docs/img/r20/end/b20_unroll-turn_102.6-104.4_ps1_before-after.mp4`.
+
+## Batch 21 (dev 4e5e5c1+ merged): her tail to her flank in the cower (qa19 60)
+
+In the "It spews by her" cower her tail hung in front of her, between her legs (113.6 .. 114.0). Tried first, no effect on the picture:
+P.tailSide / P.tailBase, then a pull on the simulated chain's particles (even set straight onto the target): herContain's swing-in places the
+tail's bones after the chain. So the bias is on the bones, in herContain after the first swing-in (11a end20TailSide, one call in 11b):
+each link is turned toward a line out from the tail's root to her LEFT, then forward along her flank and down by her thigh. The calm and
+the rate limit after it ease it; the wall's second swing-in keeps the last word. In over 0.6 s from EVS.aSpew - 0.95, out over 0.5 s
+at the sequence's end. Touches lab18's files only by that one call.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 113.4, 114.0, 115.2, 118.0, 120.5; bone_turn 110 .. 122: 0 mid-shot on ps1
+and detailed; clip_check 110 .. 122: ps1 0 bad steps (worst +3.2 mm), detailed 0 bad steps (worst +20.8 mm), tentacles 0 steps.
+The unroll turn at face20's cut (now at EVS.face + 1.4): head settled at +29 degrees from EVS.face + 0.75, 0.65 s before the cut.
+Clip: `docs/img/r20/end/b21_tail-to-flank_112.9-115.9_ps1_before-after.mp4`.
+
+## Batch 22: the by-eye pass, 98 .. 138 (ps1 sheets at 5 fps + a 60 fps motion measure): she breathes between her reactions
+
+No pop or wrong-way move found in the pass (bone_turn 102 .. 122: 0 mid-shot on both models). The five worst body-motion moments are all
+the same fault: she is a statue between her reactions (mean joint speed, degrees a second, over 10 joints; her reactions run 50 .. 190):
+1. 107.0 .. 109.4 (10 .. 17, 4 at 109.0): under the rearing everter.
+2. 110.0 .. 112.4 (11 .. 15): the close-up while B's head goes by, 2.5 s.
+3. 113.5 and 114.5 (7, 13): the cower's holds.
+4. 117.0 .. 117.9 (9, 19): crouched under the deluge.
+5. 119.0 .. 119.9 (11, 13): the burn's stare.
+Fix (12dz evsBreathe, one call in the sequence's pose wrapper): a breath, 1.4 a second, sharp in and slower out: her chest heaves forward
+from the wall 0.07 rad and her head rides it (about 2 cm), with a slow shift of her weight. A heave, not a tremble; pure in t; from
+EVS.face + 1.0 to the sequence's end. It is SUBTLE: on the stills it is only just visible; not judged in motion by a person.
+Looked at and NOT a fault: her arms in the burn after the clench (122.6 .. 131: forearms 25 .. 38 degrees a frame): by eye the elbow folds
+in over 0.3 s, smooth. Not done: the 1.5 s she stands with one arm out at 120.3 .. 121.8, and the still drift under the flood 130 .. 131.4.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 105, 108.5, 111, 114.3, 117.5, 119.4; clip_check 103 .. 122 0 bad steps on
+ps1 and detailed (tentacles 0). Clip: `docs/img/r20/end/b22_breathing_109.9-112.5_ps1_before-after.mp4`.
+
+## Batch 23 (dev merged again): the burnt forearm against the dark wall; the root step at 98.9
+
+1. **The burn pose's forearm** (wear20 / the parent): from the burn's lens her left forearm lay low across her chest, on the bandana, so
+   the damage on its sleeve did not read. The 7 cm left / 4 cm up asked for did not clear her body (the lens sits to that side of her, so
+   her chest stays behind the arm); the hand is now raised beside her left cheek (body point -0.31, 0.66, 0.2; was -0.17, 0.5, 0.36): the
+   whole forearm stands against the dark wall, her face clear, the hand not across it. A bigger move than asked: 14 cm left, 16 cm up.
+2. **The 35.5 cm root step at 98.9** (acid18's root_jump): it is ON THE CUT (shot 85 -> 86 at 98.888, 35.2 cm in that one frame; the
+   frames either side move under 2.2 cm). Nothing to ease.
+3. The forearm "rolls" at 122.6 .. 130.6: confirmed by eye in batch 22 as the elbow folding in, smooth; no change.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 118.9, 119.4, 120.0; bone_turn 116 .. 122: 0 on ps1 and detailed;
+clip_check 116 .. 122: 0 bad steps on ps1 and detailed, tentacles 0.
+Clip: `docs/img/r20/end/b23_burn-forearm_118.6-120.3_ps1_before-after.mp4`.
+
+## Batch 24: acted beats in the still stretches; breathing x 1.5 at her shoulders and head
+
+12dz evsAct (new, one call in the sequence's pose wrapper, before evsBreathe); each beat eased, pure in t:
+- **Breathing** x 1.5, moved to her shoulders and head: the rig has no collar bones, so her trunk rocks back a little on each breath (lifting
+  her shoulders), her arms ride up 1.6 cm with it and her head lifts (0.075 rad).
+- **107 .. 109.4, under the rearing everter**: she presses back and down by degrees (hips 3.5 cm, knees giving) and her right hand creeps
+  16 cm up the wall beside her for purchase. Her head already tracks its mouth.
+- **110 .. 112.4, the near-brush: only the flinch is in** (0.15 s as it weaves closest: chin down, back curled, eyes shut). The turn of her
+  face 14 degrees further from B, the chin tuck and the far hand coming up were built and TAKEN OUT: that close-up's lens and B's mouth
+  both follow her live head. With the turn, B's mouth came down onto her head and then left the frame; with the tuck and the hand alone,
+  B's head crossed the lens at 112.9. It needs the shot's owner (acid18) to let her head lead; the code's place is marked in evsAct.
+- **The cower**: her arms tighten over her head on each wind-up (A's, then B's).
+- **117 .. 117.9, under the deluge**: beaten down a little further by its weight, then one shudder (deluge + 1.25).
+- **120.3 .. 121.8**: the arm she held out comes in: both hands to her left forearm, curled over it; let go 0.3 s before the clench,
+  whose throw of her arms is as before.
+Looked at on the DETAILED model too (4 fps pass, 106.9 .. 122.4): the same beats read; nothing through anything.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 108.0, 111.2, 114.0, 117.6, 120.8; bone_turn 104 .. 123: 0 mid-shot on ps1
+and detailed; clip_check 104 .. 123: 0 bad steps on ps1 and detailed, tentacles 0.
+Clips: `b24_rear-press-back_107.0-110.0_ps1_before-after.mp4`, `b24_deluge-burn-cradle_116.4-122.2_ps1_before-after.mp4`,
+`b24_acted-beats_106.9-122.4_detailed_4fps.mp4` (docs/img/r20/end/).
+
+## Batch 25 (dev merged): the cower's and the deluge's beats x 2; the near-brush's acting behind one switch; the flood is not still
+
+- **Cower and deluge beats, judged on 30 fps strips**: at batch 24's strength neither read under the flying acid. Now the deluge beats
+  her 4 cm further down with her knees giving and her back curling 0.16 rad, and the shudder is twice as deep; in the cower her arms
+  pull in harder and she sinks 2 cm on each wind-up. The deluge's now reads on the strip (she sinks visibly into the pool, more curled).
+- **The near-brush**: tried again with the chin tuck and the far hand alone (no turn): still wrong: her head sits lower and to the right
+  in the close-up and B is out of frame 111.5 .. 111.8. All three (turn, tuck, hand) are built and held behind ONE switch in 12dz,
+  EVS_ACT_NEAR = 0; only the flinch plays. For the trackers: evsActYaw(t) gives the turn she adds; the close lens (evsLook2) and B's
+  aim (evsPlace) read headW() and sprHerFront(), which move with her acting.
+- **Under the flood, 130 .. 131.4: withdrawn.** At real speed her joints turn 70 .. 160 degrees a second there (the heaves); the 5 fps
+  sheet happened to sample alike poses.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 111.5, 114.2, 117.8; bone_turn 108 .. 122: 0 mid-shot on ps1 and detailed;
+clip_check 108 .. 122: 0 bad steps on both, tentacles 0. Clip: `docs/img/r20/end/b25_cower-deluge_113.2-118.6_ps1.mp4`.

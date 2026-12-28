@@ -258,3 +258,75 @@ Still wrong: I could not see the meniscus in any still at the film's lens (12 mm
 still leans yellow where its texture is bright. No new clip this batch; stills only. Flood rise and gulp strings not started.
 
 Stills: `img/r21/spew/b13_stills_both.jpg`, `b13_pool_off_on_and_fluid.jpg`.
+
+## Batch 14: the deluge as the biggest fluid event; a dark edge line
+
+- Deluge column: radius 10.5 -> 12.5 cm (11.5 on phones), no thin neck at the mouth (0.8 of full, full width by 45% of its length),
+  fewer and shallower pinches, so it is about 25 cm across at her shoulders while it pours.
+- Its crown, tongues and thrown drops now leave from where the column really lands (her forearms or shoulders when they are in the way),
+  not the aim point; crown wider and taller; thrown drops 38 -> 52 (18 -> 22 on phones), thrown further; runoff ribbons on her wider.
+- Shader: a thin dark line at the silhouette of anything with body (reads on the bright wall and on her gear); wide-mass alpha cap 0.8.
+
+Gates on the merged build (dev 807fcff): seek_test OK both; still_ab toggle off vs dev head, 6 times 80 .. 128, 0.000% both; clip_check
+95 .. 125 both, 0 bad steps; cost detailed 0.1 .. 1.0 ms (one sample at 1.0), ps1 <= 0.6.
+
+Still wrong: stills only, no real-speed clip this batch. The mouth sits so close above her that the column is short: the event reads
+as splash more than as a pour. Several thrown sheets are flat angular plates, close to the banned spiky look, worse on ps1. The dark
+edge line is hard to make out at film size. Meniscus still unverified; flood rise and gulp strings not started.
+
+Stills: `img/r21/spew/b14_deluge_detailed.jpg`, `b14_deluge_ps1.jpg` (116.4 .. 117.4 every 0.2 s).
+
+## Batch 15: thrown sheets rounded; the meniscus removed
+
+- Crown sheets: slow round lobes (2, 3 and 5 around, no fingers), a thick rounded rim at the lip instead of a knife edge, they thin less
+  as they age, droop and sag less (no bell falling over her), fewer and larger round holes, and a sheet is a film: alpha 0.62 falling to
+  0.3 at its lip, so she is seen through it. PS1: no broken-edge cut on sheets.
+- Gobbets: round ropes (0.9 x 1.2 of their radius) instead of flat blades.
+- Meniscus removed: wear20's collar on her does that job. The pool re-tint stays.
+
+Gates on the merged build (dev 807fcff): seek_test OK both; still_ab toggle off vs dev head, 6 times 80 .. 128, 0.000% both; clip_check
+95 .. 125 both, 0 bad steps; cost detailed 0.2 .. 0.9 ms, ps1 <= 0.6.
+
+Still wrong: stills only, no real-speed clip. On ps1 a few thrown pieces are still faceted wedges (8-10 segments round). The long
+thrown teardrops read as pointed streaks in a still. Column length waits on the head rearing up. Flood rise and gulp strings not started.
+
+Stills: `img/r21/spew/b15_deluge_detailed.jpg`, `b15_deluge_ps1.jpg` (116.6 .. 117.6 every 0.2 s).
+
+## Batch 16 (qa Q53): A is on her shoulder 0.45 s at most then walks up the wall; B lands low, clear of her head
+
+- A: its target is her left shoulder for 0.42 s after it lands, then moves in 0.3 s to the wall behind her on A's side (0.75 m from her
+  head, 0.37 m above it) and stays there. The crown, gobbets, streaks, runnels' feed and mist on her end with the dwell; a small crown
+  and three gobbets come off the wall where it walks.
+- B: lands on the wall at wallAt(0.5, -0.16) (was 0.36, +0.12): 0.57 m from her head, below head height. The part of its fan that was
+  thrown at her hair now goes to her near shoulder and upper back.
+
+Gates on the merged build (dev 807fcff): seek_test OK both; still_ab toggle off vs dev head, 6 times 80 .. 128, 0.000% both; clip_check
+95 .. 125 both, 0 bad steps; cost detailed 0.1 .. 0.9 ms, ps1 <= 0.5.
+
+Still wrong: ps1 stills only (114.1 .. 115.8), not seen on detailed, no real-speed clip. B's stream still passes her raised right
+forearm on its way; its clearance from her head along the path is not measured, only its landing. The everter A's body does not
+visibly sweep with the stream (acid18's motion); wear20's marks on her still assume the old 1.3 s dwell.
+
+Stills: `img/r21/spew/b16_AB_ps1.jpg`.
+
+## Batch 17: the live landing point exported; B's clearance measured
+
+- `spew21Aim("A")` now returns where A's stream is landing this frame (her shoulder, then its walk to the wall); `spew21Aim("Ah")` is
+  the spot on her shoulder as before. Values are from the last drawn frame.
+- B's stream, sampled along its whole path at 115.2 .. 116.0 every 0.1 s: never closer than 0.49 m to her head on detailed, 0.50 m on
+  ps1 (`__spew21.dbg().B.clr`). Sampled times, not every frame.
+- Looked at A and B on detailed (114.2 .. 116.0): `img/r21/spew/b17_AB_detailed.jpg`.
+
+Gates: seek_test OK both; still_ab toggle off vs dev head, ps1 only, 6/6 0.000%. clip_check, cost and detailed still_ab not re-run
+(no drawn geometry changed since batch 16).
+
+## Batch 18: flood survey (no visual change)
+
+- `__spew21.dbg().pool` reports the pool material's colour, glow and visibility. It is amber-brown (7a3309) at 122, 124.8 and 129.6 s.
+- Survey of 123.5 .. 129.6 on detailed (`img/r21/spew/b18_flood_survey_detailed.jpg`): the acid still reads mustard at 123.5 and 124.8 s
+  (pixels 148,105,28 and 173,128,72; green/red 0.71) although the pool's own colour is amber. Holding 12d2's glow and up-light to amber
+  changed no pixel there (reverted). Lead, not verified: 12d2's BS_HAZE tints whatever lies under the surface by (0.3, 0.27, 0.1), an
+  olive, and that shows through the pool. At 129.6 s the surface reads amber-brown.
+- The flood rise is not built. 126 .. 128 s are cutaway and face shots where no surface line is in frame.
+
+Gate: seek_test detailed OK. Nothing else re-run (debug text only).

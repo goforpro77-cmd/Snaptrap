@@ -497,3 +497,67 @@ reads as dirt, drop them on PS1.
 
 Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev head, 10 times 20-136 s: 0.000% on
 both models; shader probe 4 variants 0 failing. No new hooks outside my files.
+
+## 22. Batch 20: on dev v41.06; the burn clip again; PS1 cheek runs dropped
+
+- Dev head (v41.06) merged. The burn shot re-rendered on both models, the film's look, 960x540: `img/r20/wear/b20_burn_detailed.mp4`,
+  `b20_burn_ps1.mp4`; frames (start, middle, end; top detailed, bottom PS1) in `b20_burn_clip_frames.png`.
+- Chin drops cut back to about 60% (at this lens the doubled ones were gold marbles on her bandana); the string's bead smaller.
+- PS1: the outer-cheek runs are off (at full size on the burn shot they were coarse brown blocks on her cheek: dirt). Detailed keeps them.
+
+My read of the clip: her face is clear and her own colours; both shoulder sleeves read as eaten, frayed cloth (pale ragged rims
+round brown pits) and the steam sheet rises behind her shoulder. The forearm she raises is small in frame, under her chin, and
+brown on brown: its matted fur and the glove's holes do NOT read as damage at this size. Nothing reads as a wound or raw.
+
+Progress by eye, 100-135 s (`b20_progress_100_to_135_detailed.png`, `_ps1.png`: 100, 108, 112, 114.5, 117, 119.6, 123.5, 125.5,
+128.2, 129.2, 131, 135 s): clean at 112; sleeves and back pitted from the first gouts (117); worse and wet at 119.6; gloves and
+sleeves worse again at 128-131. Chest, hips and groin carry no marks in any frame. Her boots, back and pack are rarely on screen
+after 120 s, so their late progress is mostly unseen.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev v41.06, 11 times 19-141 s: 0.000%
+on both models; shader probe 4 variants 0 failing. No new hooks outside my files.
+
+## 23. Batch 21: glove cuff and forearm; where her boots, pack and back show; the escapes
+
+- **Glove cuff** (11d): the frayed rim round each hole on a glove is twice as wide and near white; what shows through is darker.
+- **Forearm fur**: each matted patch is a darker wet mid-brown with a paler, dried, frayed edge round it. No red, no black.
+- **Steam**: two thin wisps rise off her forearms themselves for 14 s after the deluge, beside the sheets.
+- In my stills of the burn shot on v41.06 (119.0-120.2 s, `img/r20/wear/b21_burn_stills.png`) no forearm is in frame: what sits
+  under her chin is a lock of hair and the chin drops. So these three are built but unseen there until the pose shows the arm.
+
+**Where her back, boots and pack are on screen, 120-132 s** (`b21_wide_shots_121_to_132_detailed.png`, `_ps1.png`: 121.0,
+122.4, 123.6, 124.4, 126.9, 129.2, 130.7, 132.3 s):
+- "The everter (close)", 120.3-122.0: her back and both sleeves, from behind. Pitted patches read.
+- "The walls close in", 122.0-122.8: her back, a sleeve and a glove, side on. Read.
+- "Spat back (wide)", 123.2-125.0: her back and tail from behind, small in frame. The marks are there but hard to see at this size.
+- "The acid rises (cross-section)", 126.1-127.7: all of her; her boots (lower left) show grey pitting.
+- "Under (section)", 131.5-133.9: all of her; boots and gloves pitted.
+- Her pack is not clearly in frame in any of them.
+(The 130.7 s frame in that sheet is a cold-seek artefact of the still tool, all amber; shot with its neighbours "Under" is right.)
+
+**The escapes** (`b21_escape_endings_clean.png`: escape at 14 s and at 19 s, detailed): she is clean in both: no pits, no wet,
+no amber, no steam. The wear starts at the fall into the stomach, which neither ending reaches.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev v41.06, 11 times 19-141 s: 0.000%
+on both models; shader probe 4 variants 0 failing. No new hooks outside my files.
+
+## 24. Batch 22: eaten patches are dark and wet; no pale rims, no lace (QA #59)
+
+QA read the damage as a "pale grey lace pattern, like crochet or lichen". The cause was three things of mine: a fine cell
+pattern, a pale ring round every pit and hole (batch 21 made the gloves' near white), and leather bleached to grey.
+- Patches are fewer and larger (the cell pattern is about half the frequency, its finest layer almost gone).
+- Cloth: a dark soaked centre, a dark-brown rim, and on one side of some patches a hairline of dull tan thread. No pale ring.
+- Leather (gloves, boots, straps): pits dark, wet and sunken; worn leather stays brown, duller and darker, not grey.
+- Holes: a dark-brown rim; the fizz on it halved. Batch 21's near-white glove rim is gone.
+- Forearm fur: darker matted patches with a soft darker edge; the pale edge is gone.
+- Cloth bleaching is weaker and warmer.
+Before/after (`img/r20/wear/b22_dark_patches_before_after.png`: top dev, middle new detailed, bottom new PS1; 117, 122.4,
+128.2 s); sheets `b22_sheet_117_to_132_detailed.png`, `_ps1.png`.
+Still there: at 117 s, mid-deluge, a blue-grey speckled patch on her near glove on both models. I have not found its cause.
+
+QA #63 (a lumpy brown shape from her mouth to her chest): in `b22_burn_stills.png` (119.2, 120.1 s, both models) nothing hangs
+from her mouth; one small drop and the string sit at her chin over the bandana. On this dev head (af8889a) her forearm is still
+not in that frame.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev af8889a, 11 times 19-141 s:
+0.000% on both models; shader probe 4 variants 0 failing. No new hooks outside my files.

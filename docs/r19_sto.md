@@ -264,3 +264,48 @@ clip_check 119–135 with the press on fails:
 With it off: 0 / 0.
 
 Cause: her ears, tail, braid, hair and coat stand well outside her capsule proxy. The rig-node spheres sit at group origins and don't cover them. Next (put to the parent): a hash of her real skinned geometry during the squeezes.
+
+## Batch 11 (r20, WIP, opt-in): her real outline for the ray press (parent's option 1). Merged with dev v41.06
+
+- **Outline samples:** built once from her drawn meshes. Each extra bone gets a sphere sized to the vertices it carries, plus up to 3 skinned samples (`boneTransform`). The extra bones are the ears, tail, braids, hair, coat and bandana tails. The hat and pack get 8 farthest-point vertices each. That's 224 spheres on detailed and 152 on ps1. They're updated each frame during the squeezes (half rate on phones) and cover 97–100% of her tail, ear, braid and hair vertices.
+- **No frame lag:** the samples taken during the wall pass match her drawn pose exactly.
+- **Path tests:** a move is tested exactly against the spheres along its segment, and against the tentacle hash every 3 cm.
+- **Screen-space floor:** a point whose ray passes within 12 cm (one wall cell) of an outline sphere or tentacle ring, on screen, stays behind it. Without this, the triangles between moved points covered her tail and ears from the lens and left them outside the wall.
+- **Lens inside only:** the press is off unless the lens is inside the chamber. The 126.3–127.5 cutaway's lens is out in the earth, and the press moved the wall through her pelvis there (−28 cm).
+
+clip_check 119–135, press on:
+- **detailed:** 3 stomach steps, the nose and jaw at 127.5–127.6. These come from batch 8's hold: they also show with the ray press off, and are new on v41.06. Plus 4 tentacle steps (W at 123.65).
+- **ps1:** stomach 0, plus 1 tentacle step.
+
+Film-lens probe at the peaks:
+
+| | median gap | within 10 cm |
+|---|---|---|
+| clench off | 50 cm | 1% |
+| clip-safe press (12 cm pad) | 36 cm | 1% |
+| 6 cm pad (clip_check worse: 5/7 stomach steps) | 32 cm | — |
+| unsafe press (batch 10) | 20–25 cm | — |
+
+The tentacles bind her flanks 3 cm off her, and the wall must stay behind them, so the safe press can't reach her outline there. The parent's target (≤ 12 cm, ≥ 50% within 10 cm) isn't reachable with 0 clip steps on this mesh.
+
+## Batch 12 (r20, opt-in): clench clip-clean, and safe after a seek
+
+The clench stays opt-in (`snaptrap-sto19-clench=on`). With it off the build is pixel-identical to dev v41.06.
+
+clip_check 119–135, clench on: 0 stomach steps, 0 tentacle steps through the wall and 0 through her, on both detailed and ps1.
+
+What changed:
+- **The press is off while the lens is outside the chamber.** Its memory also resets when the lens comes in or goes out. The 126.3–127.5 cutaway's lens is out in the earth, and the press it carried (and kept) had pushed the wall through her crown on detailed: −14.5 mm at 127.55.
+- **Her face is sampled.** The head bone and its children get 18 farthest-point samples plus a sphere. The hold and press test every move against her outline samples.
+- **The tentacles' drawn radius (sph18):** 1.2·r along the body and 1.7·r over the first two rings at the root. STO19_TPP is 0.08 and the lashing-tip berth STO19_TWL is 0.08. W's lash no longer passes through the wall.
+- **Seek fix.** Taken in one go, without its low-pass and rate cap (any frame with no time step: a seek, or still_ab's repeated step), the hold closed up to 1.6 m over the lens at 124.6, and the wall filled the frame for about 0.1 s. It now sits out such frames and closes at its capped rate once play resumes.
+- **New tool:** `tools/sto_play_sheet.js` takes stills by playing in 1/30 s steps instead of seeking, because the hold is low-passed. The still sheet is `docs/r20_sto_sheet/clench_off_on.png`.
+
+Contact, measured as the parent asked: the gap from the wall to the union of her and the coils wound on her (`tools/sto_sil_probe_union.js`, film lens, squeeze peaks):
+
+| | median gap | within 10 cm |
+|---|---|---|
+| off | 49 cm | 2% |
+| on | 40 cm | 2% |
+
+The target is ≤ 15 cm with ≥ 40% within 10 cm. It is not met: the clip-safe press is too timid.

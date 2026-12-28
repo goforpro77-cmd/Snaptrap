@@ -510,3 +510,49 @@ Gates (dev f194529 + batch g + this):
 - clip_check 46–137 ps1 and 110–137 detailed: body 0 steps, wall 0 steps.
 
 Clip: r18_tentstage/r20h_wcap_123.5_127.5.mp4 (dev | this, film lens, continuous). Run setup row added.
+
+## Round 22: the waist helix, laid on her hips (`snaptrap-tentbind`, now default on)
+
+On dev af8889a. Off gives the old coil, capped at her waist by tentwcap.
+
+Why it failed before (4ae61ab):
+- It was set to 2 full turns over the coil's ~15 rope points. Laid round her balled-up bundle (hull radius 0.25–0.42 m) that needs about 4 m of rope, so consecutive rings were 20–50 cm apart.
+- The tube between them cut through her, and the guards (tnSegClear) thinned 53% of its rings to nothing. Measured that way, its "gap" was 4–5 cm.
+- tnSlide and tnLoosen moved it up to 10 cm into her or 24 cm off her.
+
+Now:
+- Each point is laid in from outside her (from 0.6 m) onto her outermost surface along its ray, 12 mm off it, so it goes round the whole bundle and never inside it.
+- Each step round her is taken at the radius the last point lay at, so the rope is never stretched; it makes as many turns as it has length for (about one).
+- It still rises and is tilted ±2.2 cm round her (diagonal), on an axis from 4 cm below her pelvis bone. No slide, no loosen.
+- The no-steps ramps allow a steeper step (2.5 × the rest length) so it lies into the dips between her thighs and belly.
+- tnBind's draw-in is not used for it: run after the ramps, it pulled lifted points back into the dips (W 3.8 mm into her, 124.4). Its tightening beat is the coil's own constriction as it cinches (tnBuild's taut thinning).
+- tnBindSq (lab18's tuck and gasp, 10b) is rate-limited to 0.6/s: her knees draw in after this lay in the frame, and at full rate they came into the coil (B 4.7 mm, 128.0).
+
+Asserted every frame, 112–137, continuous playback (tools/sph18_helix_check.js):
+
+| | ps1 | detailed |
+|---|---|---|
+| frames with top edge above navel − 2 cm | 0 of 848 | 0 of 849 |
+| highest top edge | 3.5 cm below navel − 2 cm | 3.5 cm below |
+| gap to her, median of frame medians | 13 mm | 13 mm |
+| rings still thinned | 6% | 8% |
+
+Front sheet (docs/r18_tentstage/r20e_front_sheet.png): front and both front-quarters, free camera at 1.6 m, lit, with set geometry hidden, both models. Highest top edge vs navel − 2 cm:
+
+| time | ps1 | detailed |
+|---|---|---|
+| 121 | not wound yet | not wound yet |
+| 124 | −1.8 cm | −2.0 cm |
+| 127 | −5.1 cm | −3.9 cm |
+| 130 | −8.8 cm | −8.9 cm |
+| 135 | −43 cm | −43 cm |
+
+At 135 she is not drawn (hidden from 134 on), so that row is empty.
+
+Gates (dev af8889a + this):
+- still_ab ps1 with tentbind=off: 0.000% (58.5 / 124.5 / 127.8).
+- seek_test OK on ps1 and detailed.
+- clip_check 46–137 ps1: body 0 steps, wall 0 steps.
+- clip_check 110–137 detailed: body 0 steps (worst +1.5 mm), wall 0 steps.
+
+Clips: r18_tentstage/r22_helix_film_119.5_127.5.mp4 and r22_helix_xsec_119.5_127.5.mp4 (dev | this, continuous).
