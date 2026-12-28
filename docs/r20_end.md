@@ -531,3 +531,16 @@ Gates: seek_test OK both models. still_ab end20 off 0.000 % at 36.5, 42.5, 45.2,
 
 Not looked at yet: the crests at 42.5 and 53.1 by eye, and the detailed model by eye.
 Hooks outside my files: none (10_pose is shared: herMPeri one line, the call after gulLegHold).
+
+## Batch 29: the cower before each spew changes her silhouette
+
+The doubled cower of batch 25 did not read (both hands were already over her head). Now, before A's spew and before B's (12dz evsAct): she turns her shoulders and face away from the nozzle about to fire (its side found from the everter's own track, evsTrackA / evsTrackB), throws the arm on its side up and out between it and her head, and pulls the other hand in to her chest. Her face is never turned toward the stream.
+
+Seen (ps1, `b29_cower_old-top_new-bottom_ps1.png`): at 114.45 one arm is up and out where the old pose was a hunched ball: a different outline, modest at the wide's size. In B's close shot (115.55) the raised forearm is large at the frame's right edge (about 15 % of its width) where two crossed forearms were: to be judged by the parent. Detailed model not looked at by eye.
+
+Also looked at, batch 28's crests: 42.5 reads in the section (a knee up at 42.2 .. 42.6); 53.1 shows no give: she is inside the choke's hold there and the reaction is off in it by design; 45.2 on the detailed model reads (knees tucked 45.2 .. 45.5).
+
+Not mine, reported: mid-shot pops at 74.121 and 75.321 (ps1) are identical with end20 off: lab19's lk19Shot (10b) reads last frame's shot (SPW_SHOT) and releases each look as a step one frame after the cut.
+
+Gates: seek_test OK both. still_ab end20 off 0.000 % at 114.4, 115.0, 115.6. bone_turn 112 .. 118: 0 off cuts, both. clip_check 111 .. 118: 0 bad steps, both.
+Clip: `b29_cower_113.9-116.4_ps1_before-after.mp4`.

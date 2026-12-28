@@ -1421,8 +1421,14 @@ function evsAct(P, t, pin) {
        evsActYaw(t) is the turn she adds, radians about her head's up axis, 0 outside the beat; take it off her live head's facing) */
     P.headX += EVS_ACT_NEAR * 0.12 * N; P.headY += EVS_ACT_NEAR * EVS_AWAY * s * (0.24 * N + 0.16 * F); P.spineZ = (P.spineZ || 0) + EVS_ACT_NEAR * EVS_AWAY * 0.07 * s * N;
     evsHandTo(P, s > 0 ? "ikL" : "ikR", tnBodyPt(P, 0.1 * s, 0.5, 0.32), EVS_ACT_NEAR * 0.8 * N * Math.abs(s)); }
-  const T = Math.max(sst((u - EVS.aSpew + 0.45) / 0.3) * (1 - sst((u - EVS.aSpew - 0.3) / 0.4)), sst((u - EVS.bSpew + 0.5) / 0.3) * (1 - sst((u - EVS.bSpew - 0.2) / 0.4)));
-  if (T > 0) { P.spine += 0.13 * T; P.headX = Math.min(0.85, P.headX + 0.08 * T); P.hip.y -= 0.02 * T; for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL"; if (P[k] && P[k].p) evsHandTo(P, k, tnBodyPt(P, 0.04 * sg, 0.61, 0.22), 0.85 * T); } }
+  /* (batch 29, the parent: the cower before each spew did not read even doubled: both hands were already over her head, so it was a few
+     centimetres of the same shape. A change of silhouette: she turns her shoulders and face away from the nozzle about to fire, throws the
+     arm on its side up and out between it and her head, and pulls the other in to her chest. Never her face toward the stream) */
+  for (const [u0, pre, post, tr] of [[EVS.aSpew, 0.45, 0.3, evsTrackA], [EVS.bSpew, 0.5, 0.2, evsTrackB]]) { const T = sst((u - u0 + pre) / 0.3) * (1 - sst((u - u0 - post) / 0.4)); if (!(T > 0)) continue;
+    const a = tr(u), o = tnBodyPt(P, 0, 0.5, 0, _eaO), r = tnBodyPt(P, 1, 0.5, 0, _eaR).sub(o), sd = Math.tanh(evsPt(t, a.hx, a.hy, a.hz, _eaD).sub(o).dot(r) / 0.12), k = sd > 0 ? "ikR" : "ikL", k2 = sd > 0 ? "ikL" : "ikR", m = Math.abs(sd);
+    P.spine += 0.13 * T; P.headX = Math.min(0.85, P.headX + 0.08 * T); P.hip.y -= 0.02 * T;
+    P.spineY = (P.spineY || 0) + EVS_AWAY * sd * 0.4 * T; P.headY += EVS_AWAY * sd * 0.3 * T; P.spineZ = (P.spineZ || 0) + EVS_AWAY * sd * 0.1 * T;
+    evsHandTo(P, k, tnBodyPt(P, 0.24 * Math.sign(sd), 0.7, 0.08), 0.9 * T * m); evsHandTo(P, k2, tnBodyPt(P, 0.05 * Math.sign(sd), 0.43, 0.24), 0.9 * T * m); }
   const W = sst((u - EVS.deluge - 0.6) / 0.8) * (1 - sst((u - EVS_E + 0.5) / 0.4)), Sh = sst((u - EVS.deluge - 1.25) / 0.12) * (1 - sst((u - EVS.deluge - 1.4) / 0.36));
   if (W > 0 || Sh > 0) { P.spine += 0.16 * W + 0.15 * Sh; P.pitch += 0.06 * W + 0.04 * Sh; P.hip.y -= 0.04 * W + 0.02 * Sh; P.headX = Math.min(0.9, P.headX + 0.08 * Sh); P.lKnee += 0.12 * W; P.rKnee += 0.12 * W;   /* (x 2: at the first strength neither read under the flying acid) */ }
   const Cr = (t < T_EVS1 ? 0 : 1) * (1 - sst((t - T_CLENCH + 0.3) / 0.3));   /* (batch 27, played frames: the burn's pose faded out and this one in ACROSS the cut at T_EVS1, 0.5 s each; her left hand went from beside her ear to her chest straight past her own shoulder and the arm windmilled at the rate cap for 16+ frames (8.6 degrees a frame, over 138 degrees) at the head of the wide. Both now change ON the cut: the burn's pose whole to its last frame, the cradle whole from the wide's first) */   // (let go before the clench throws her arms out)
