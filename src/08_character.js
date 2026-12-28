@@ -263,9 +263,9 @@ function wearShader(m) {
       sh.vertexShader = "uniform vec4 uHerRim; uniform vec3 uHerRimV; uniform vec3 uHerSpecV; varying vec4 vHer;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n" + HER_VERT);
       sh.fragmentShader = "uniform vec4 uHerRim; uniform vec3 uHerFill; uniform vec4 uHerWet; uniform vec3 uHerWetC; varying vec4 vHer;\n" + sh.fragmentShader.replace("#include <aomap_fragment>", "#include <aomap_fragment>\n" + HER_LIGHT);
     }
-    if (WEAR20) wear20Patch(sh);   // (round 20, wear20: the acid's marks where it landed on her; 11d_wear.js)
+    if (WEAR20 || FILM20) wear20Patch(sh);   // (round 20, wear20: the acid's marks where it landed on her; 11d_wear.js)
   };
-  m.customProgramCacheKey = () => (HERBOLD ? "wear|hb" : "wear") + (SPRAY_ON ? "|spr" : "") + (WEAR20 ? "|w20" : "");
+  m.customProgramCacheKey = () => (HERBOLD ? "wear|hb" : "wear") + (SPRAY_ON ? "|spr" : "") + (WEAR20 ? "|w20" : "") + (FILM20 ? "|f20" : "");
 }
 
 /* materials: Lambert/Phong only (the post passes expect plain forward rendering) */

@@ -135,3 +135,126 @@ After merging dev (which adds "Her face: it burns", 1.4 s after the deluge, and 
 (`T_EVS1 - BURN_X`), so the added face shot carries none of it. Gates re-run on the merged build: seek_test OK on both; still_ab toggle off
 against the new dev (off), 7 times 113.3 .. 119.4, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.5 .. 0.9 ms.
 The clips and frame sheets above are from the merged build; `b7_before.jpg` / `b7_after.jpg` are from before the merge (same lens both sides).
+
+## Batch 8: streams that neck and break, thrown sheets, the wet look, teardrop drops
+
+- Streams and the deluge neck in flight: a wave carried with the fluid grows with distance from the mouth until it pinches the rope into
+  separate rounded lobes with air between them before the hit (A/B about 4 lobes in flight, the deluge 2 .. 3). The deluge is thinner
+  (radius 0.105, was 0.135) and no longer a held column.
+- Each hit throws a sheet: with every pulse a crown opens to full width (A 0.105, B 0.085, deluge 0.2 leaning away behind her) in 0.12 s,
+  thins, its lip tears into lobes as it sags, gone in 0.34 s. Two in the air at most.
+- Material: opaque-ish body with a soft outermost fade, a bright thin rim, a narrow highlight streak that moves with the flow, darker core.
+  PS1: two-tone (amber body, pale edge band), no highlight.
+- Drops: under half as many, about 1.7 x the size, teardrop geometry (round head leading, tapered tail).
+- After-slugs moved earlier (deluge flow + 0.1 and + 0.23); the pool landing list ends with the second one. Nothing falls after the
+  sequence's own end.
+
+Gates (before merging dev head): seek_test OK on both; still_ab toggle off vs dev c0477d2 (off), 7 times, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps; cost detailed 0.4 .. 1.0 ms, ps1 0.3 .. 0.5.
+
+Still wrong: the lobes of A's stream are large and egg-like in close crops (they read as a string of beads more than a torn stream);
+the deluge's first slug leaves the mouth with a blunt flat top; the thrown sheets are short-lived and small on screen at the film's lens
+and I cannot say they read as a sheet at real speed; the highlight streak is faint; in "The roof lets go" she ducks to the frame's bottom
+edge so most of the deluge's landing is out of picture (cam19 is reframing).
+
+Clips (112.2 .. 119.4): `img/r21/spew/b8_spews_detailed.mp4`, `b8_spews_ps1.mp4`; frames `b8_frames_detailed.jpg`, `b8_frames_ps1.jpg`;
+close crops `b8_close_detailed.jpg`.
+
+## Batch 9: a torn stream, bigger sheets, rounded slug heads, cost
+
+- The necking is uneven: the wave's phase and the pinch threshold are both warped by slow noise, so lobes come in different lengths (long
+  ropes, short gaps) and a ragged thin thread still joins some of them.
+- Thrown sheets about double the width (A 0.2, B 0.16, deluge 0.3), 0.5 s each, leaning 0.7 the way the stream was going (the deluge's
+  away behind her head).
+- Every lobe starts and ends with a rounded cap (two extra rings), and its leading end is drawn out.
+- Highlight streak broader and about 1.8 x stronger.
+- Cost: the old probe sampled fixed seconds and missed the peaks; a sweep every 0.4 s from A's first fluid showed batch 8 peaking at 1.6 ms
+  on detailed. Trimmed rings, runnel points and counts: now 0.1 .. 0.9 ms on detailed, 0.1 .. 0.6 on ps1 (min of 14 samples, software GL).
+
+Gates on the merged build (dev head): seek_test OK on both; still_ab toggle off vs dev head (off), 7 times across the sequence, 0.000% on
+both; clip_check 95 .. 125 on both, 0 steps through her or the wall.
+
+Still wrong: A's sheet is thrown again with every pulse, so over the 1.3 s of flow it reads as one standing gold fan off her shoulder,
+close to a cloak; it should be one big burst then smaller ones. The deluge still starts as a thick blob close under the mouth (the fall
+is only about 0.4 m). On PS1 the sheets are flat yellow shapes. Most of the deluge's landing is at the frame's bottom edge.
+
+Clips (merged build, from 113.4): `img/r21/spew/b9_spews_detailed.mp4`, `b9_spews_ps1.mp4`; frames `b9_frames_*.jpg`; stills
+`b9_stills_detailed.jpg`.
+
+## Batch 10: bursts not a fan, the deluge's neck, torn sheets, PS1 tones
+
+- Sheets are thrown on a schedule per hit: one big burst at first contact, then two to five smaller uneven ones (A at +0.34, +0.61, +1.02 s;
+  the deluge's follow its surges). Each lives 0.4 .. 0.57 s. No standing fan.
+- Sheets tear: holes open toward the lip (a discard pattern in the fragment shader, both models).
+- The deluge leaves the mouth as a neck (0.42 of its width) and widens as it falls; necking into lobes starts later in the fall.
+- PS1: three tones (dark core, amber body, pale edge band) and a broken edge; no flat yellow block.
+
+Gates on the merged build (dev head, v41.04): seek_test OK on both; still_ab toggle off vs dev head (off), 7 times, 0.000% on both;
+clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.0 .. 1.0 ms (one sample at 1.0), ps1 0.1 .. 0.6.
+
+Still wrong: at the film's lens the smaller bursts are hard to tell from the gobbets; the deluge's landing is still mostly at the frame's
+bottom edge (lens); the hole pattern is regular if you look at one sheet in a still.
+
+Clips (merged build, from 113.6): `img/r21/spew/b10_spews_detailed.mp4`, `b10_spews_ps1.mp4`; frames `b10_frames_*.jpg`.
+
+## Batch 11: irregular holes, amber strings, a survey of the other fluids, and a problem with the new close lens
+
+- Sheet holes: three sizes, both coordinates warped, so no regular pattern.
+- The heads' own mucus strings and drool (12dy `mucusMat`, ochre-grey with a mirror highlight: read as pale threads) are amber with a soft
+  highlight while `snaptrap-spew21` is on. Their motion (hang, stretch, neck, snap, a drop off the end) is 12dy's and unchanged.
+- Sheets shrink to 0.3 of their size when the camera is within 0.3 m of the hit (full size from 1 m).
+- `window.__spew21.T`: the anchors (gulp, splash, rise, flood, sub, still, evs0, evs1) for tools.
+
+PROBLEM (not fixed): dev head has a new close lens on A's hit (about 114.5 .. 115.2 s). It sits about 0.3 m from her, under and in
+front of her torso. Through it my fluid is see-through blades and planes crossing the frame, and the frame is her chest and belly from
+below with fluid across it. Stills: `img/r21/spew/b11_close_lens_114.5_115.1_detailed.jpg`. My fluid was built for a lens 2 m or more
+away; the lens needs to come back out or go behind her shoulder.
+
+Survey of the other fluids (stills `img/r21/spew/b11_survey_detailed.jpg`; a first look, not a review):
+- (a) everter strings: exist (12dy Rope / stringRope); were pale; now amber. Thin (2.4 .. 5 mm), hard to see at the film's lens.
+- (b) pool surface: exists (12d2, wear20): rings at landings are there; at about 122 s it reads olive-yellow under her, close to the
+  banned green; no visible meniscus at her or the wall.
+- (c) flood rise: exists; in the stills from 125 to 130 s I could not see a clear climbing surface or a wet line on her.
+- (d) gulp strings: 12b strands; not visible in my stills at 24.6 .. 26.4 s.
+Worst two by this look: (c) the flood rise and (b) the pool's colour and meniscus. Not started.
+
+Gates on the merged build: seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 108 .. 127, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps. No new clip this batch.
+
+## Batch 12: it reads as liquid (qa19 #58), near-lens fade, no opaque mass
+
+- Density from thickness: alpha = 1 - exp(-(radius x how square-on it is seen) / 22 mm). A thick core is dense and dark; a string, a
+  sheet and every edge are nearly clear with a bright rim. Sheets carry their real thickness (thin toward the lip).
+- A wide mass never goes opaque: alpha is capped from 0.9 (thin bodies) down to 0.56 (radius 11 cm and up), so she is seen through it.
+- Near-lens fade: all fluid fades out between 0.42 m and 0.1 m from the camera.
+- Drops use the fluid's own material (see-through, rimmed) with a longer tapered tail (no more beans).
+- Webs: a thin thread stays stretched between more of the lobes, thinning and breaking before the hit.
+
+Gates on the merged build (dev head): seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 108 .. 127, 0.000% on both;
+clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.2 .. 1.2 ms (one sample at 1.2, one at 1.0; software GL, noisy), ps1 0 .. 0.7.
+
+Still wrong: it is now faint. At the film's lens the thrown sheets and the deluge are hard to see against the bright wall and against
+her own orange; the deluge has lost its weight. The close shot still frames her torso from below. The detailed cost has one sample over
+the 1.0 ms budget.
+
+Clips (merged build, from 113.8): `img/r21/spew/b12_spews_detailed.mp4`, `b12_spews_ps1.mp4`; frames `b12_frames_*.jpg`; stills
+`b12_stills_both.jpg`.
+
+## Batch 13: no pale fluid at any lens, a denser core, the pool warm amber-brown with a meniscus
+
+- Colour cap: after lighting and fog, every fluid pixel is clamped per channel to a deep amber-gold (0.80, 0.50, 0.13, lower when dark),
+  so the rim, the highlight, bright lights or stacked layers cannot take it to cream or white. Both models, any lens distance.
+- Density: thickness scale 22 mm -> 13 mm and the wide-mass cap 0.56 -> 0.68: the core and the deluge have weight again; edges stay clear.
+- Pool (07a's mesh, coloured by 12d1; olive-yellow): each frame after 12d1 its colour and glow are turned to a warm amber-brown of the
+  same brightness (ratio 1 : 0.42 : 0.08), its highlight warm. Its texture and wear20's rings are untouched.
+- Meniscus: a low lip (12 mm) drawn up her wherever a part of her proxy stands in the surface, from T_SPLASH on, up to 5 (3 on phones).
+  Not at the wall yet.
+
+Gates on the merged build: seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 80 .. 128, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps; cost detailed 0.2 .. 1.0 ms (one sample at 1.0), ps1 0.1 .. 0.6. The pool tint and meniscus run all
+through the stomach, outside that cost probe: not measured separately.
+
+Still wrong: I could not see the meniscus in any still at the film's lens (12 mm high, same colour as the pool): unverified. The pool
+still leans yellow where its texture is bright. No new clip this batch; stills only. Flood rise and gulp strings not started.
+
+Stills: `img/r21/spew/b13_stills_both.jpg`, `b13_pool_off_on_and_fluid.jpg`.
