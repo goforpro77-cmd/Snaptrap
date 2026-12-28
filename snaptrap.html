@@ -1222,7 +1222,10 @@ function makeAU(opt = {}) {
       let u = 0.08; for (let i = 0; i < 8; i++) { noise(t + u, { f: 950 - 40 * i, q: 8, a: 0.002, d: 0.035, g: 0.13 * k * Math.pow(0.78, i), sweep: 700 }); u += 0.075 + 0.02 * i; } },
     settle: (t) => { for (let i = 0; i < 8; i++) noise(t + i * 0.22 + hash(i, 5) * 0.2, { f: 500 + hash(i, 6) * 600, q: 3, a: 0.01, d: 0.1, g: 0.1 }); },
     gutter: (t) => { noise(t, { f: 2000, q: 1, a: 0.1, d: 0.6, g: 0.1, sweep: 300 }); },
-    gameover: (t) => { [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
+    gameover: (t) => { if (SND20) {   // (snd20) the card in the film's own voice, no arcade notes: one deep tone struck and left to die, a dull thump under it, and the thing below, once, satisfied
+        tone(t, { f: 55, a: 0.03, d: 4.5, g: 0.3, type: "triangle" }); tone(t, { f: 82.4, f1: 80, a: 0.05, d: 3.5, g: 0.12 }); tone(t, { f: 110, f1: 104, a: 0.02, d: 1.6, g: 0.07 }); noise(t, { f: 160, q: 0.8, type: "lowpass", a: 0.01, d: 0.4, g: 0.22, sweep: 60 });
+        noise(t + 1.7, { f: 170, q: 3, a: 0.3, d: 1.1, g: 0.09, sweep: 90, rate: 0.5 }); bloop(t + 2.3, 0.05, 90); return; }
+      [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
     win: (t) => { if (SND20) {   // (snd20) the release, on the card: a warm chord struck and held (G: root, octave, third, fifth), the roar far under it, a bird, then her breath breaking into a shaky laugh and slowing
         for (const [f, g] of [[98, 0.13], [196, 0.16], [246.9, 0.09], [293.7, 0.1], [392, 0.05]]) { tone(t, { f, a: 0.05, d: 6, g: g * 1.6 }); tone(t + 0.05, { f: f * 1.004, type: "triangle", a: 0.35, d: 6, g: g * 0.6 }); tone(t + 0.6, { f: f * 0.997, a: 1.2, d: 5, g: g * 0.45 }); }   /* (struck, then held: the envelopes only decay, so the hold is two slower layers) */
         noise(t, { f: 900, q: 0.7, a: 0.02, d: 0.5, g: 0.06, sweep: 300 }); noise(t + 0.25, { f: 150, q: 1.2, type: "lowpass", a: 0.4, d: 1.6, g: 0.07, sweep: 70 });   // (the strike's air; the thing below, far off and falling away)
@@ -5635,7 +5638,7 @@ const MATDEF = {
   dark:    { color: 0xffffff, vc: true },            // claws, eyeliner, pupils, brows, soles: tinted per vertex
   eye:     { map: () => TX.iris, phong: 80, emissive: 0x1a1612, noWear: true },
   glint:   { basic: 0xffffff, noWear: true },
-  mouth:   { color: 0x2a0a08, side: THREE.BackSide, noWear: true },
+  mouth:   { color: FACE20 ? 0x0d0405 : 0x2a0a08, side: THREE.BackSide, noWear: true },   // (face20: near black, so the lining never reads as a lit pink shape under a key)
   hair:    { map: () => TX.hair, vc: true, side: THREE.DoubleSide, emissive: 0x1a1406 },
   shirt:   { map: () => TX.shirt, color: 0xcfb48a, side: THREE.DoubleSide },
   top:     { color: 0x3a2618, vc: true },
@@ -6209,13 +6212,13 @@ if (!LOOK.ps1) {
 
   /* ---- inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two rows of teeth with real fangs ---- */
   const mc = hpt(0, -0.45, 0.89, -0.03);
-  addGeo("skin", "mouth", new THREE.SphereGeometry(1, 18, 14), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.027, 0.021, 0.027), (p) => { const j = sm(mc.y + 0.007, mc.y - 0.007, p.y); return [[R.head, 1 - j], [R.mouth, j]]; });
-  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), (FACE20 ? M4(mc.x, mc.y - 0.0175, mc.z - 0.009, 0.22, 0, 0, 0.011, 0.004, 0.011) : M4(mc.x, mc.y - 0.0155, mc.z - 0.001, 0.22, 0, 0, 0.0125, 0.0045, 0.018))   /* (face20 batch 16: her tongue lies down and back, well behind her lower teeth: it never shows past them or the lip) */, [[R.mouth, 1]], { col: hexRGB(0xa8444e) });
+  addGeo("skin", "mouth", new THREE.SphereGeometry(1, 18, 14), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.027, 0.021, 0.027), (p) => { const j = sm(mc.y + 0.007, mc.y - 0.007, p.y); return [[R.head, 1 - j], [R.mouth, j]]; }, FACE20 ? { col: hexRGB(0x38282c) } : {});   /* (face20: the mouth's lining reads dark under any key, never a lit pink shape) */
+  addGeo("skin", FACE20 ? "mouth" : "fluff", new THREE.SphereGeometry(1, 12, 8), (FACE20 ? M4(mc.x, mc.y - 0.0185, mc.z - 0.012, 0.22, 0, 0, 0.0085, 0.003, 0.0085) : M4(mc.x, mc.y - 0.0155, mc.z - 0.001, 0.22, 0, 0, 0.0125, 0.0045, 0.018))   /* (face20 batch 16: her tongue lies down and back, well behind her lower teeth: it never shows past them or the lip) */, [[R.mouth, 1]], { col: hexRGB(FACE20 ? 0x503038 : 0xa8444e) });
   { const TB = gbuf("skin", "fluff"), IV = [0.99, 0.96, 0.88], SH = [0.74, 0.66, 0.56];
     const tooth = (x, y0, y1, w, bone, off) => { const b0 = TB.n, zf = (y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
       const q = [[x - w, y0], [x + w, y0], [x - w * 0.72, y1], [x + w * 0.72, y1]].map(([qx, qy]) => hpt(qx, qy, zf(qy), off)), n = headNrm(new V(x, y0, zf(y0)).normalize());
       q.forEach((p, k) => pushVert(TB, p, n, 0, 0, [[bone, 1]], k < 2 ? SH : IV)); TB.idx.push(b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3); };
-    const TO = FOPT.teeth;
+    const TO = FOPT.teeth, LOW = FACE20 ? 0.028 : 0.11;   /* (face20: the lower teeth are a thin ivory edge along the lip with the dark mouth behind; the deep strip read as a pale oval filling an open cry) */
     /* round 17 teeth: a curved strip of enamel along the lip (T1 a solid band with faint divisions, T2 the same, small and set back behind the lips) */
     const band = (X, n, y0f, y1f, bone, off, divK) => { const b0 = TB.n, zf = (x, y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
       for (let i = 0; i <= n; i++) { const x = lerp(-X, X, i / n), ya = y0f(x), yb = y1f(x), dv = divK && i % divK === 0 && i > 0 && i < n ? 0.84 : 1, nn = headNrm(new V(x, ya, zf(x, ya)).normalize());
@@ -6225,18 +6228,18 @@ if (!LOOK.ps1) {
       addGeo("skin", "fluff", new THREE.ConeGeometry(upR, upL, 6), M4(up.x, up.y - 0.0055 + (0.0135 - upL) * 0.75, up.z, 0.2, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfffbee) });
       addGeo("skin", "fluff", new THREE.ConeGeometry(loR, loL, 6), M4(lo.x, lo.y + 0.003 - (0.0085 - loL) * 0.5, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfffbee) }); };
     if (TO === "1" || TO === "2") { const hid = TO === "2", q2 = (x, X) => (x / X) ** 2;
-      band(0.24, 24, () => LIP_MID + 0.1, (x) => LIP_MID + (hid ? 0.01 : -0.006) + 0.012 * q2(x, 0.24), R.head, (x) => (hid ? -0.0064 : -0.0047) - 0.0022 * q2(x, 0.24), 3);
-      band(0.21, 22, () => LIP_MID - 0.11, (x) => LIP_MID + (hid ? -0.012 : 0.002) - 0.01 * q2(x, 0.21), R.mouth, (x) => (hid ? -0.0078 : -0.0062) - 0.0022 * q2(x, 0.21), 3);
+      band(0.24, 24, () => LIP_MID + (FACE20 ? 0.03 : 0.1), (x) => LIP_MID + (hid ? 0.01 : -0.006) + 0.012 * q2(x, 0.24), R.head, (x) => (hid ? -0.0064 : -0.0047) - 0.0022 * q2(x, 0.24), 3);
+      band(0.21, 22, () => LIP_MID - LOW, (x) => LIP_MID + (hid ? -0.012 : 0.002) - 0.01 * q2(x, 0.21), R.mouth, (x) => (hid ? -0.0078 : -0.0062) - 0.0022 * q2(x, 0.21), 3);
       for (const s of [-1, 1]) hid ? fang(s, 0.009, 0.0024, 0.006, 0.002, 0.0012) : fang(s, 0.011, 0.003, 0.0075, 0.0026, 0.0004);
     } else if (TO === "3") {                                                    // T3: the picket row tidied: no gap, shorter, set back, smaller fangs
       for (let i = -5; i <= 5; i++) { const x = i * 0.042, k = Math.min(2, Math.abs(i));
-        tooth(x, LIP_MID + 0.1, LIP_MID - 0.005 + 0.012 * k * 0.5, 0.022, R.head, -0.0054 - 0.0006 * Math.abs(i));
-        tooth(x * 0.92, LIP_MID - 0.11, LIP_MID - 0.002 - 0.008 * k * 0.5, 0.021, R.mouth, -0.007 - 0.0006 * Math.abs(i)); }
+        tooth(x, LIP_MID + (FACE20 ? 0.03 : 0.1), LIP_MID - 0.005 + 0.012 * k * 0.5, 0.022, R.head, -0.0054 - 0.0006 * Math.abs(i));
+        tooth(x * 0.92, LIP_MID - LOW, LIP_MID - 0.002 - 0.008 * k * 0.5, 0.021, R.mouth, -0.007 - 0.0006 * Math.abs(i)); }
       for (const s of [-1, 1]) fang(s, 0.0105, 0.0029, 0.0072, 0.0025, 0.0008);
     } else {
     for (let i = -5; i <= 5; i++) { const x = i * 0.047; if (Math.abs(i) === 2) continue;             // the gap is where the fang sits
-      tooth(x, LIP_MID + 0.1, LIP_MID - 0.012 + 0.012 * Math.min(2, Math.abs(i)) * 0.5, 0.02, R.head, -0.0042 - 0.0006 * Math.abs(i));
-      tooth(x * 0.92, LIP_MID - 0.11, LIP_MID + 0.004 - 0.008 * Math.min(2, Math.abs(i)) * 0.5, 0.019, R.mouth, -0.0058 - 0.0006 * Math.abs(i)); }
+      tooth(x, LIP_MID + (FACE20 ? 0.03 : 0.1), LIP_MID - 0.012 + 0.012 * Math.min(2, Math.abs(i)) * 0.5, 0.02, R.head, -0.0042 - 0.0006 * Math.abs(i));
+      tooth(x * 0.92, LIP_MID - LOW, LIP_MID + 0.004 - 0.008 * Math.min(2, Math.abs(i)) * 0.5, 0.019, R.mouth, -0.0058 - 0.0006 * Math.abs(i)); }
     for (const s of [-1, 1]) {
       const up = hpt(s * 0.096, LIP_MID + 0.05, 0.9, -0.0046), lo = hpt(s * 0.083, LIP_MID - 0.045, 0.88, -0.0066);
       addGeo("skin", "fluff", new THREE.ConeGeometry(0.0034, 0.0135, 6), M4(up.x, up.y - 0.0055, up.z, 0.2, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfffbee) });
@@ -9035,7 +9038,8 @@ function swallowPose(P, t) {
 let _escA1 = null, _escA1k = null;
 const escA1 = () => { if (_escA1k !== escapeAt) { const h = poseBase(escapeAt).hip; _escA1k = escapeAt; _escA1 = PIT.clone().addScaledVector(away, Math.max(RIM + 0.75, Math.hypot(h.x - PIT.x, h.z - PIT.z) + 0.35)).setY(0.22); } return _escA1.clone(); };
 const escA2 = () => escA1().addScaledVector(away, 0.45).setY(0.91);
-const escRunHip = (A2, r) => { const x = clamp(r - 1.2, 0, 1); return A2.clone().addScaledVector(away, 3.0 * clamp(r, 0, 1.2) + 3.0 * (x - x * x / 2)).setY(0); };
+const ESC_RUN_IN = 0.45;   // (open22: she came up onto her feet at a standstill and was at 3 m/s in the next frame: her feet stayed where they were, her hips were held down by the leg left behind and jumped up 18 cm in four frames as it lifted (root 8-11 cm a frame, the tail thrown 35 deg at +1.65 s). She gets up to speed over this long)
+const escRunHip = (A2, r) => { const x = clamp(r - 1.2, 0, 1), r1 = clamp(r, 0, 1.2), g = ESC21 ? (r1 < ESC_RUN_IN ? r1 * r1 / (2 * ESC_RUN_IN) : r1 - ESC_RUN_IN / 2) : r1; return A2.clone().addScaledVector(away, 3.0 * g + 3.0 * (x - x * x / 2)).setY(0); };
 /* branches: escaped (kick free before the lip) / clawed out (over the lip from inside the maw). poseRaw is the keyed performance; pose() (10a) layers feet, hands, gaze, breath and noise on it */
 function escHandOff(P, P0, tau) {                                       // a hand that was on something when she broke free comes off it over a fifth of a second, not in one frame
   if (tau >= 0.2) return P; const f = 1 - sm(0, 0.2, tau);
@@ -9625,7 +9629,8 @@ function legIKPass(P, t) {
     L.ft.updateWorldMatrix(true, false);
     const a = L.ft.getWorldPosition(new V());
     if (Math.hypot(a.x - PIT.x, a.z - PIT.z) < RIM + 0.15) return;
-    if (a.y < FOOT_Y - 0.004) { a.y = FOOT_Y; const f0 = L.ft.quaternion.clone(); legIK(L, a, fwdOf(P.yaw).add(new V(0, 0.2, 0))); L.ft.quaternion.copy(f0); L.ft.updateWorldMatrix(true, false); }
+    if (a.y < FOOT_Y - 0.004) { a.y = FOOT_Y; const f0 = L.ft.quaternion.clone(); legIK(L, a, ESC21 && escapeAt !== null && t >= escapeAt ? new V(0, 0, 1).applyQuaternion(L.hp.getWorldQuaternion(new THREE.Quaternion())) : fwdOf(P.yaw).add(new V(0, 0.2, 0)));   // (open22, the break-free ending: the clamp re-solved the leg with a fixed knee hint (forward), and prone that is nowhere near the plane her knee is bending in: the frame a foot first touched the dirt the whole leg turned 28-55 deg about its own line. In an escape the hint is the thigh's own knee-forward axis as posed, so the clamp lifts the foot and leaves the leg's plane alone)
+      L.ft.quaternion.copy(f0); L.ft.updateWorldMatrix(true, false); }
     soleTip(L);
   });
   selfPass(P, t);
@@ -9760,7 +9765,11 @@ function contactPass(P, t) {
   R.ears.forEach((e) => { const p = wpt(e, FOPT.ear === "D" ? _ctEar : (e.userData.ct || (e.userData.ct = earTip(e.userData.s, 0.85)))), n = surfLift(p, 0.025); if (n > 1e-4) swingUp(e, p, n); });   // (round 17: the chosen ear's tip)
   R.hair.forEach((h) => { const p = wpt(h, _ctHair), n = surfLift(p, 0.03); if (n > 1e-4) swingUp(h, p, n); });
   // the tail: each bone lifts the next joint (the last its tip) onto the surface
-  R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)), n = surfLift(p, 0.05); if (n > 1e-4) swingUp(b, p, n); });
+  /* (open22, clawing out: her tail hangs straight down the funnel behind her as she comes over the lip, and a bone hanging plumb has to turn 26 deg
+     for its end to rise the first centimetre (the angle goes as the root of the lift): 38 deg in a frame at +0.42 s pressed at 20.0. In that
+     ending the lift asked of a tail joint starts soft (n^2 / (n + 3 cm): a quarter of the first centimetre, all but 2.6 cm of 20) */
+  const tSoft = ESC21 && escapeAt !== null && branch === "clawed" && t >= escapeAt;
+  R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)); let n = surfLift(p, 0.05); if (tSoft && n > 0) n = n * n / (n + 0.03); if (n > 1e-4) swingUp(b, p, n); });
   _ctHW = 0;
 }
 
@@ -11993,7 +12002,7 @@ function f20KeyW(t) {
   const sh = curShot(t, F20.P); if (sh && /her face/i.test(sh[0])) k.w = F20.keyK * sm(0, 0.3, t - sh[1]);
   return k.w; }
 function face20(t, P, c) { F20.P = P;
-  const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = o.rec = o.sd = o.stop = 0; o.v = null;
+  const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = o.rec = o.sd = o.stop = 0; o.cap = 1; o.v = null;
   if (!f20Init() || t < T_SNAP) return o;
   const E = F20.E, T = F20.T, mix = (e, k) => { if (k > 0.002) { k = Math.min(1, k); for (const f of F_KEYS) c[f] += (e[f] - c[f]) * k; } };
   // ---- flinches: the blink, the wince, and the wide-eyed come-back; and before a spew, the dread of seeing it swell
@@ -12041,6 +12050,8 @@ function face20(t, P, c) { F20.P = P;
     gw = sst((u - 2.3) / 0.5) * (1 - sst((u - EVB_X + 0.8) / 0.8));
     evbPt(h.x, py + Math.max(h.y, -0.1) + 0.15, h.z - 0.5, T[0].p); T[0].w = 1 - 0.8 * trn; evbPt(0.5, 0.55, 1.5, T[1].p); T[1].w = 2.5 * trn; n = 2;
     heave = 0.85 * sst((u - EVB.breath + 0.15) / 0.45) * (1 - sst((u - EVB.turn + 0.15) / 0.3)); away = 0.12 + 0.25 * und * (1 - trn);
+    { const sn = sst((u - EVB.seen + 0.1) / 0.3) * (1 - sst((u - EVB.come - 1.3) / 0.4));   // (batch 18, parent: seeing it in the pool with her, her open mouth read as a pant: the corners are pulled down and back and her upper teeth show)
+      if (sn > 0) { o.cap = lerp(1, 0.48, sn);   /* (a fear gasp, not a scream: the jaw half open, so her chin does not drop onto her red neckerchief, which then read as a tongue) */ c.mouthSmile += (-0.95 - c.mouthSmile) * 0.9 * sn; c.teeth = Math.max(c.teeth, 0.55 * sn); c.snarl = Math.max(c.snarl, 0.4 * sn); c.browSad = Math.max(c.browSad, 0.8 * sn); } }
     if (EVB.look) {   // (batch 14, ev19's two shots. "It looks at her": frozen, eyes locked on it, breath held, not a blink. "The wall has the blade": teeth bared, hauling; it does not come, and her face falls)
       const lk = sm(EVB.look - 0.1, EVB.look + 0.08, u) * (1 - sm(EVB.haul - 0.06, EVB.haul + 0.06, u)), hl = sm(EVB.haul, EVB.haul + 0.12, u), ef = hl * (1 - sm(EVB.haul + 0.46, EVB.haul + 0.72, u)), lost = sm(EVB.haul + 0.5, EVB.haul + 0.8, u);
       if (lk > 0) { T[0].w = Math.max(T[0].w, 6 * lk); T[1].w *= 1 - lk; gw = Math.max(gw, lk); mix(E.frozen, 0.95 * lk); wide = Math.max(wide, 0.6 * lk); o.stop = lk; heave *= 1 - lk; }
@@ -12159,6 +12170,7 @@ function faceAt(t, P, out = {}) {
     jaw = lerp(jaw, v[0], k); c.mouthWide = lerp(c.mouthWide, v[1], 0.8 * k); c.pucker = lerp(c.pucker, v[2], k); c.browL += (1 - c.browL) * 0.4 * v[6] * k; c.browR += (1 - c.browR) * 0.4 * v[6] * k; }
   if (L20 && L20.seal > 0) jaw *= 1 - 0.92 * L20.seal * (1 - S);
   if (L20 && L20.stop > 0) jaw *= 1 - 0.92 * L20.stop;
+  if (L20 && L20.cap < 1) jaw = Math.min(jaw, L20.cap);
   const blink0 = Math.max(blinkHit, blinkAt(t, esc ? (branch === "clawed" ? FACE_BLINKS_CLAW : FACE_BLINKS_ESC) : FACE_BLINKS, esc ? escapeAt : 0, c.noBlink));
   const blink = L20 ? Math.max(blink0 * (1 - (L20.open || 0)), L20.blink) : blink0;   // (her eyes opening on what has been done to her: no stock blink across it)
   const lidG = 0.22 * Math.max(0, -eyeY) - 0.1 * Math.max(0, eyeY);          // lids follow the gaze
@@ -12171,8 +12183,12 @@ function faceAt(t, P, out = {}) {
   if (L20 && L20.vw > 0) { const v = L20.v, k = L20.vw * (1 - S); out.mouthWide = clamp(lerp(out.mouthWide, Math.max(out.mouthWide * 0.6, v[1]), k), 0, 1); }
   out.snarl = clamp(snarl + 0.08 * q2 + (L20 && L20.vw > 0 ? L20.vw * (1 - S) * L20.v[4] * 0.6 : 0), 0, 1); out.teeth = L20 && L20.vw > 0 ? clamp(lerp(teeth, L20.v[3], L20.vw * (1 - S)), 0, 1) : teeth; out.cheek = clamp(c.cheek, 0, 1); out.nose = clamp(nose, 0, 1);
   out.earsBack = clamp(c.earsBack, 0, 1); out.earsUp = clamp(c.earsUp, 0, 1); out.tear = clamp(c.tear, 0, 1); out.viseme = S > 0.35 ? sp.vis : "rest";
+  if (FACE20 && t > T_SNAP) {   // (batch 19, parent: an open mouth that is not bared teeth is never a wide flat-topped D (it read as a smile): taller and narrower, the corners down and back, the upper lip lifted off the upper teeth; a full scream keeps some width)
+    const k = sm(0.25, 0.45, out.jaw) * (1 - out.teeth);
+    if (k > 0) { out.mouthSmile = Math.min(out.mouthSmile, lerp(out.mouthSmile, -0.85, k)); out.mouthWide = Math.min(out.mouthWide, lerp(1, 0.28 + 0.3 * sm(0.75, 0.95, out.jaw), k)); out.snarl = Math.max(out.snarl, 0.45 * k); } }
   if (FACE20 && t > T_SPLASH) {   // (batch 16, parent: from the splash on, never a slack open mouth under half-shut lids. Where the two meet (not on a spoken word) the mouth becomes a grimace: teeth bared, lips pulled back and down, the jaw half as far)
-    const ld = Math.max(out.lidL, out.lidR, out.blink * 0.6), w = sm(0.28, 0.42, out.jaw) * (1 - out.teeth) * (1 - S) * sm(0.2, 0.3, ld) * (1 - sm(0.8, 0.9, ld));
+    const ld = Math.max(out.lidL, out.lidR, out.blink * 0.6), w0 = sm(0.28, 0.42, out.jaw) * (1 - out.teeth) * sm(0.2, 0.3, ld) * (1 - sm(0.8, 0.9, ld)), w = w0 * (1 - S);
+    if (w0 * S > 0) { const q = 1 - 0.85 * w0 * S; out.lidL *= q; out.lidR *= q; out.blink *= q; }   /* (on a spoken or gasped line the mouth keeps its shape and her eyes open instead) */
     if (w > 0) { out.teeth = Math.max(out.teeth, w); out.snarl = Math.max(out.snarl, 0.6 * w); out.jaw *= 1 - 0.55 * w; out.mouthWide = Math.max(out.mouthWide, 0.6 * w); out.mouthSmile = Math.min(out.mouthSmile, lerp(out.mouthSmile, -0.6, w)); out.squint = Math.max(out.squint, 0.5 * w); } }
   out.pucker = clamp(pucker, 0, 1); out.pout = clamp(c.pout + 0.15 * Math.max(0, q2), 0, 1); out.asym = clamp(c.asym, -1, 1); out.speak = S; out.loud = S * sp.loud;
   const tw = (seed) => { const k = Math.floor(t / 1.7 + hash(seed, 3)), u = t / 1.7 + hash(seed, 3) - k; return hash(k, seed) > 0.6 ? Math.sin(Math.PI * clamp(u / 0.12, 0, 1)) * (hash(k, seed + 1) - 0.3) : 0; };
@@ -12509,7 +12525,7 @@ const W20_COLOR = `
     c = mix(c, vec3(0.74, 0.68, 0.5) * (0.75 + 0.4 * n), 0.42 * tide);
     c *= 1.0 - 0.38 * w20Fr;
     { float fqw = mix(64.0, 36.0, pix), run = smoothstep(0.5, 0.68, wf(vec3(q.x * fqw, q.y * 4.0 + 0.3 * uW20P.w, q.z * fqw)));   // (drenched by the deluge, for the rest of the film: darker, her fur slicked into strings, slow runs down her)
-      float w20Ck = (1.0 - w20Ff) * max(smoothstep(0.045, 0.062, abs(q.x)), 1.0 - smoothstep(0.675, 0.7, q.y));   // (the outer cheeks and the jaw line: thin runs are let back in there; nothing over eyes, brows, nose, mouth)
+      float w20Ck = (1.0 - pix) * (1.0 - w20Ff) * max(smoothstep(0.045, 0.062, abs(q.x)), 1.0 - smoothstep(0.675, 0.7, q.y));   // (the outer cheeks and the jaw line: thin runs are let back in there; nothing over eyes, brows, nose, mouth)
       float wetK = uW20W * w20Ff;
       c *= 1.0 - wetK * (0.2 + 0.22 * run + (w20Fur > 0.5 ? 0.16 * smoothstep(0.42, 0.6, wf(vec3(q.x * fqw * 1.1, q.y * 6.0, q.z * fqw * 1.1))) : 0.0));
       c = mix(c, c * vec3(1.0, 0.8, 0.55), 0.3 * wetK * run); w20Wet = w20Fr; w20Dr = wetK * ((w20Fur > 0.5 ? 0.55 : 0.8) + (w20Fur > 0.5 ? 0.35 : 0.2) * run); w20Ru = wetK * run + 0.8 * uW20W * w20Ck * smoothstep(0.6, 0.72, wf(vec3(q.x * 90.0, q.y * 5.0 + 0.3 * uW20P.w, q.z * 90.0)));   // (wet is her own colours, darker: the amber is only in the runs. She had become an amber glass figure)   // (wet cloth goes darker than wet fur: her shirt's back was a bright halo in the rim light)
@@ -12571,7 +12587,7 @@ const W20_NW = 20, W20_NDR = 19, W20_NPW = 16, W20_NZW = 12,   /* (0-11 off her 
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
       void main() { float y = vC.y, s = abs(vWs.x);
         if (vWs.z < 0.0 && vWs.x > 0.5) { float xm = abs(vC.x) * vWs.y * uWH.x, ym = y * vWs.y * uWH.y, len = vWs.y * uWH.y;   // (the string: thinnest at its middle, a bead at its foot)
-          float wd = mix(0.0032, 0.0011, sin(3.1416 * clamp(y, 0.0, 1.0)) * smoothstep(0.02, 0.09, len)), sa = 1.0 - smoothstep(wd * 0.6, wd, xm), bd = 1.0 - smoothstep(0.006, 0.009, length(vec2(xm, ym - 0.009)));
+          float wd = mix(0.0032, 0.0011, sin(3.1416 * clamp(y, 0.0, 1.0)) * smoothstep(0.02, 0.09, len)), sa = 1.0 - smoothstep(wd * 0.6, wd, xm), bd = 1.0 - smoothstep(0.004, 0.0062, length(vec2(xm, ym - 0.0062)));
           float da = max(sa, bd) * -vWs.z; if (da < 0.02) discard; gl_FragColor = vec4(mix(vec3(0.5, 0.29, 0.07), vec3(0.95, 0.74, 0.36), max(bd * (1.0 - smoothstep(0.0, 0.006, length(vec2(xm - 0.002, ym - 0.008)))), 0.35 * (1.0 - smoothstep(0.0, wd * 0.5, xm)))), da); return; }
         if (vWs.z < 0.0) { float dx = vC.x / (0.3 + 0.7 * smoothstep(1.0, 0.25, y)), d = length(vec2(dx, (y - 0.38) * 1.25)), da = (1.0 - smoothstep(0.26, 0.36, d)) * -vWs.z;   // (a drop of it: a small amber bead with a tail, lit at its foot)
           if (da < 0.02) discard; gl_FragColor = vec4(mix(vec3(0.5, 0.29, 0.07), vec3(0.95, 0.74, 0.36), 1.0 - smoothstep(0.0, 0.2, length(vec2(dx + 0.08, (y - 0.3) * 1.25)))), da); return; }
@@ -12622,12 +12638,12 @@ function wear20Frame(tt) {
     for (let k = W20_NPW; k < W20_NDR; k++) { const per = 1.5 + 0.7 * hash(k, 221), tc = (tt + hash(k, 222) * 3) / per, cyc = Math.floor(tc), ph = tc - cyc, tf = Math.max(0, ph - 0.5) * per, fall = 1.6 * tf * tf;   // (thick stuff: it hangs, then falls slowly)
       const ox = (hash(k * 13 + cyc, 223) - 0.5) * 0.03, a = dk * sm(0, 0.25, ph) * (1 - sm(0.16, 0.3, fall));
       for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; if (a < 0.02) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }
-        P[o] = cx + ox; P[o + 1] = cy - 0.014 * sm(0, 0.5, ph) - fall; P[o + 2] = cz; A[q] = 0; A[q + 1] = 0.018 + 0.012 * sm(0, 0.5, ph) + 0.006 * sm(0, 0.03, fall); A[q + 2] = -a; A[q + 3] = tt; } }
+        P[o] = cx + ox; P[o + 1] = cy - 0.014 * sm(0, 0.5, ph) - fall; P[o + 2] = cz; A[q] = 0; A[q + 1] = 0.011 + 0.007 * sm(0, 0.5, ph) + 0.004 * sm(0, 0.03, fall);   /* (at 0.8 m the doubled drops were gold marbles) */ A[q + 2] = -a; A[q + 3] = tt; } }
     { const k = W20_NDR, per = 2.8, tc = (tt + 1.1) / per, ph = tc - Math.floor(tc), hy = w20Steam.material.uniforms.uWH.value.y;   // (one long string of it: it stretches from her chin, thins, snaps; its bead falls)
       const snap = ph > 0.7, u = Math.min(1, ph / 0.7), len = 0.012 + 0.11 * u * u, tf = Math.max(0, ph - 0.7) * per, fall = 1.6 * tf * tf, a = dk * (snap ? 1 - sm(0.16, 0.3, fall) : sm(0, 0.08, ph));
       for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; if (a < 0.02) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }
         P[o] = cx + 0.008; P[o + 2] = cz; A[q + 2] = -a; A[q + 3] = tt;
-        if (snap) { P[o + 1] = cy - 0.122 - fall - 0.012; A[q] = 0; A[q + 1] = 0.03; } else { P[o + 1] = cy - len; A[q] = 1; A[q + 1] = len / hy; } } } }
+        if (snap) { P[o + 1] = cy - 0.122 - fall - 0.012; A[q] = 0; A[q + 1] = 0.018; } else { P[o + 1] = cy - len; A[q] = 1; A[q + 1] = len / hy; } } } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 /* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it
@@ -19996,7 +20012,7 @@ function spwHeadPush(S, i, t, u) {   // (moves _sH: its head (the stalk's end an
 /* (round 19, evx) the last word on its path: off everything placed before it (stalks, heads, proboscises), its sheath too (run on past the
    path's end along its axis). After the lens's clearance, which moves the stalks on their own */
 const SPW_SD2 = new Float32Array((SPW_NC + SPW_LIP) * 3), SPW_SDM = new Float32Array(SPW_NC + SPW_LIP);
-function spwSepFinal(i, n, t, headR, k) {
+function spwSepFinal(i, n, t, headR, k, tentOnly) {
   const C = SPW_PC, D = SPW_SD2, m0 = SPW_CLR - 0.01;
   for (let it = 0; it < 4; it++) { D.fill(0, 0, n * 3); SPW_SDM.fill(0, 0, n); let any = false; const o1 = (n - 1) * 3;
     _obP.set(C[o1] - C[o1 - 6], C[o1 + 1] - C[o1 - 5], C[o1 + 2] - C[o1 - 4]).normalize();
@@ -20009,7 +20025,7 @@ function spwSepFinal(i, n, t, headR, k) {
           const dd = Math.hypot(dx, dy, dz); if (dd >= m || dd < 1e-5) continue; const f = (m - dd) / dd; any = true;
           if (j < n) { D[j * 3] += dx * f; D[j * 3 + 1] += dy * f; D[j * 3 + 2] += dz * f; if (m - dd > SPW_SDM[j]) SPW_SDM[j] = m - dd; }
           else for (let jj = Math.max(2, n - 8); jj < n; jj++) { const wgt = (jj - n + 9) / 8; D[jj * 3] += dx * f * wgt; D[jj * 3 + 1] += dy * f * wgt; D[jj * 3 + 2] += dz * f * wgt; if ((m - dd) * wgt > SPW_SDM[jj]) SPW_SDM[jj] = (m - dd) * wgt; } } }
-      for (let q = 0; q < i; q++) { const Pq = SPW_PATH[q]; if (!Pq || Pq.t !== t) continue; const Q = Pq.c, b = Pq.b, mm = r + m0;
+      if (!tentOnly) for (let q = 0; q < i; q++) { const Pq = SPW_PATH[q]; if (!Pq || Pq.t !== t) continue; const Q = Pq.c, b = Pq.b, mm = r + m0;
         if (x < b[0] - mm || x > b[3] + mm || y < b[1] - mm || y > b[4] + mm || z < b[2] - mm || z > b[5] + mm) continue;
         for (let w = 0; w < Pq.n; w++) { const dx = x - Q[w * 3], dy = y - Q[w * 3 + 1], dz = z - Q[w * 3 + 2], m = r + Pq.r[w] + m0; if (dx > m || dx < -m || dy > m || dy < -m || dz > m || dz < -m) continue;
           const dd = Math.hypot(dx, dy, dz); if (dd >= m || dd < 1e-5) continue; const f = (m - dd) / dd; any = true;
@@ -20213,7 +20229,7 @@ function spwConeSide(n) {   // (sets SPW_SD from the root row's offset from the 
 const _spwCP = new V(), _slA = new V(), _spwO = new V(), _spwRC = new THREE.Raycaster(), SPW_RAYS = [[0, 0], [0.16, -0.06], [-0.16, -0.06], [0, 0.1], [0, -0.12]];   // (offsets at her: head, shoulders, crown, chest)
 const SPW_TB = [], SPW_PATH = [], SPW_DSP = new Float32Array((SPW_NC + SPW_LIP) * 3);
 function spwKeepOff(i, n, t, headR) {
-  const C = SPW_PC, D = SPW_DSP, e = 0.008;
+  const C = SPW_PC, D = SPW_DSP, e = 0.008, nB = i === 1 && SPW_EVX && typeof evsOutW === 'function' ? evsOutW(t) : 0;   // (round 21: B's head held further off her as it hands back from her face: its mouth came into her at the end of "The second one (close)")
   const sl = spwConeAim(t, i);   // (the sight cone: on from the cut, eased off before the next; aimed into _slH)
   let cx = 0, cy = 0, cz = 0, lx = 0, ly = 0, lz = 0, ll = 1; SPW_CN[0] = sl;
   if (sl > 0) {
@@ -20228,7 +20244,7 @@ function spwKeepOff(i, n, t, headR) {
       for (let ax = 0; ax < 3; ax++) { b[ax] -= mr + 0.004; b[ax + 3] += mr + 0.004; } nb++; } }
   for (let it = 0; it < 5; it++) { const bo = it >= 3;   // (the last two passes: off her and the other stalks only, so her body and the stalks win where a tentacle or the sight cone pushes back)
     D.fill(0, 0, n * 3);
-    for (let j = 2; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2]; let r = SPW_PR[j] + 0.012; if (j >= n - 5) r = Math.max(r, headR * (0.6 + 0.4 * (j - n + 6) / 5));
+    for (let j = 2; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2]; let r = SPW_PR[j] + 0.012; if (j >= n - 5) r = Math.max(r, (headR + 0.2 * nB) * (0.6 + 0.4 * (j - n + 6) / 5));
       const d = bodySD(x, y, z);
       if (d < r) { let gx = bodySD(x + e, y, z) - bodySD(x - e, y, z), gy = bodySD(x, y + e, z) - bodySD(x, y - e, z), gz = bodySD(x, y, z + e) - bodySD(x, y, z - e); const gl = Math.hypot(gx, gy, gz);
         if (gl > 1e-6) { const m = (r - d) / gl; D[o] += gx * m; D[o + 1] += gy * m; D[o + 2] += gz * m; } }
@@ -20315,11 +20331,15 @@ function spwRateRows(i, n, t) {
   R.pd = [dx, dy, dz];
   R.c.set(C.subarray(0, n * 3)); R.n = n; R.sh = SPW_SHOT.name; return ok ? dt : 0;
 }
-function spwRateE(i, t, E, dt) { const R = SPW_RL[i]; if (!R) return E; if (dt > 0) { const m = SPW_EMAX * 0.42 * dt; E = clamp(E, R.pe - m, R.pe + m); } R.e = E; return E; }
+function spwRateE(i, t, E, dt) { const R = SPW_RL[i]; if (!R) return E; if (dt > 0) { const m = SPW_EMAX * 0.42 * dt; E = clamp(E, R.pe - 3 * m, R.pe + m); } R.e = E; return E; }   // (round 21: it draws in three times as fast as it rolls out)
 /* (round 21, for sph18 / 12c, which runs before 12dz each frame) the everters' stalks as last drawn: [{ c (Float32Array, xyz per row, world),
    r (radius per row), n (rows), t (the scene time they were drawn for), b (their box: min xyz, max xyz, grown by the largest radius) }]
    per spewer (undefined until drawn). Read only: live arrays, overwritten each frame. Under evx rows past the stalk carry the head */
 function spwStalkPaths() { return SPW_PATH; }
+/* (round 21, sph18: tentacles through the stalks in the clench, 28 frames of 360, to -77 mm, mostly coils wound on her) the rate limit
+   ran after the tentacles' clearance and could draw a stalk back into a coil: the tentacles have the last word, then the limit's memory
+   takes the cleared rows (a coil moves a few cm a frame, so this stays within the per-frame limit's spirit) */
+function spwTentLast(i, n, t, headR, k) { spwSepFinal(i, n, t, headR, k, true); const R = SPW_RL[i]; if (R && R.t === t && R.n === n) R.c.set(SPW_PC.subarray(0, n * 3)); }
 function spwPathRec(i, n, t) {   // (this stalk's final path this frame, for the ones placed after it: after the lens clearance, as drawn)
   const Pi = SPW_PATH[i] || (SPW_PATH[i] = { c: new Float32Array((SPW_NC + SPW_LIP + (SPW_EVX ? 40 : 0)) * 3), r: new Float32Array(SPW_NC + SPW_LIP + (SPW_EVX ? 40 : 0)), n: 0, t: null });   // (evx: room for its head and proboscis, spwHeadRec)
   Pi.c.set(SPW_PC.subarray(0, n * 3)); Pi.r.set(SPW_PR.subarray(0, n)); Pi.n = n; Pi.t = t;
@@ -20334,7 +20354,7 @@ function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
   if (SPW_CALM) { spwReach(i, n, t, (S.over ? 0.14 : 0.15) * k); SPW_RAW.set(SPW_PC.subarray(0, n * 3)); }
   spwKeepOff(i, n, t, (S.over ? 0.14 : 0.15) * k);
   if (SPW_CALM) spwEase(i, n, t, (S.over ? 0.14 : 0.15) * k);
-  spwLensClear(n); spwConeFinal(n); if (SPW_EVX) spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); const rdt = SPW_EVX ? spwRateRows(i, n, t) : 0; spwPathRec(i, n, t);
+  spwLensClear(n); spwConeFinal(n); if (SPW_EVX) spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); const rdt = SPW_EVX ? spwRateRows(i, n, t) : 0; if (SPW_EVX) spwTentLast(i, n, t, (S.over ? 0.14 : 0.15) * k, k); spwPathRec(i, n, t);
   if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n), tg: [_sTg.x, _sTg.y, _sTg.z], raw: SPW_CALM ? Array.from(SPW_RAW.subarray((n - 1) * 3, n * 3)) : null };   // (tools: the clipping sweep reads each stalk's path this frame; batch 7: its aim and raw tip, for the motion probe)
   _hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); sprHerPt(part, _hT0, _hL0);
   sp.maxExt = clamp((_hT0.distanceTo(_hL0) - 0.3) / k - 0.19, 0.008, 0.22);   // (its mouth stays >= 0.3 m off her: a pour, not a kiss)
@@ -20343,7 +20363,7 @@ function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
       for (let s = 0; s <= 0.62; s += 0.02) { _obQ.copy(_hT0).addScaledVector(_obP, (0.19 + s) * k); _obQ.y -= 0.45 * s * s * k; let bad = false; const pr = (0.048 + 0.45 * 0.5 * 0.42 * Math.pow(Math.min(1, s / 0.42), 1.5)) * k;   // (its girth and the reach of its writhing)
         for (let w = 0; w < O.n && !bad; w++) { const dx = _obQ.x - O.c[w * 3], dy = _obQ.y - O.c[w * 3 + 1], dz = _obQ.z - O.c[w * 3 + 2], need = pr + O.r[w] + SPW_CLR; bad = dx * dx + dy * dy + dz * dz < need * need; }
         if (bad) { cap = Math.max(0.008, s - 0.03); break; } } }
-    _evE.set(Math.min(cap, 0.42 - 0.22 * stoCrushEnv(t), clamp((_hT0.distanceTo(_hL0) - 0.15) / 0.85 / k - 0.19, 0.008, 0.42)), 0, 0); spwVEase("evx" + i, _evE, t, 0.25); sp.maxExt = _evE.x; sp.capM = cap; }
+    _evE.set(Math.min(cap, 0.42 - 0.22 * stoCrushEnv(t), clamp((_hT0.distanceTo(_hL0) - 0.15) / 0.85 / k - 0.19, 0.008, 0.42)), 0, 0); spwVEase("evx" + i, _evE, t, 0.25); sp.maxExt = Math.min(_evE.x, cap + 0.03); sp.capM = cap; }   // (round 21: never eased out past what it can reach by more than 3 cm: a coil swinging at its tip)
   if (sp.evx) sp.maxExt = spwRateE(i, t, sp.maxExt, rdt);   // (round 19, qa19 #19: its roll-out eases, never snaps)
   if (EVS_ON) evsExt(S, i, t, sp, k, c, n);   // (round 19: the everter sequence everts A and B its own way)   // (round 19: rolls out to within 15 cm of her (it sags: 0.85 of its length is reach); eased, so the tip never jitters)
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);
@@ -20358,7 +20378,7 @@ function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
     const u = clamp(((_spwO.x - cx) * lx + (_spwO.y - cy) * ly + (_spwO.z - cz) * lz) / SPW_CN[7], 0.04, 1); _slA.set(_spwO.x - cx - lx * u, _spwO.y - cy - ly * u, _spwO.z - cz - lz * u);
     const dd = _slA.length() || 1e-3, need = (0.06 + 0.28 * u) + 0.16 * k + 0.03 - dd; if (need <= 0) _slA.multiplyScalar(0.04 / dd); else _slA.multiplyScalar(need / dd);
     for (let j = Math.max(2, n - 12); j < n; j++) { const w = sm(0, 1, (j - n + 13) / 12), oj = j * 3; SPW_PC[oj] += _slA.x * w; SPW_PC[oj + 1] += _slA.y * w; SPW_PC[oj + 2] += _slA.z * w; }
-    if (SPW_EVX) { spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); spwRateRows(i, n, t); }   // (round 19: and clear of the others again after it; and no faster than the rate limit)
+    if (SPW_EVX) { spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); spwRateRows(i, n, t); spwTentLast(i, n, t, (S.over ? 0.14 : 0.15) * k, k); }   // (round 19: and clear of the others again after it; and no faster than the rate limit)
     spwPathRec(i, n, t); if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n) };
     SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); }
   st.M.copy(sp.Mw); st.D.copy(sp.MD).normalize(); st.open = open; st.tg.copy(_sTg); st.on = true; st.gsh = gsh; st.gi = gi; st.ri = sp.ra * k; st.H.copy(_hT0); st.c = c; st.k = k;
@@ -20794,6 +20814,12 @@ function evsOut(i, t) {
 }
 /* (spwFrame) A's and B's head point and aim, in place of their lanes; eased in from the lanes and back out to them */
 const _evsH = new V(), _evsT = new V();
+const _evsF = new V();
+const _evsLk = new V(), _evsLk2 = new V(); let _evsLkT = -1;
+function evsLook2(t) {   // (round 21, qa19 #28: the close lens on her LIVE head and B's mouth both, eased; was a fixed point that left its mouth at the top edge on PS1)
+  const st = SPW_ST[1]; _evsLk2.copy(headW()); if (st && st.on) _evsLk2.lerp(st.M, 0.4);
+  if (_evsLkT < 0 || t < _evsLkT || t - _evsLkT > 0.2) _evsLk.copy(_evsLk2); else _evsLk.lerp(_evsLk2, 1 - Math.exp(-(t - _evsLkT) * 6)); _evsLkT = t; return _evsLk; }
+function evsOutW(t) { if (!EVS_ON) return 0; const u = evsU(t); return sst((u - EVS.bOut + 0.4) / 0.3) * (1 - sst((u - EVS.bOut - 0.6) / 0.3)); }
 function evsPlace(i, t, ti) {
   const u = evsU(t), w = sst((u + 0.6) / 0.8) * (1 - sst((u - EVS_E + 1.2) / 1.2)); if (w <= 0) return;
   if (i === 0) { const a = evsTrackA(u), wv = sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.bIn - 0.4) / 0.8));   // (it weaves as it rears: slow, wide)
@@ -20801,8 +20827,11 @@ function evsPlace(i, t, ti) {
     evsPt(t, a.ax + 0.1 * wv * Math.sin(u * 2.6 - 0.5), a.ay, a.az, _evsT); }
   else { const b = evsTrackB(u), nr = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut) / 0.4));   // (its hold at her face: trembling, slow; no jitter)
     evsPt(t, b.hx + 0.006 * nr * Math.sin(u * 13.2) + 0.012 * Math.sin(u * 0.75), b.hy + 0.005 * nr * Math.sin(u * 11.1 + 1) + 0.01 * Math.sin(u * 0.6 + 2), b.hz, _evsH);
-    if (nr > 0) { const Q = evsQ(t), hw = headW(); _evsH.lerp(_evsT.copy(hw).addScaledVector(Q.x, 0.5 + 0.006 * Math.sin(u * 13.2)).addScaledVector(Q.z, 0.46).add(_evsU.set(0, 0.26 + 0.005 * Math.sin(u * 11.1 + 1), 0)), nr); }   // (it keeps to her face as she turns from it)
-    if (u > EVS.bIn - 0.6 && u < EVS.bSpew - 1.1) _evsT.copy(headW()); else evsPt(t, b.ax, b.ay, b.az, _evsT); }
+    if (nr > 0) { const Q = evsQ(t), hw = headW(), f = sprHerFront(_evsF);   // (round 21, qa19 #28: square in front of her face, not over her head: its sheath out along her facing, a touch up and to its own side, so its proboscis comes straight at her face; it keeps there as she turns from it)
+      _evsH.lerp(_evsT.copy(hw).addScaledVector(f, 1.02).addScaledVector(Q.x, 0.62 + 0.006 * Math.sin(u * 13.2)).add(_evsU.set(0, 0.06 + 0.005 * Math.sin(u * 11.1 + 1), 0)), nr); }   // (round 21, qa19 #28: its sheath ~1.2 m off her LIVE head, out along her facing, so its proboscis reaches the last of the way and works at 5-8 cm from her face)   // (from her side-front at her face's height: in front of her face, not between it and the lens)
+    const nx = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut - 0.5) / 0.6));   // (and on past the hold, while face20 lets her head come forward again)
+    if (nx > 0) { const hw = headW(); _evsU.subVectors(_evsH, hw); const dl = _evsU.length(), R = 0.8 * Math.min(1, nx * 3); if (dl < R && dl > 1e-4) _evsH.copy(hw).addScaledVector(_evsU, R / dl); }   // (round 21: into and out of the hold it swings round her head, never across it)
+    if (u > EVS.bIn - 0.6 && u < EVS.bSpew - 1.1) { _evsT.copy(headW()); const nr2 = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut) / 0.4)); if (nr2 > 0) { _evsT.addScaledVector(sprHerFront(_evsF), 0.08 * nr2); _evsT.y -= 0.2 * nr2; } } else evsPt(t, b.ax, b.ay, b.az, _evsT); }   // (round 21: at her muzzle while it holds at her face)
   _sH.lerp(_evsH, w); _sTg.lerp(_evsT, w);
 }
 /* (spwFrameH) A and B everted as the beat says; B's mouth held 5-8 cm off her face, measured on the head as drawn */
@@ -20819,10 +20848,12 @@ function evsExt(S, i, t, sp, k, c, n) {
   E = lerp(sp.maxExt, Math.min(E, sp.capM ?? 0.42), w); sp.evL = ev.lips * w; sp.evP = ev.pulse; sp.evF = Math.max(0.008, E); sp.maxExt = sp.evF;
   if (i !== 1) return;
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);   // (B: drawn, measured; drawn shorter where it would come inside 5 cm of her)
-  let m = evsMouthClear(sp, k); EVS_CLR.t = t; EVS_CLR.min = m; if (m >= 0.052) return;
-  let lo = 0.008, hi = sp.evF;   // (the longest it can be and keep 5.2 cm off her: bisected, so it never overshoots back)
-  for (let it = 0; it < 6; it++) { sp.evF = 0.5 * (lo + hi); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); m = evsMouthClear(sp, k); if (m >= 0.052) lo = sp.evF; else hi = sp.evF; }
-  sp.evF = lo; SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); EVS_CLR.min = evsMouthClear(sp, k);
+  let m = evsMouthClear(sp, k); EVS_CLR.t = t; EVS_CLR.min = m; if (m >= 0.062 && m <= 0.075) sp.evPv = { t, e: sp.evF };
+  let lo = 0.008, hi = sp.evF;
+  if (m >= 0.062) { if (!(ev.near > 0.5 && m > 0.075)) return;   // (round 21, qa19 #28: at her face it also reaches out after her as she draws her head away: never more than 7.5 cm off)
+    lo = sp.evF; hi = Math.min(sp.capM ?? 0.42, 0.42, Math.max(lo, sp.evPv && sp.evPv.t < t && t - sp.evPv.t < 0.1 ? sp.evPv.e : 0) + 0.06); if (hi <= lo + 0.004) return; sp.maxExt = Math.max(sp.maxExt, hi); }   // (12dy draws min(maxExt, evF): the probes must be drawn as long as they ask)   // (the longest it can be and keep 5.2 cm off her: bisected, so it never overshoots back)
+  for (let it = 0; it < 6; it++) { sp.evF = 0.5 * (lo + hi); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); m = evsMouthClear(sp, k); if (m >= 0.062) lo = sp.evF; else hi = sp.evF; }   // (round 21: 6.2 cm, mid of the 5-8 cm near-brush)
+  sp.evF = lo; sp.evPv = { t, e: lo }; sp.maxExt = Math.max(sp.maxExt, lo); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); EVS_CLR.min = evsMouthClear(sp, k);
 }
 /* (sprHerPt) the wall beside her, where A and B spew: it splashes onto her shoulders, arms and legs, never full onto her face */
 function evsWallPt(part, out) { const t = EVQ.t ?? 0, u = evsU(t), s = evsSlump(u); return part === "@A" ? evsPt(t, -0.4, 0.42 - 0.62 * s, 0.05, out) : evsPt(t, 0.42, -0.1 - 0.4 * s, 0.06, out); }
@@ -20945,13 +20976,14 @@ function evsShots(t, out) {
   else add("Her face: it unrolls at her", EVS.face, () => sprFaceLens(t, pose(t), 24, 0.95, 0.05));
   add("It comes at her", EVS.come + 0.2, () => [L(dr(1.25, 1.05, 5.4, 8.2), dr(0.55, 0.4, 5.4, 8.2), dr(1.55, 1.4, 5.4, 8.2)), evsPt(t, -0.12, dr(0.5, 0.25, 6.5, 8.2), 0.35)]);
   add("It rears over her", EVS.rear + 0.1, () => [L(0.45, dr(-0.15, -0.1, 8.4, 10.6), 1.15), evsPt(t, -0.25, dr(0.45, 0.5, 8.4, 10.6), 0.6)]);
-  add("The second one (close)", EVS.bIn + 0.5, () => [L(dr(0.25, 0.15, 11, 14), dr(0.05, 0.02, 11, 14), dr(0.95, 0.85, 11, 14)), evsPt(t, 0.12, 0.08, 0.32)]);
+  add("The second one (close)", EVS.bIn + 0.5, () => [L(dr(-0.03, -0.08, 11, 14), dr(0.05, 0.02, 11, 14), dr(0.95, 0.81, 11, 14)), evsLook2(t)]);   // (round 21, face20: 25 deg further round to her face side, which her disgust turns away from B: her face and its mouth both in frame)
   add("It spews by her", EVS.aSpew - 0.6, () => [L(dr(0.12, 0.08, 14.4, 17), dr(0.38, 0.32, 14.4, 17), 1.85), evsPt(t, 0.0, -0.05, 0.25)]);   // (between A's stalk on her left and B's on her right)
   if (BURN_X > 0) out.push(["Her face: it burns", T_EVS1 - BURN_X, () => f20BurnLens(t), 0, undefined, () => f20BurnCut(t)]);   // (face20, 11c: added time, after the deluge's last slug)
   add("The roof lets go", EVS.deluge - 0.55, () => [L(dr(-0.75, -0.65, 16.8, 20), -0.05, 1.45), evsPt(t, 0.05, 0.25, 0.25)]);
 }
 if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
   mouth: (i, t) => { const m = spwMouth(i, t); return m && Object.assign(m, { p: m.p.toArray().map((v) => +v.toFixed(3)), d: m.d.toArray().map((v) => +v.toFixed(3)) }); },
+  gapB: () => { const sp = window.__spr && window.__spr.H[1]; if (!sp || !sp.g.visible) return null; const g = sp.g.position; return { mouth: +EVS_CLR.min.toFixed(3), clrT: EVS_CLR.t, head: +(bodySD(g.x, g.y, g.z) - 0.1 * 1.2).toFixed(3), E: +(sp.E || 0).toFixed(3), cap: sp.capM, mx: sp.maxExt, evF: sp.evF, clrT: EVS_CLR.t, tt: window.__st.t, dy: +(sp.Mw.y - headW().y).toFixed(3), hp: headW().toArray().map((v) => +v.toFixed(3)), gp: g.toArray().map((v) => +v.toFixed(3)), ev: sp.evx ? spwEvertAt(1, window.__st.t) : null }; },
   land: (t) => spwLandings(t).map((o) => Object.assign({}, o, { x: +o.x.toFixed(3), z: +o.z.toFixed(3), y: +o.y.toFixed(3), hitY: +o.hitY.toFixed(3), flow: +o.flow.toFixed(3) })),
   pin: (t) => { const P = evsPin(t); return P ? { u: +evsU(t).toFixed(3), w: +P.w.toFixed(3), hit: +P.hit.toFixed(3), flinch: +P.flinch.toFixed(3), slump: +P.slump.toFixed(3), back: +P.back.toFixed(3) } : null; },
   ikd: (t) => { const P = pose(t); return [-1, 1].map((sg) => { const k = sg > 0 ? 'ikR' : 'ikL'; return P[k] ? +P[k].p.distanceTo(tnShoulder(P, sg)).toFixed(3) : null; }).concat([+P.pitch.toFixed(2), +(P.spine || 0).toFixed(2), +(P.headX || 0).toFixed(2)]); },
@@ -21003,21 +21035,24 @@ const S21 = !SPEW21 ? null : (() => {
         diffuseColor.rgb = mix(amb21, deep21, smoothstep(0.15, 0.85, fc21) * (0.75 + 0.25 * sk21));
         float sv21 = fract(vS21.x) * 5.0, sh21 = step(9.0, vS21.x);
         if (sh21 > 0.5) { float wa21 = vS21.y + 0.7 * sin(sv21 * 5.3 + vS21.y * 1.7) + 0.35 * sin(vS21.y * 4.1 - sv21 * 9.0), wb21 = sv21 + 0.12 * sin(vS21.y * 3.3) + 0.06 * sin(vS21.y * 8.7 + 1.3);
-          float ho21 = max(sin(wa21 * 3.1) * sin(wb21 * 7.0 + wa21), max(0.8 * sin(wa21 * 7.3 + 2.0) * sin(wb21 * 15.0 - wa21 * 1.3), 0.62 * sin(wa21 * 13.0 + 4.0) * sin(wb21 * 29.0)));
-          if (ho21 > mix(1.0, 0.3, smoothstep(0.25, 1.0, sv21))) discard; }   // (a thrown sheet tears: holes of three sizes, warped so no two alike, more toward its lip)
+          float ho21 = max(sin(wa21 * 2.3) * sin(wb21 * 5.0 + wa21), 0.7 * sin(wa21 * 4.3 + 2.0) * sin(wb21 * 9.0 - wa21 * 1.3));
+          if (ho21 > mix(1.0, 0.5, smoothstep(0.35, 1.0, sv21))) discard; }   // (a thrown sheet tears: holes of three sizes, warped so no two alike, more toward its lip)
         float rim21 = smoothstep(0.5, 0.12, fc21) * smoothstep(0.0, 0.1, fc21);
         /* liquid, not a solid: how much fluid the eye looks through here (the body's radius x how square-on it is seen) sets how dense it is:
            a thick core is dark and dense, a thin string, a sheet or any edge is nearly clear with a bright rim. A wide mass never goes
            opaque (she is seen through it), and anything close to the lens thins away (it can never wall off the frame) */
         float tk21 = max(vR21, 0.0015) * (0.25 + 1.75 * fc21);
         float lens21 = smoothstep(0.1, 0.42, length(vViewPosition));
-        diffuseColor.a = min(1.0 - exp(-tk21 / 0.013), mix(0.92, 0.68, smoothstep(0.035, 0.11, vR21))) * (0.9 + 0.1 * sk21);
-        diffuseColor.a = max(diffuseColor.a, 0.5 * rim21) * smoothstep(0.0, 0.07, fc21) * lens21;
-        ${PS ? "diffuseColor.rgb = fc21 > 0.66 ? vec3(0.15, 0.065, 0.01) : fc21 > 0.26 ? vec3(0.40, 0.2, 0.035) : vec3(0.74, 0.52, 0.2); if (fc21 < 0.2 && sin(vS21.y * 11.0 + vS21.x * 37.0) > 0.25) discard;" : ""}`)
+        diffuseColor.a = min(1.0 - exp(-tk21 / 0.016), mix(0.88, 0.8, smoothstep(0.035, 0.11, vR21))) * (0.9 + 0.1 * sk21);
+        diffuseColor.a *= mix(1.0, mix(0.62, 0.3, smoothstep(0.3, 1.0, sv21)), sh21);   // (a thrown sheet is a film: she is seen through it, more so toward its lip)
+        float edge21 = (1.0 - 0.6 * sh21) * smoothstep(0.2, 0.09, fc21) * smoothstep(0.0, 0.05, fc21) * smoothstep(0.004, 0.012, vR21);   // (a thin dark line at the silhouette of anything with body: it reads against the bright wall and against her gear)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.022, 0.004), 0.85 * edge21);
+        diffuseColor.a = max(max(diffuseColor.a, 0.5 * rim21), 0.78 * edge21) * smoothstep(0.0, 0.05, fc21) * lens21;
+        ${PS ? "diffuseColor.rgb = fc21 > 0.66 ? vec3(0.15, 0.065, 0.01) : fc21 > 0.26 ? vec3(0.40, 0.2, 0.035) : vec3(0.74, 0.52, 0.2); if (sh21 < 0.5 && fc21 < 0.2 && sin(vS21.y * 11.0 + vS21.x * 37.0) > 0.25) discard;" : ""}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         vec3 n21 = normalize(vNormal), v21 = normalize(vViewPosition);
         float hl21 = pow(max(dot(n21, normalize(v21 + vec3(-0.35, 0.9, 0.2))), 0.0), 48.0) * (0.6 + 0.4 * sin(vS21.z * 11.0 + vS21.x * 5.0));
-        totalEmissiveRadiance += ${PS ? "vec3(0.0)" : "vec3(0.36, 0.2, 0.05) * (0.06 + 1.1 * rim21 * rim21) + vec3(1.0, 0.84, 0.56) * max(hl21, 0.0) * 1.5"};`)
+        totalEmissiveRadiance += ${PS ? "vec3(0.0)" : "vec3(0.36, 0.2, 0.05) * (0.06 + 1.1 * rim21 * rim21) * (1.0 - edge21) + vec3(1.0, 0.84, 0.56) * max(hl21, 0.0) * 1.5"};`)
       .replace("#include <fog_fragment>", "#include <fog_fragment>\n gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.80, 0.50, 0.13) * (0.55 + 0.45 * min(1.0, gl_FragColor.r / 0.8)));")   // (never paler than a deep amber-gold, whatever the light, the rim or the highlight add: no cream, no white)
       .replace("#include <aomap_fragment>", "reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(0.95, 0.74, 0.5) * 0.35;\n#include <aomap_fragment>"); });
   let xrDone = false;
@@ -21073,7 +21108,7 @@ const S21 = !SPEW21 ? null : (() => {
       _cP.set(M.x + _cV.x * vs * tau, M.y + _cV.y * vs * tau - 4.9 * tau * tau, M.z + _cV.z * vs * tau);
       _cT.set(_cV.x * vs, _cV.y * vs - 9.8 * tau, _cV.z * vs); const spd = _cT.length() || 1e-6; _cT.multiplyScalar(1 / spd);
       let r = R * f(a, e) * clamp(Math.pow(v0 / spd, o.thin), 0.72, 1.15) * lerp(r0 / R, 1, sm(0, o.flare, tau)) * sprLensK(_cP.x, _cP.y, _cP.z);
-      if (o.neck) r *= lerp(o.neck, 1.14, sm(0.04, 0.85, s));
+      if (o.neck) r *= lerp(o.neck, 1.18, sm(0.02, 0.45, s));
       if (o.nk) { const g = sm(o.nk0, o.nk1, s), x = e * o.nf, c = clamp(o.nk * g * (0.35 + 1.3 * N1(x * 0.21, sh.seed + 5)), 0, 0.8), w = 0.5 + 0.5 * Math.sin(TAU * (x + 1.7 * N1(x * 0.43, sh.seed + 2) + 0.5 * N1(x * 1.3, sh.seed + 3)) + sh.seed);
         let lobe = w <= c ? 0 : Math.pow((w - c) / (1 - c), 0.6); if (lobe < 0.16 && N1(x * 0.17, sh.seed + 9) > 0.32) lobe = Math.max(lobe, (0.1 + 0.05 * N1(x * 2.1, sh.seed + 11)) * (1 - sm(0.55, 0.92, s)));   // (a web still stretched between lobes; it thins and breaks before the hit)   // (uneven: long ropes, short gaps, and a ragged thread still joining some of them)
         r *= lerp(1, lobe, Math.min(1, g * 2.5)) * (1 + 0.3 * c); }   // (it necks as it flies: a wave carried with the fluid grows until it pinches the rope into separate lobes, air between them near the hit)
@@ -21094,18 +21129,9 @@ const S21 = !SPEW21 ? null : (() => {
   }
   /* ---- the pool (07a / 12d1 colour it olive-yellow, near the banned green): each frame, after 12d1, its colour and glow are turned to a warm
      amber-brown of the same brightness; and a meniscus: a low lip of fluid drawn up her wherever a part of her stands in the surface ---- */
-  const grpP = new THREE.Group(); grpP.visible = false; scene.add(grpP); const bkMen = new Bank(LO ? 34 : 60, LO ? 8 : 12); grpP.add(bkMen.s.mesh);
-  const _mA = new V(), _mB = new V(), _mC = new V();
   function poolFrame(t) {
     const pm = typeof pool !== "undefined" && pool && pool.material; if (!pm) return;
-    let m = Math.max(pm.color.r, pm.color.g, pm.color.b); pm.color.setRGB(m, m * 0.42, m * 0.08); m = Math.max(pm.emissive.r, pm.emissive.g, pm.emissive.b); pm.emissive.setRGB(m, m * 0.36, m * 0.05); pm.specular.setHex(0xffc070);
-    const on = sprGroup.visible && t > T_SPLASH && escapeAt === null && pool.visible !== false; grpP.visible = on; if (!on) return;
-    const py = poolYAt(t); if (BP.t !== t) updateBodyProxy(); bkMen.begin(); let n = 0;
-    for (let i = 0; i < BP.part.length && n < (LO ? 3 : 5); i++) { _mA.set(BP.a[i * 3], BP.a[i * 3 + 1], BP.a[i * 3 + 2]); _mB.set(BP.b[i * 3], BP.b[i * 3 + 1], BP.b[i * 3 + 2]); const r = BP.r[i];
-      if ((_mA.y - py) * (_mB.y - py) >= 0) continue; const f = (py - _mA.y) / (_mB.y - _mA.y); _mC.copy(_mA).lerp(_mB, f); _mC.y = py + 0.012;
-      const sl = Math.abs(_mB.y - _mA.y) / (_mA.distanceTo(_mB) || 1), rr = r / Math.max(0.45, sl);   // (a leaning limb cuts the surface in a wider oval)
-      shell(bkMen, _mC, UP, { R: 0.03 + 0.25 * rr, Hh: 0, r0: rr * 0.98, th: 0.004, lean: 0, seed: i * 1.7, e: 0, sag: 0.0125, lob: 0.25, m: 4, py: py - 0.001 }); n++; }   // (highest against her, falling to the surface)
-    bkMen.end(); }
+    let m = Math.max(pm.color.r, pm.color.g, pm.color.b); pm.color.setRGB(m, m * 0.42, m * 0.08); m = Math.max(pm.emissive.r, pm.emissive.g, pm.emissive.b); pm.emissive.setRGB(m, m * 0.36, m * 0.05); pm.specular.setHex(0xffc070); }   // (no meniscus of mine: wear20's collar on her does that job)
   let ENDK = 1;   // (everything is gone as the sequence ends: the next shot starts clean)
   const slug = (a, c, hw) => { const x = (a - c) / hw; return x * x >= 1 ? 0 : Math.sqrt(1 - x * x); };
   /* what leaves the mouth at a (s after the lips part): a rounded front, a surge, a steady ropey flow, a sputtering tail, a few gobbets */
@@ -21132,14 +21158,14 @@ const S21 = !SPEW21 ? null : (() => {
     bk.pt(C.x, C.y, C.z);
     for (let jj = 0; jj < 2 * m; jj++) { const top = jj < m, sv = top ? jj / (m - 1) : 1 - (jj - m) / (m - 1), j = bk.j; if (j >= bk.nr) break;
       for (let q = 0; q < nc; q++) { const th = q / nc * TAU, lean = 1 + (o.lean || 0) * Math.cos(th - thd), ph = o.seed + 0.9 * o.e;
-        const lb = Math.max(0.2, 1 + sv * (o.lob || 1) * (0.24 * Math.sin(3 * th + ph) + 0.17 * Math.sin(5 * th - 1.3 * ph + 1) + 0.1 * Math.sin(8 * th + 0.7 * ph + 2) * (LO ? 0 : 1)));
+        const lb = Math.max(0.45, 1 + sv * (o.lob || 1) * (0.22 * Math.sin(2 * th + ph) + 0.15 * Math.sin(3 * th - 1.3 * ph + 1) + 0.06 * Math.sin(5 * th + 0.7 * ph + 2) * (LO ? 0 : 1)));
         let rho = o.r0 * (1 - 0.3 * sv) + o.R * lean * lb * sv, h = o.Hh * lean * lb * (1.7 * sv - 0.85 * sv * sv - (o.droop || 0) * sv * sv);
-        if (!top) { const tk = o.th * Math.pow(Math.sin(Math.PI * Math.min(1, sv)), 0.6); h -= tk; rho -= 0.4 * tk; }
+        if (!top) { const tk = o.th * Math.min(1, sv * 5) * (0.55 + 0.75 * sv * sv); h -= tk; rho -= 0.25 * tk * sv; }
         rho *= k; h *= k; const cx = Math.cos(th) * rho, cy = Math.sin(th) * rho;
         _sp.set(C.x + _e1.x * cx + _e2.x * cy + Ax.x * h, C.y + _e1.y * cx + _e2.y * cy + Ax.y * h, C.z + _e1.z * cx + _e2.z * cy + Ax.z * h);
         if (o.sag) _sp.y -= o.sag * sv * sv;
         if (o.py !== undefined && _sp.y < o.py) _sp.y = o.py;
-        s.set(j, q, _sp.x, _sp.y, _sp.z, (o.sheet || 0) + sv * 0.2, th + o.seed, 5, 0, o.e, Math.max(0.0025, o.th * (1 - 0.8 * sv))); }
+        s.set(j, q, _sp.x, _sp.y, _sp.z, (o.sheet || 0) + sv * 0.2, th + o.seed, 5, 0, o.e, Math.max(0.004, o.th * (1 - 0.55 * sv))); }
       bk.j++; }
     bk.pt(C.x, C.y, C.z);
   }
@@ -21147,9 +21173,9 @@ const S21 = !SPEW21 ? null : (() => {
      tears into fingers as it falls, and is gone in 0.34 s; two are in the air at most ---- */
   function crown(bk, C, Ax, ai, lvf, o) {   // (o.P: [s after first contact, size] per burst: one big one, then a few smaller uneven ones; never a standing fan)
     for (let p = 0; p < o.P.length; p++) { const a = ai - o.P[p][0], life = 0.34 + 0.2 * o.P[p][1]; if (a < 0 || a > life) continue; const lk = lvf(o.P[p][0] + 0.03); if (lk < 0.08) continue;
-      const op = sm(0, 0.13, a), go = 1 - sm(life - 0.1, life, a), kc = lerp(0.3, 1, sm(0.3, 1.0, C.distanceTo(cam.position))), k = Math.min(1.2, lk) * go * o.P[p][1] * kc;   // (kc: a close lens gets a small crown, not a sheet across the frame)
-      shell(bk, C, Ax, { R: o.R * k * (0.25 + 0.75 * op) * (1 + 0.7 * a), Hh: o.H * k * op * (1 - 0.6 * sm(0.15, life, a)), r0: o.r0 * go * Math.min(1, o.P[p][1]), th: o.th * (1 - 0.7 * sm(0.05, life - 0.08, a)), lean: o.lean * (0.7 + 0.5 * H(p, o.seed * 10 | 0)), Dv: o.Dv,
-        seed: o.seed + p * 2.7, e: 0, droop: 0.2 + 1.5 * sm(0.14, life, a), sag: (o.sag || 0) + 2.4 * a * a, lob: 0.5 + 1.8 * sm(0.08, life - 0.08, a), sheet: 10 }); } }
+      const op = sm(0, 0.13, a), go = 1 - sm(life - 0.2, life, a), kc = lerp(0.3, 1, sm(0.3, 1.0, C.distanceTo(cam.position))), k = Math.min(1.2, lk) * go * o.P[p][1] * kc;   // (kc: a close lens gets a small crown, not a sheet across the frame)
+      shell(bk, C, Ax, { R: o.R * k * (0.25 + 0.75 * op) * (1 + 0.7 * a), Hh: o.H * k * op * (1 - 0.6 * sm(0.15, life, a)), r0: o.r0 * go * Math.min(1, o.P[p][1]), th: o.th * (1 - 0.4 * sm(0.05, life - 0.08, a)), lean: o.lean * (0.7 + 0.5 * H(p, o.seed * 10 | 0)), Dv: o.Dv,
+        seed: o.seed + p * 2.7, e: 0, droop: 0.2 + 0.8 * sm(0.14, life, a), sag: (o.sag || 0) + 1.6 * a * a, lob: 0.5 + 0.7 * sm(0.08, life - 0.08, a), sheet: 10 }); } }
   /* ---- a runnel: a flattened ribbon down a path of NPt points on her proxy (or the wall), its head at arc length hd, a bead at the head ---- */
   const NPt = LO ? 8 : 10, RP = Array.from({ length: NPt }, () => new V()), RN = Array.from({ length: NPt }, () => new V()), _rd = new V(), _rt = new V(), _rb = new V(), _rp = new V(), _rn = new V(), _rq = new V(), END = { x: 0, y: 0, z: 0, off: false, n: 0 };
   /* the path on her: from P0 (on her surface) it goes down her, starting along `bias`; it never crosses to her front; it ends where it would hang under her */
@@ -21202,7 +21228,7 @@ const S21 = !SPEW21 ? null : (() => {
         if (lv < 0.03 || r < 0.002) { if (open) { bk.pt(_gp.x, _gp.y, _gp.z); open = false; } continue; }
         _gt.set(_gv.x, _gv.y - 9.8 * tau, _gv.z).normalize(); _gn.set(0, 1, 0).cross(_gt); if (_gn.lengthSq() < 1e-6) _gn.set(1, 0, 0); _gn.normalize(); _gb.crossVectors(_gt, _gn);
         if (!open) { bk.pt(_gp.x, _gp.y, _gp.z); open = true; }
-        bk.ring(_gp, _gn, _gb, r * 0.6, r * 1.5, 0.14, tau * 20 + k + pi, tau * 2, e); }
+        bk.ring(_gp, _gn, _gb, r * 0.9, r * 1.2, 0.14, tau * 20 + k + pi, tau * 2, e); }
       if (open) bk.pt(_gp.x, _gp.y, _gp.z); }
   }
   /* ---- the pool landings (wear20's rings; my crowns): [time it starts, strength, which place] ---- */
@@ -21218,7 +21244,7 @@ const S21 = !SPEW21 ? null : (() => {
       m.position.set(C.x + Math.cos(an) * rd, C.y - 0.05 + 0.32 * ph * big, C.z + Math.sin(an) * rd); const dc = m.position.distanceTo(cam.position), al = 0.14 * lv * Math.sin(Math.PI * ph) * sm(0.5, 1.1, dc);
       m.visible = al > 0.004; if (!m.visible) continue; m.material.opacity = al; m.quaternion.copy(cam.quaternion); const sz = big * (0.35 + 0.5 * ph); m.scale.set(sz, sz, 1); } }
   /* ---- per frame ---- */
-  const LA = new V(), LB = new V(), LD = new V(), _t1 = new V(), _t2 = new V(), _t3 = new V(), _ax = new V(), _dv = new V(), _bi = new V(), _p0 = new V(), _wn = new V(), _wd0 = new V();
+  const _lc = new V(), LA = new V(), LB = new V(), LD = new V(), _t1 = new V(), _t2 = new V(), _t3 = new V(), _ax = new V(), _dv = new V(), _bi = new V(), _p0 = new V(), _wn = new V(), _wd0 = new V();
   const DBG = { ms: 0, stk: 0, A: null, B: null, D: null, face: 9 };
   function wallAt(t, x, y, out, nrm) { evsPt(t, x, y, 0, _t3).sub(STO).normalize(); return sprWall(_t3, t, out, nrm); }
   function frame(t) {
@@ -21284,18 +21310,19 @@ const S21 = !SPEW21 ? null : (() => {
         const len = 0.14 + 0.16 * hk(4), n = pathHer(_p0, _bi, len, k * 2.9 + 4); ribbon(bkRun, n, len, a, B.fl * 0.8, 1.0 + 0.6 * hk(5), 0.009 + 0.006 * hk(6), k * 4.3 + 6, t, 0.014); }
       DBG.B = { tf: +B.tf.toFixed(3), L: LB.toArray().map((v) => +v.toFixed(3)), gapHead: +LB.distanceTo(F.hd).toFixed(3) }; }
     /* --- the deluge: onto her hunched upper back and the wall behind her --- */
-    if (ok(D) && t > D.tg - 0.5 && t < D.tg + D.fl + 5.5) { const st = SPW_ST[D.i], age = t - D.tg, R = LO ? 0.1 : 0.105;
+    if (ok(D) && t > D.tg - 0.5 && t < D.tg + D.fl + 5.5) { const st = SPW_ST[D.i], age = t - D.tg, R = LO ? 0.115 : 0.125;
       _t1.copy(F.mid).addScaledVector(F.fr, -0.1); _t1.y += 0.02; const zh = _t2.copy(F.hd).sub(Q.o).dot(Q.z) - 0.19, zq = _t2.copy(_t1).sub(Q.o).dot(Q.z), zc = Math.min(0.14, zh); if (zq > zc) _t1.addScaledVector(Q.z, zc - zq);   // (her hunched shoulders and upper back, at least 19 cm behind her crown, by the wall)
       _t1.addScaledVector(Q.x, dSide(age - D.tf));   // (each surge onto another side of her shoulders)
       _t2.set(0, 1, 0).addScaledVector(F.fr, -0.5).normalize(); onHer(_t1, _t2, LD);
-      if (st.on) { const h = Math.max(0.1, st.M.y - LD.y); D.tf = clamp((-1.6 + Math.sqrt(2.56 + 19.6 * h)) / 9.8, 0.12, 0.5); column(bkDel, D, st, LD, t, R, fD, { n: LO ? 30 : 46, lip: 1.5, flare: 0.05, thin: 0.22, whip: 0.3, wb: 0.42, sink: 0.1, nk: 0.6, nk0: 0.2, nk1: 0.85, nf: 9, neck: 0.42 }); }
+      if (st.on) { const h = Math.max(0.1, st.M.y - LD.y); D.tf = clamp((-1.6 + Math.sqrt(2.56 + 19.6 * h)) / 9.8, 0.12, 0.5); column(bkDel, D, st, LD, t, R, fD, { n: LO ? 30 : 46, lip: 1.5, flare: 0.05, thin: 0.22, whip: 0.3, wb: 0.42, sink: 0.1, nk: 0.22, nk0: 0.3, nk1: 0.95, nf: 7, neck: 0.8 }); }
+      const LC = _lc.copy(LD); if (st.on && HIT.on) LC.set(HIT.x, HIT.y, HIT.z);   // (where it really lands: her forearms or shoulders when they are in its way)
       const ai = age - D.tf, lv = land(D, ai, 0.4);
-      if (ai > 0) { _dv.copy(F.fr).multiplyScalar(-1); if (lv > 0.02) crown(bkShell, LD, UP, ai, (tk) => land(D, tk, 0.4) * Math.min(1, surgeD(tk)), { R: 0.3, H: 0.16, r0: R * 0.8, th: 0.03, lean: 0.62, Dv: _dv, seed: 2.7, P: [[0, 1.1], [0.36, 0.4], [0.6, 0.8], [0.95, 0.35], [1.26, 0.7], [1.62, 0.35]] });   // (leaning away behind her: the near side stays short of her head)
-        tongues(bkTng, LD, UP, ai, t, py, { n: 5, T: 0.32, fl: D.fl + 0.1, lvf: (em) => land(D, em, 0) * Math.min(1, surgeD(em)), up: 1.0, out: 1.25, r: 0.06, r0: R * 0.75, seed: 83, wall: true, bi: Q.x });
+      if (ai > 0) { _dv.copy(F.fr).multiplyScalar(-1); if (lv > 0.02) crown(bkShell, LC, UP, ai, (tk) => land(D, tk, 0.4) * Math.min(1, surgeD(tk)), { R: 0.34, H: 0.2, r0: R * 0.8, th: 0.03, lean: 0.62, Dv: _dv, seed: 2.7, P: [[0, 1.1], [0.36, 0.4], [0.6, 0.8], [0.95, 0.35], [1.26, 0.7], [1.62, 0.35]] });   // (leaning away behind her: the near side stays short of her head)
+        tongues(bkTng, LC, UP, ai, t, py, { n: 5, T: 0.36, fl: D.fl + 0.1, lvf: (em) => land(D, em, 0) * Math.min(1, surgeD(em)), up: 1.0, out: 1.25, r: 0.06, r0: R * 0.75, seed: 83, wall: true, bi: Q.x });
         /* streaks off the skirt's rim and the wall */
-        const RC = (LO ? 18 : 38) * NK; for (let q = Math.max(0, Math.ceil((ai - 0.55) * RC)); q <= Math.floor(Math.min(ai, D.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(D, tk, 0.4); if (lk < 0.2 || H(q, 121) > lk) continue;
-          const an = TAU * H(q, 122), up = 1.2 + 1.6 * H(q, 123), out = 0.9 + 1.5 * H(q, 124), cx = Math.cos(an), cz = Math.sin(an); _p0.set(LD.x + cx * 0.12, LD.y + 0.03, LD.z + cz * 0.12);
-          streak(_p0, cx * out, up, cz * out, a, 0.013 + 0.010 * H(q, 125), 0.36 + 0.16 * H(q, 126), py, t, 0.1); }
+        const RC = (LO ? 22 : 52) * NK; for (let q = Math.max(0, Math.ceil((ai - 0.55) * RC)); q <= Math.floor(Math.min(ai, D.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(D, tk, 0.4); if (lk < 0.2 || H(q, 121) > lk) continue;
+          const an = TAU * H(q, 122), up = 1.2 + 1.6 * H(q, 123), out = 1.1 + 2.2 * H(q, 124), cx = Math.cos(an), cz = Math.sin(an); _p0.set(LC.x + cx * 0.12, LC.y + 0.03, LC.z + cz * 0.12);
+          streak(_p0, cx * out, up, cz * out, a, 0.015 + 0.012 * H(q, 125), 0.36 + 0.16 * H(q, 126), py, t, 0.1); }
         /* wide sheets down the wall behind her */
         const NW = LO ? 3 : 4; for (let k = 0; k < NW; k++) { const hk = (c) => H(k * 29 + 13, 130 + c), a = ai - 0.05 - 0.3 * hk(0), xo = (k - (NW - 1) / 2) * 0.13 + 0.05 * (hk(1) - 0.5);
           wallAt(t, hdx + xo, hdy - 0.02 - 0.08 * hk(2), _p0, _n0); _wd.copy(_p0).sub(STO).normalize(); const len = 0.5 + 0.4 * hk(3), n = pathWall(_wd, t, len, k * 4.1 + 3, py);
@@ -21304,7 +21331,7 @@ const S21 = !SPEW21 ? null : (() => {
         const NB = 4; for (let k = 0; k < NB; k++) { const hk = (c) => H(k * 37 + 17, 140 + c), a = ai - 0.08 - 0.35 * hk(0), left = k % 2 === 0, sg2 = left ? 1 : -1;
           _bi.copy(F.out).multiplyScalar(sg2 * (0.5 + 0.5 * hk(1))).addScaledVector(F.fr, -0.2 - 0.7 * hk(2)).normalize();
           _t1.copy(left ? F.sL : F.sR).lerp(left ? F.eL : F.eR, 0.25 * hk(3)); _t2.set(0, 0.9, 0).addScaledVector(_bi, 0.4).normalize(); onHer(_t1, _t2, _p0);
-          const len = 0.26 + 0.3 * hk(4), n = pathHer(_p0, _bi, len, k * 3.3 + 7), off = END.off, done = ribbon(bkRun, n, len, a, D.fl, 1.6 + 1.2 * hk(5), 0.016 + 0.012 * hk(6), k * 6.7 + 9, t, 0.014);
+          const len = 0.26 + 0.3 * hk(4), n = pathHer(_p0, _bi, len, k * 3.3 + 7), off = END.off, done = ribbon(bkRun, n, len, a, D.fl, 1.6 + 1.2 * hk(5), 0.026 + 0.016 * hk(6), k * 6.7 + 9, t, 0.016);
           if (done && off && a < D.fl + 2.6) drips(a - 3 * len / 2.2, 0.3 + 0.2 * hk(7), k * 41 + 9, py, t, 0.007); } }
       if (ai > 0) mist(LD, ai, t, D.fl, 0, MST_N - 2, 1);
       PL.D.set(LD.x + Q.z.x * 0.28, py, LD.z + Q.z.z * 0.28); PL.D1.copy(PL.D).addScaledVector(Q.x, 0.34); PL.D2.copy(PL.D).addScaledVector(Q.x, -0.36); if (PL.Dw.lengthSq() === 0) PL.Dw.set(LD.x, py, LD.z);
@@ -23682,7 +23709,11 @@ function shotBase(t, P) {
 function shotIndex(t, P) { const shots = stagedShots(t, P); let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++; return i; }
 function shotAt(t, P) {
   if (escapeAt === null || t < escapeAt) { const r = shotBase(t, P); if (t > T_GULP && t < T_FALL) { r[0] = r[0].clone(); r[1] = r[1].clone(); slvShake(t, r[0], r[1]); } return r; }   // (the rings' slams: 12a1)
-  const a = shotBase(escapeAt, poseBase(escapeAt)), her = P.hip.clone();
+  /* (open22, the "orange wash" after an escape) the escape's lens started from the shot recomputed on her BARE keyed pose (poseBase), not the pose
+     the film had her in (the hang, the feelers' pulls: 0.5 m apart at 21.0): the first frames after the press were another lens, inside the lip
+     at 21.0 (a flat orange frame), and the hit-stop held it for half a second. With the escape toggle on it starts from the lens the film had
+     at that instant (17_game escSnap: the swallowed film's own pose and shot at escapeAt, a pure function of it). */
+  const a = ESC21 && _escCam && _escSnapK === escapeAt ? _escCam : shotBase(escapeAt, poseBase(escapeAt)), her = P.hip.clone();
   if (branch === "clawed") {
     const u = sm(escapeAt, escapeAt + 0.8, t), u2 = sm(escapeAt + 2.0, escapeAt + 3.0, t);
     const pos1 = PIT.clone().addScaledVector(away, RIM + 1.4).addScaledVector(side, 1.6).add(up(0.6)), look1 = PIT.clone().addScaledVector(away, RIM + 0.2).add(up(0.3));
@@ -25437,13 +25468,13 @@ function mash() {
    at once (the feelers' pulls, the hands on the ground or the lip, the hang): her root jumped 49 cm in the frame of the escape at 21.0 (15 cm at
    19.0), her tail 60 deg. escSnap is her whole rig as the swallowed film has her at that instant (posed once, with the escape set aside, and cached
    on escapeAt: a pure function of it); for ESC_BLEND seconds every bone goes from there to the escape's pose. */
-let _escSnap = null, _escSnapK = null, _escOff = null, _escE0 = null;
+let _escSnap = null, _escSnapK = null, _escOff = null, _escE0 = null, _escCam = null;
 function escSlerp(out, a, b, t) { const c = clamp(a.dot(b), -1, 1); if (c > 0.9995) { out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t).normalize(); return; }
   const th = Math.acos(c), si = Math.sin(th), k0 = Math.sin((1 - t) * th) / si, k1 = Math.sin(t * th) / si; out.set(k0 * a.x + k1 * b.x, k0 * a.y + k1 * b.y, k0 * a.z + k1 * b.z, k0 * a.w + k1 * b.w).normalize(); }
 function escSnap() {
   if (_escSnapK === escapeAt && _escSnap) return _escSnap;
   const e = escapeAt, br = branch; escapeAt = null; branch = "taken";
-  try { const P = pose(herT(e)); applyPose(P, herT(e)); char.updateMatrixWorld(true); } finally { escapeAt = e; branch = br; }
+  try { const P = pose(herT(e)); applyPose(P, herT(e)); char.updateMatrixWorld(true); const c = shotBase(e, P); _escCam = [c[0].clone(), c[1].clone()]; } finally { escapeAt = e; branch = br; }   // (open22: and the lens the film had on her at that instant, for shotAt: see 14_camera)
   const S = []; char.traverse((o) => { if (o.isBone || o === char || o.type === "Object3D" || o.type === "Group") S.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
   const live = char.position.clone(); { const P = pose(e); applyPose(P, e); }                 // the escape's own first frame: where ITS root starts
   for (const r of S) { const q0 = r[0].quaternion; r.push(q0.clone()); if (r[2].dot(q0) < 0) r[2].set(-r[2].x, -r[2].y, -r[2].z, -r[2].w); }   // (each bone's live rotation written on the side of the escape's first one)
@@ -25452,21 +25483,27 @@ function escSnap() {
 /* her bones turn from the live pose to the escape's over ESC_BLEND; her ROOT is not pulled between a frozen point and a pose that is already
    travelling (2 m in 0.8 s from the bottom of the hang: that blend alone moved her 14 cm a frame): the gap between where she was and where the
    escape starts her (_escOff) is carried along and let go over ESC_ROOT seconds */
-const ESC_ROOT = 0.6;
+const ESC_ROOT = 0.6, _escPrev = new Map(); let _escPrevT = -1, _escPrevK = null;
 function escBlend(tt) {
-  if (!ESC21 || escapeAt === null) return; const tau = tt - escapeAt; if (tau < 0 || tau >= Math.max(ESC_BLEND, ESC_ROOT)) return;
+  if (!ESC21 || escapeAt === null) return; const tau = tt - escapeAt; if (tau < 0 || (_escSnapK === escapeAt && tau >= Math.max(ESC_BLEND, ESC_ROOT))) return;   // (open22: the snapshot is taken on the first frame after the escape whatever tau is (a seek past the blend): the lens needs it)
   const cur = new Map(); char.traverse((o) => cur.set(o, [o.position.clone(), o.quaternion.clone(), o.scale.clone()]));
   const S = escSnap(), S_E0 = _escE0, k = clamp(tau / ESC_BLEND, 0, 1), w = k * k * (3 - 2 * k), kr = clamp(tau / ESC_ROOT, 0, 1), wr = kr * kr * (3 - 2 * kr);
   for (const [o, c] of cur) { o.position.copy(c[0]); o.quaternion.copy(c[1]); o.scale.copy(c[2]); }
+  if (tau >= Math.max(ESC_BLEND, ESC_ROOT)) { char.updateMatrixWorld(true); return; }
+  const seq = _escPrevK === escapeAt && tau > _escPrevT && tau - _escPrevT < 0.1; _escPrevK = escapeAt; _escPrevT = tau;
   for (const [o, p, q, sc] of S) { const c = cur.get(o); if (!c) continue;
     if (o === char) o.position.copy(c[0]).addScaledVector(_escOff, 1 - wr); else o.position.copy(p).lerp(c[0], w);
-    const e0 = S_E0.get(o), b = c[1]; if (e0 && b.dot(e0) < 0) b.set(-b.x, -b.y, -b.z, -b.w);   // (this frame's rotation on the same side too: three's slerp takes the shorter way round EACH frame, and between an arm up the lip and an arm reaching ahead, near 180 deg apart, the shorter way changed sides from one frame to the next: 114-159 deg flips at +0.18 and +0.23 s)
+    /* (open22) this frame's rotation is written on the side of LAST frame's (in play), and only on the side of the escape's first one when there
+       is no last frame (the first frame, or a seek into the blend). Against the first one alone, a bone the escape's own motion took more
+       than 90 deg from where it began (her arm wheeling, pressed at 16.0) changed sign mid-blend and the slerp went round the other way:
+       left shoulder 34 deg in a frame at +0.3 s */
+    const e0 = S_E0.get(o), b = c[1], ref = (seq && _escPrev.get(o)) || e0; if (ref && b.dot(ref) < 0) b.set(-b.x, -b.y, -b.z, -b.w); if (ref) { const pq = _escPrev.get(o); if (pq) pq.copy(b); else _escPrev.set(o, b.clone()); }
     escSlerp(o.quaternion, q, b, w); o.scale.copy(sc).lerp(c[2], w); }
   char.updateMatrixWorld(true);
 }
 function triggerEscape() {
   escapeAt = t; branch = t < T_EDGE ? "escaped" : "clawed"; herAtEscape = char.position.clone().setY(0.1);
-  if (SND20) { AU.cue(0, "", 0, "shriek"); AU.cue(0, "", 0, "rip"); AU.cue(0, "", 0, "shut", undefined, 0.6); }   // (snd20: on the voice bus and the audio clock, so a seek cuts them and the probe hears them)
+  if (SND20) { AU.cue(0, "", 0, "shriek"); if (!CUES.some((c) => c[1] === "rip" && c[0] > t - 0.3 && c[0] <= t + 0.05)) AU.cue(0, "", 0, "rip");   /* (pressed as the film's own rip sounds: not twice) */ AU.cue(0, "", 0, "shut", undefined, 0.6); }   // (snd20: on the voice bus and the audio clock, so a seek cuts them and the probe hears them)
   else { AU.fire("shriek"); AU.fire("rip"); setTimeout(() => AU.fire("shut"), 600); }
 }
 let tqState = null;
@@ -25668,7 +25705,7 @@ CUES.sort((a, b) => a[0] - b[0]);
 const CUE_DET = { squirt: 0.15, hiss: 0.4, gurgle: 0.6, squelch: 0.3, drip: 0.3, creak: 0.25, slither: 0.5, lash: 0.12, wetslap: 0.12, spew: 0.35, splash: 0.3, bubbles: 0.4, sap: 0.3, fizz: 0.8, drag: 0.3, scrabble: 0.2, thud: 0.15, groan: 0.25, crush: 0.3, ringroll: 0.5, g_ron: 0.3, g_rpass: 0.3, g_roff: 0.3, peristalsis: 0.2, clamp: 0.15, seep: 0.4, coil: 0.2 }, CUE_N0 = 7;
 const FIN_GAP = 3;
 function sndShot(v) { try { shotAt(v, pose(v)); return SPW_SHOT.name || ""; } catch (e) { return ""; } }   // (the shot on screen at v: 14 fills SPW_SHOT as it frames it)
-const CUE_EV = { ev_ratchet: 1.35, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2, ev_deluge: 1.4, ev_spew: 1.2, ev_land: 1.7, ev_gulp: 1.3, ev_pour: 1.3, ev_swallow: 1, ev_hold: 1.3, ev_sizzle: 1.2, ev_cutcry: 2.4, ev_drag: 1.6, ev_ah: 1.6, ev_teeth: 1.6, ev_wallgroan: 1.2, ev_whack: 1.2, ev_thunk: 1.3 };   // (the beats' own sounds sit over the bed: they are the beat)
+const CUE_EV = { ev_ratchet: 1.35, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2, ev_deluge: 1.4, ev_spew: 1.2, ev_land: 1.7, ev_gulp: 1.3, ev_pour: 1.3, ev_swallow: 1, ev_hold: 1.3, ev_sizzle: 1.2, ev_cutcry: 2.4, ev_drag: 1.6, ev_ah: 1.6, ev_teeth: 1.15, ev_wallgroan: 1.2, ev_whack: 1.2, ev_thunk: 1.3 };   // (the beats' own sounds sit over the bed: they are the beat)
 if (SND20) { const last = {}; let lo = 0, hi = 0;
   CUES.forEach((c) => { const [ct, fx, arg] = c; while (CUES[lo][0] < ct - 0.5) lo++; while (hi < CUES.length && CUES[hi][0] <= ct + 0.5) hi++;
     if (fx === "say" || fx === "tail" || fx === "pant" || fx === "ev_pour") { c[4] = 1; return; }
@@ -25775,6 +25812,7 @@ const SCENE_DT_MAX = 0.2; let wasPlaying = false;
 /* (mob20 batch 16, phone mode) what this phone really played at: frame time gathered per film second while playing; the run report shows
    the mean by part of the film and the slowest second, so a real phone's numbers can be read off its end card (window.__st.fps() too) */
 const PFS = { ms: [], n: [] };
+const PH_HALF = PHONE.on && (() => { try { return localStorage.getItem("snaptrap-phone-half") === "on"; } catch (e) { return false; } })(), PH_HALF_ST = { t: null, k: "", skipped: 0 };
 function pfsReport() { const parts = [["open", 0, 24], ["gullet", 24, 62], ["stomach", 62, 122], ["end", 122, 1e9]], out = []; let worst = null;
   for (const [nm, a, b] of parts) { let ms = 0, n = 0; for (let k = a; k < Math.min(b, PFS.ms.length); k++) if (PFS.n[k]) { ms += PFS.ms[k]; n += PFS.n[k]; } if (n >= 5) out.push([nm, Math.round(1000 * n / ms)]); }
   for (let k = 0; k < PFS.ms.length; k++) if (PFS.n[k] >= 2) { const f = 1000 * PFS.n[k] / PFS.ms[k]; if (!worst || f < worst[0]) worst = [f, k]; }
@@ -25833,7 +25871,12 @@ function frameBody(now, force) {
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
   //  and in real-time play a wall stood in front of it, 60.42 / 60.45)
   flyCam(dt); if (orbit.follow && S.cam === "free") followTrial(dt); else placeCam(P);
-  pitAnim(t); if (END20) armCalm(t, true); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
+  pitAnim(t); if (END20) armCalm(t, true);
+  /* (mob20 batch 17, EXPERIMENT, phone mode, "snaptrap-phone-half" = "on", default off: the whole gut pass (walls, tentacles, ropes) on every
+     other rendered frame while playing; on the frames between, last frame's buffers stand: she is drawn against a wall one frame old) */
+  if (PH_HALF && playing && !force && (FRAME_N & 1) && PH_HALF_ST.t !== null && t > PH_HALF_ST.t && t - PH_HALF_ST.t < 0.12 && PH_HALF_ST.k === String(escapeAt) + branch) PH_HALF_ST.skipped++;
+  else { gutAnim(t, real); PH_HALF_ST.t = t; PH_HALF_ST.k = String(escapeAt) + branch; }
+  dreadLight(t); hzFrame(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
   // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
@@ -26120,6 +26163,7 @@ const SETUP_LIST = [
   ["snaptrap-phone-automodels", "Phone mode: load the PS1 models after a slow run", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lod", "Phone mode: coarser gullet wall (PS1 models)", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-hair", "Phone mode: hair and tail in longer steps", [["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-half", "Phone mode: half-rate simulation (experimental)", [["off", "Off"], ["on", "On"]], "Look"],
   ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],

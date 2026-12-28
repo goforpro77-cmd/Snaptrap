@@ -525,7 +525,8 @@ function legIKPass(P, t) {
     L.ft.updateWorldMatrix(true, false);
     const a = L.ft.getWorldPosition(new V());
     if (Math.hypot(a.x - PIT.x, a.z - PIT.z) < RIM + 0.15) return;
-    if (a.y < FOOT_Y - 0.004) { a.y = FOOT_Y; const f0 = L.ft.quaternion.clone(); legIK(L, a, fwdOf(P.yaw).add(new V(0, 0.2, 0))); L.ft.quaternion.copy(f0); L.ft.updateWorldMatrix(true, false); }
+    if (a.y < FOOT_Y - 0.004) { a.y = FOOT_Y; const f0 = L.ft.quaternion.clone(); legIK(L, a, ESC21 && escapeAt !== null && t >= escapeAt ? new V(0, 0, 1).applyQuaternion(L.hp.getWorldQuaternion(new THREE.Quaternion())) : fwdOf(P.yaw).add(new V(0, 0.2, 0)));   // (open22, the break-free ending: the clamp re-solved the leg with a fixed knee hint (forward), and prone that is nowhere near the plane her knee is bending in: the frame a foot first touched the dirt the whole leg turned 28-55 deg about its own line. In an escape the hint is the thigh's own knee-forward axis as posed, so the clamp lifts the foot and leaves the leg's plane alone)
+      L.ft.quaternion.copy(f0); L.ft.updateWorldMatrix(true, false); }
     soleTip(L);
   });
   selfPass(P, t);
@@ -660,7 +661,11 @@ function contactPass(P, t) {
   R.ears.forEach((e) => { const p = wpt(e, FOPT.ear === "D" ? _ctEar : (e.userData.ct || (e.userData.ct = earTip(e.userData.s, 0.85)))), n = surfLift(p, 0.025); if (n > 1e-4) swingUp(e, p, n); });   // (round 17: the chosen ear's tip)
   R.hair.forEach((h) => { const p = wpt(h, _ctHair), n = surfLift(p, 0.03); if (n > 1e-4) swingUp(h, p, n); });
   // the tail: each bone lifts the next joint (the last its tip) onto the surface
-  R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)), n = surfLift(p, 0.05); if (n > 1e-4) swingUp(b, p, n); });
+  /* (open22, clawing out: her tail hangs straight down the funnel behind her as she comes over the lip, and a bone hanging plumb has to turn 26 deg
+     for its end to rise the first centimetre (the angle goes as the root of the lift): 38 deg in a frame at +0.42 s pressed at 20.0. In that
+     ending the lift asked of a tail joint starts soft (n^2 / (n + 3 cm): a quarter of the first centimetre, all but 2.6 cm of 20) */
+  const tSoft = ESC21 && escapeAt !== null && branch === "clawed" && t >= escapeAt;
+  R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)); let n = surfLift(p, 0.05); if (tSoft && n > 0) n = n * n / (n + 0.03); if (n > 1e-4) swingUp(b, p, n); });
   _ctHW = 0;
 }
 
