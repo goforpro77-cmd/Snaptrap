@@ -535,3 +535,10 @@ Nothing here has been heard by anyone; these are where a number cannot tell me i
   never at full scale; sources 4286, most voices at once 29, 709 cues, doubles 0, no silences. The four: gulp -11.4, landing
   -12.0, direct hit -12.8, deluge -13.4; loudest other second -16.2. Timeline: `docs/audio/r20/snd20_b19_timeline.txt`.
 - Gates: build OK; seek_test ps1 OK, detailed OK.
+
+### E4 again (the win against the card), measured at 50 ms
+
+Already done in batch 14 (the cue is `cardT() - escapeAt`, the same `cardT()` the card's own show test uses). Now measured on the
+rendered samples: escaped (press 15.0, card 19.2): -28 .. -30 dBFS up to 30 ms before the card, -18 at +10 ms, -14 at +50 ms, held
+at -14 .. -17 for the next half second. Clawed (press 20.5, card 24.7): -29 before, -23 at 0 ms, -15 at +40 ms, -13 held. The
+1.8 s lateness qa20 heard was the old sound's 0.9 s swell; it is not in this build.
