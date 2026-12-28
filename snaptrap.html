@@ -20114,7 +20114,7 @@ function spwConeAim(t, i) {
   if (t >= T_CLS0 - 0.02 && t < T_CLS1) { R.neck.getWorldPosition(_slH); _slH.y += 0.05; return 1 - sm(T_CLS1 - 0.25, T_CLS1, t); }
   if (SPW_EVC && i !== 0 && t >= T_EVC - 0.02 && t < T_CLENCH - 0.02 && SPW_ST[0].on) { _slH.copy(SPW_ST[0].H).lerp(headW(), 0.25); return 1; }
   if (SPW_CALM && t >= T_SURF - 0.02 && t < T_CLS0 - 0.02) { _slH.copy(headW()); _slH.y -= 0.02; return 1; }   // (batch 7: "At the surface (her face)": her face kept clear through the lunge)
-  if (SPW_CALM && SPW_LIT && SPW_SHOT.name === "Spat back (her face)") { _slH.copy(headW()); _slH.y -= 0.02; return sm(SPW_SHOT.t0, SPW_SHOT.t0 + 0.12, t); }   // (batch 11: and in "Spat back (her face)": the stalks crossed the lens in front of her face)
+  if (SPW_CALM && SPW_LIT && SPW_SHOT.name === "Spat back (her face)") { _slH.copy(headW()); _slH.y -= 0.02; return SPW_EVX ? 1 : sm(SPW_SHOT.t0, SPW_SHOT.t0 + 0.12, t); }   // (round 21, qa19 #54: under evx, whole from the cut: its ramp left a stalk over her face for 2-3 frames at 125.0)   // (batch 11: and in "Spat back (her face)": the stalks crossed the lens in front of her face)
   if (SPW_EVX && SPW_SHOT.name && SPW_SHOT.name.includes("her face")) { _slH.copy(headW()); _slH.y -= 0.02; return 1; }   // (round 19 evx: every shot of her face, from its cut: qa19 #9, a cut landed with an everter lying across her face)
   { const fw = tnFaceCone(t); if (fw > 0) { _slH.copy(headW()); _slH.y -= 0.02; return fw; } }   // (sph18 tentstage: her face kept clear while she faces a tentacle that is about to take her)   // (batch 7: "At the surface (her face)": her face kept clear through the lunge)
   return 0;
