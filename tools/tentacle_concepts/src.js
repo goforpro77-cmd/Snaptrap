@@ -3,7 +3,7 @@
    What is new: the motion is SIMULATED, not posed. Position-based chains at a fixed 240 Hz, pulled toward a muscle pose by damped springs
    (so they lag, overshoot and sag), sprung hinge jaws, elastic webs, mucus strands that snap when overstretched, a hung bone they
    catch, and contact. All state sits in one array per creature, so any time can be reached by replaying from a snapshot.
-   Five creatures: jaw and jawbare (split mandibles with an everter in the throat, with or without filaments), crown and bare (the everter with a sphincter mouth in a fringe of filaments, spewing acid), snare (a constrictor). */
+   The first five creatures (heads.js, pack.js and scenes.js hold the rest): jaw and jawbare (split mandibles with an everter in the throat, with or without filaments), crown and bare (the everter with a sphincter mouth in a fringe of filaments, spewing acid), snare (a constrictor). */
 let HER = false, BONE_L = 0.27, BONE_R = 0.019;                                                       // the target: the hung bone, or her forearm
 const HZ = 240, DT = 1 / HZ, TUNE = { stiff: 1, grav: 1, damp: 1 };
 const mix3 = (o, a, b, f) => o.copy(a).lerp(b, f), UP = new V3(0, 1, 0);
@@ -154,7 +154,7 @@ class Creature {
     while (this.k < K) this.step();
   }
   draw(t) {
-    const P = this.P, c = ((t % P) + P) % P, sd = this.seed, up = this.st.slice(0, 3); this.boneAt(); this.frame(); this.st.set(up);     // drawing leaves the state as it was
+    const P = this.P, c = ((t % P) + P) % P, sd = this.seed, up = this.st.slice(0, 3), F0 = this.F, keep = [F0.N.clone(), F0.B.clone()]; this.boneAt(); this.frame(); this.st.set(up);     // drawing leaves the state as it was
     // the stalk: it thins as it stretches (constant volume), with peristalsis and whatever the head pumps up it
     resample(this.ch.p, NS_, 64); const thinK = Math.sqrt(clamp(1.02 / this.L, 0.7, 1.25)), bulge = this.head.bulge(c), r1 = this.head.neck || 0.043;
     skin(this.stalkS, 64, UP, (j) => { const s = j / 63, peri = 0.5 + 0.5 * Math.sin((s * 2.2 - t * 0.32 + sd) * TAU), b = bulge ? bulge[1] * gauss(s - bulge[0], 0.07) : 0;
@@ -168,7 +168,7 @@ class Creature {
     this.head.draw(c, t); for (const s of this.strands) s.draw();
     const pr = this.parts, d = this.drops; pr.begin(); for (let i = 0; i < NDROP * 8; i += 8) if (d[i + 7]) pr.drop(d[i], d[i + 1], d[i + 2], d[i + 3], d[i + 4], d[i + 5], d[i + 6]);
     for (let i = Math.floor((t - 1.2) * 3); i <= Math.floor(t * 3); i++) { const age = t - i / 3, life = 0.7 + 0.5 * hash(i, sd + 41); if (age < 0 || age > life) continue; const an = hash(i, sd + 42) * TAU, rd = 0.05 + 0.5 * Math.sqrt(hash(i, sd + 43)); pr.bubble(this.boneRest.x + Math.cos(an) * rd, this.boneRest.z + Math.sin(an) * rd, (0.003 + 0.006 * hash(i, sd + 44)) * sst(age / 0.3) * (1 - sm(life - 0.06, life, age))); }
-    pr.end();
+    pr.end(); F0.N.copy(keep[0]); F0.B.copy(keep[1]);
   }
   /* pull the bone and the particles that hold it together (both give, by mass): holders [[chain, i]...] toward the bone's point f */
   hold(list, f, st) { const b = this.bone.p, a = (NBN - 2) * 3, e = a + 3, o = v0_.set(0, 0, 0); if (!list.length) return; for (const [C, i] of list) o.add(get(C.p, i, v1_)); o.multiplyScalar(1 / list.length);
@@ -430,16 +430,21 @@ CREATURES.snare = { label: 'Snare', make(cr) {
       cups.end(); } };
 } };
 
+/*HEADSRC*/
 /*PACKSRC*/
+/*SCENESRC*/
 /* ================= the page ================= */
-const KINDS = ['jaw', 'jawbare', 'crown', 'bare', 'snare'], TRIO = ['jaw', 'bare', 'snare'], one = {}, trio = [], packs = [], $ = (id) => document.getElementById(id);
+const KINDS = ['jaw', 'jawbare', 'crown', 'bare', 'snare', 'zipper', 'glove', 'lure', 'hood', 'nested'], TRIO = ['jaw', 'bare', 'snare'], one = {}, trio = [], fights = {}, $ = (id) => document.getElementById(id);
 const solo = (k) => { const id = k + (HER ? '+' : ''); return one[id] || (one[id] = new Creature(k, 0, 3)); }, three = () => { if (!trio.length) TRIO.forEach((k, i) => trio.push(new Creature(k, -0.62 + i * 0.62, 5 + i * 2))); return trio; };
 let design = 'jaw', light = 'stomach', t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, speed = 1, last = null, updMs = 0;
 const VIEW1 = { tx: 0, ty: 0.98, tz: -0.98, az: 0.95, el: 0.1, dist: 1.4 }, VIEWH = { tx: 0, ty: 1.1, tz: -0.8, az: 1.75, el: 0.05, dist: 2.75 }, VIEWP = { tx: 0, ty: 0.95, tz: -0.75, az: 1.62, el: 0.06, dist: 3.1 }, VIEW3 = { tx: 0, ty: 0.98, tz: -1.15, az: 0.24, el: 0.2, dist: 2.8 }, view = { ...VIEW1 };
-const act = () => (design === 'pack' ? (packs[0] || packs.push(new Pack()), packs) : design === 'all' ? three() : [solo(design)]);
-function setTarget(her) { if (her && !GIRL) return; HER = her; lamp.position.set(...(her ? [1.5, 2.2, -1.5] : [0.9, 1.9, 1.3])); lamp.intensity = her ? 2.6 : 3; BONE_L = her ? 0.25 : 0.27; BONE_R = her ? 0.036 : 0.019; if ((her && design === 'all') || (!her && design === 'pack')) design = 'jaw'; $('tB').classList.toggle('on', !her); $('tH').classList.toggle('on', her); $('tB').setAttribute('aria-pressed', !her); $('tH').setAttribute('aria-pressed', her); applyDesign(); }
-function applyDesign() { if (design === 'all' && HER) return setTarget(false); if (design === 'pack' && !HER) return GIRL ? setTarget(true) : 0; const on = act(); for (const s of [...Object.values(one), ...trio, ...packs]) s.grp.visible = on.includes(s); Object.assign(view, design === 'all' ? VIEW3 : design === 'pack' ? VIEWP : HER ? VIEWH : VIEW1); if (canvas.clientWidth < canvas.clientHeight) { view.dist *= HER ? 1.75 : 2.1; view.ty += HER ? 0.25 : -0.15; view.tz -= 0.15; }
-  document.querySelectorAll('#designs button').forEach((b) => { b.classList.toggle('on', b.dataset.d === design); b.setAttribute('aria-pressed', b.dataset.d === design); }); $('notes').innerHTML = NOTES[design] || ''; $('scrub').max = on[0].P; }
+/* the scenes that need the fighting explorer */
+const FIGHTS = { pack: () => new Pack(), braid: () => new Fray('braid', 0.62, 0.3, 4), harpoon: () => new Fray('harpoon', 0.7, 0.05, 6), carpet: () => new Fray('carpet', 1.5, 0, 8) };
+const act = () => (FIGHTS[design] ? [fights[design] || (fights[design] = FIGHTS[design]())] : design === 'all' ? three() : [solo(design)]);
+const VIEWS = { zipper: { dist: 1.6 }, lure: { dist: 1.6 }, nested: { dist: 1.7 }, hood: { az: 0.55, dist: 1.8, ty: 1.02 }, 'hood+': { az: 1.05, dist: 3 }, 'zipper+': { dist: 2.4, ty: 1.2 }, 'glove+': { dist: 2.4, ty: 1.25 }, braid: { tz: -1.0, dist: 3.2 }, harpoon: { tz: -0.95, az: 1.35, dist: 3.2, ty: 0.8 }, carpet: { ty: 0.85, dist: 3.4, el: 0.22 } };
+function setTarget(her) { if (her && !GIRL) return; HER = her; lamp.position.set(...(her ? [1.5, 2.2, -1.5] : [0.9, 1.9, 1.3])); lamp.intensity = her ? 2.6 : 3; BONE_L = her ? 0.25 : 0.27; BONE_R = her ? 0.036 : 0.019; if ((her && design === 'all') || (!her && FIGHTS[design])) design = 'jaw'; $('tB').classList.toggle('on', !her); $('tH').classList.toggle('on', her); $('tB').setAttribute('aria-pressed', !her); $('tH').setAttribute('aria-pressed', her); applyDesign(); }
+function applyDesign() { if (design === 'all' && HER) return setTarget(false); if (FIGHTS[design] && !HER) return GIRL ? setTarget(true) : 0; const on = act(); for (const s of [...Object.values(one), ...trio, ...Object.values(fights)]) s.grp.visible = on.includes(s); Object.assign(view, design === 'all' ? VIEW3 : FIGHTS[design] ? { ...VIEWP, ...(VIEWS[design] || {}) } : HER ? { ...VIEWH, ...(VIEWS[design + '+'] || {}) } : { ...VIEW1, ...(VIEWS[design] || {}) }); if (canvas.clientWidth < canvas.clientHeight) { view.dist *= HER ? 1.75 : 2.1; view.ty += HER ? 0.25 : -0.15; view.tz -= 0.15; }
+  document.querySelectorAll('#designs button').forEach((b) => { b.classList.toggle('on', b.dataset.d === design); b.setAttribute('aria-pressed', b.dataset.d === design); }); $('pick').value = design; $('notes').innerHTML = NOTES[design] || ''; $('scrub').max = on[0].P; }
 function applyLight() { stomachL.visible = wall.visible = light === 'stomach'; litL.visible = light === 'lit'; scene.background = new THREE.Color(light === 'stomach' ? 0x050203 : 0x5d5f63); U.uSSS.value = light === 'stomach' ? 0.16 : 0.07; $('litS').classList.toggle('on', light === 'stomach'); $('litL').classList.toggle('on', light === 'lit'); }
 function update() { const t0 = performance.now(); U.uTime.value = t; let im = null, i2 = null; for (const s of act()) { s.seek(t); s.draw(t); if (!im || s.st[5] > im[5]) { i2 = im; im = s.st; } else i2 = s.st; }
   poolU.uImp.value.set(im[6], im[7]); poolU.uFlow.value = im[5] * 0.6; if (i2) poolU.uImp2.value.set(i2[6], i2[7], i2[5] * 0.6, 1); else poolU.uImp2.value.set(0, 0, 0, 0); updMs = lerp(updMs, performance.now() - t0, 0.1); lamp.target.position.set(view.tx, view.ty, view.tz); }
@@ -449,14 +454,15 @@ function render() { resize(); placeCam(); renderer.render(scene, cam); }
 function tick(now) { if (last != null && playing) t += Math.min(0.1, (now - last) / 1000) * speed; last = now; update(); render(); const s = act()[0], c = t % s.P;
   $('phase').textContent = (design === 'all' ? 'all three' : s.head.phase(c)) + '  ' + c.toFixed(1) + ' s'; if (playing) $('scrub').value = c.toFixed(2); $('stats').textContent = (renderer.info.render.triangles / 1000).toFixed(0) + 'k tris · ' + renderer.info.render.calls + ' draws · physics + mesh ' + updMs.toFixed(1) + ' ms'; if (!window.TNC_HEADLESS) requestAnimationFrame(tick); }
 const NOTES = /*NOTES*/{};
-for (const [d, label] of [...KINDS.map((k) => [k, CREATURES[k].label]), ['pack', 'Three jaws bite'], ['all', 'Three at once']]) { const b = document.createElement('button'); b.textContent = label; b.dataset.d = d; b.onclick = () => { design = d; applyDesign(); }; $('designs').appendChild(b); }
+for (const [d, label] of [...KINDS.map((k) => [k, CREATURES[k].label]), ['pack', 'Three jaws bite'], ...['braid', 'harpoon', 'carpet'].map((k) => [k, CREATURES[k].label]), ['all', 'Three at once']]) { const b = document.createElement('button'); b.textContent = label; b.dataset.d = d; b.onclick = () => { design = d; applyDesign(); }; $('designs').appendChild(b); const o = document.createElement('option'); o.value = d; o.textContent = label; $('pick').appendChild(o); }
+$('pick').onchange = () => { design = $('pick').value; applyDesign(); };
 $('tB').onclick = () => setTarget(false); $('tH').onclick = () => setTarget(true);
 $('litS').onclick = () => { light = 'stomach'; applyLight(); }; $('litL').onclick = () => { light = 'lit'; applyLight(); };
 const setPlay = (p) => { playing = p; $('play').textContent = p ? 'Pause' : 'Play'; }; $('play').onclick = () => setPlay(!playing); setPlay(playing);
 $('spd').onclick = () => { speed = speed === 1 ? 0.5 : speed === 0.5 ? 0.25 : 1; $('spd').textContent = (speed === 1 ? '1' : speed === 0.5 ? '½' : '¼') + '×'; };
 $('scrub').oninput = () => { setPlay(false); const P = act()[0].P; t = Math.floor(t / P) * P + Math.min(P - 0.01, +$('scrub').value); };
 $('poke').onclick = () => { for (const s of act()) s.poke(); if (!playing) setPlay(true); };
-for (const k of ['stiff', 'grav', 'damp']) $(k).oninput = () => { TUNE[k] = +$(k).value; $(k + 'V').textContent = TUNE[k].toFixed(2) + '×'; for (const s of [...Object.values(one), ...trio, ...packs]) s.forget(); };
+for (const k of ['stiff', 'grav', 'damp']) $(k).oninput = () => { TUNE[k] = +$(k).value; $(k + 'V').textContent = TUNE[k].toFixed(2) + '×'; for (const s of [...Object.values(one), ...trio, ...Object.values(fights)]) s.forget(); };
 $('resetT').onclick = () => { for (const k of ['stiff', 'grav', 'damp']) { $(k).value = 1; $(k).oninput(); } };
 $('noteBtn').onclick = () => $('panel').classList.toggle('hide'); if (innerWidth < 700) $('panel').classList.add('hide');
 const ptrs = new Map(); let pinch0 = 0; canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -466,7 +472,7 @@ const pan = (dx, dy) => { const k = view.dist * 0.0016; view.tx -= dx * k * Math
 canvas.addEventListener('pointermove', (e) => { const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0 && d > 0) view.dist = clamp(view.dist * pinch0 / d, 0.2, 6); pinch0 = d; pan(dx / 2, dy / 2); } else if (p.b === 2 || e.shiftKey) pan(dx, dy); else { view.az -= dx * 0.006; view.el = clamp(view.el + dy * 0.005, -0.6, 1.35); } });
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); view.dist = clamp(view.dist * Math.exp(e.deltaY * 0.001), 0.2, 6); }, { passive: false });
-window.addEventListener('keydown', (e) => { if (e.target.closest && e.target.closest('button,input')) return; if (e.key === ' ') { e.preventDefault(); setPlay(!playing); } if (e.key === 'p') $('poke').click(); });
+window.addEventListener('keydown', (e) => { if (e.target.closest && e.target.closest('button,input,select')) return; if (e.key === ' ') { e.preventDefault(); setPlay(!playing); } if (e.key === 'p') $('poke').click(); });
 /* the hook the clip renderer and the checks drive */
 window.TNC = { setTarget, ready: () => Promise.all(girlParts.wait || []), setDesign(d) { design = d; applyDesign(); }, setLight(l) { light = l; applyLight(); }, setTime(x) { playing = false; t = x; update(); }, setView(v) { Object.assign(view, v); }, render() { render(); return renderer.info.render.triangles; }, creature: () => act()[0], TUNE, grip: () => act()[0].head.grip(),
   bench(d, n = 120) { this.setDesign(d); t = 20; update(); const t0 = performance.now(); for (let i = 1; i <= n; i++) { t = 20 + i / 60; update(); } const ms = (performance.now() - t0) / n; render(); return { ms: +ms.toFixed(2), tris: renderer.info.render.triangles, draws: renderer.info.render.calls, state: act()[0].top }; } };

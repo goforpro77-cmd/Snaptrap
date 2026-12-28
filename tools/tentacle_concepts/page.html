@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snaptrap tentacle concepts</title>
-<meta name="claude:search" content="Isolated physics simulations of three creature tentacles for the Snaptrap horror film: a split-jawed head with hooked teeth and an acid-spewing everter in its throat, the everter on its own with its sphincter mouth ringed by thin filaments, and a constricting snare. Each attacks a hanging bone in a loop. Orbit the 3D view, scrub time, poke them, and change stiffness, weight and damping.">
+<meta name="claude:search" content="Isolated physics simulations of creature tentacles for the Snaptrap horror film: split jaws with hooked teeth, everters with and without filaments, a snare, a zipper, a five-fingered glove, a glowing lure, a spitting hood, nested jaws, a braid, a harpoon and a carpet of feelers. Each attacks a hanging bone or the explorer in a loop. Orbit the 3D view, scrub time, poke them, and change stiffness, weight and damping.">
 <style>
   :root { --bg: #121013; --fg: #e8e2da; --dim: #9a928a; --line: #34303a; --acc: #b58a4a; --btn: #221e25; --btnOn: #4a3a2a; }
   * { box-sizing: border-box; }
@@ -17,6 +17,7 @@
   button.on { background: var(--btnOn); color: #fff; }
   button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
   #scrub { width: 160px; accent-color: var(--acc); }
+  #designs { flex-wrap: wrap; } #pick { display: none; font: inherit; color: var(--fg); background: var(--btnOn); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; min-height: 40px; flex: 1 1 160px; }
   #phase { min-width: 120px; color: var(--acc); font-variant-numeric: tabular-nums; }
   #panel { position: fixed; right: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); max-height: 46vh; overflow: auto; background: #18151bf0; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; z-index: 2; }
   #notes h2 { font-size: 15px; margin: 0 0 6px; }
@@ -31,14 +32,14 @@
   #tune input { width: 100%; accent-color: var(--acc); } #tune button { grid-column: 1 / -1; justify-self: start; }
   #tune span { font-variant-numeric: tabular-nums; color: var(--dim); }
   @media (pointer: coarse) { button { min-height: 40px; } }
-@media (max-width: 700px) { #designs { flex-wrap: wrap; } #designs button { flex: 1 1 30%; } }
+@media (max-width: 700px) { #designs { display: none; } #pick { display: block; } }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="bar">
   <h1>Tentacles</h1>
-  <div class="grp" id="designs" role="group" aria-label="Head design"></div>
+  <div class="grp" id="designs" role="group" aria-label="Design"></div><select id="pick" aria-label="Design"></select>
   <div class="grp" role="group" aria-label="Target"><button id="tB" class="on" aria-pressed="true">Bone</button><button id="tH" aria-pressed="false">Explorer</button></div>
   <div class="grp" role="group" aria-label="Lighting"><button id="litS" class="on">Stomach-lit</button><button id="litL">Lit</button></div>
   <div class="grp"><button id="play" aria-label="Play or pause">Pause</button><button id="spd">1×</button></div>

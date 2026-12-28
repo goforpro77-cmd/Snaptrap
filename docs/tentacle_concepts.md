@@ -12,7 +12,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** this could be the main attack: chin split, everter, clench, spew, bite, each a clear tell for the next.
 
-**Cost:** about 12 ms of CPU a frame for physics and mesh together, 131k triangles, 45 draws (measured on a cloud machine, not a phone).
+**Cost:** about 11.1 ms of CPU a frame for physics and mesh together, 131k triangles, 45 draws (measured on a cloud machine, not a phone).
 
 ## Jaw + bare everter
 
@@ -22,7 +22,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** the plainer, nastier silhouette. It reads better at a distance or in a fast cut, and costs less than the filaments.
 
-**Cost:** about 6.1 ms of CPU a frame for physics and mesh together, 108k triangles, 40 draws (measured on a cloud machine, not a phone).
+**Cost:** about 6.2 ms of CPU a frame for physics and mesh together, 108k triangles, 40 draws (measured on a cloud machine, not a phone).
 
 ## Everter + filaments
 
@@ -32,7 +32,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** an upgrade for the everter pin-and-taunt: hold on the filaments feeling the air, count the clenches, then cut wide for the spew.
 
-**Cost:** about 4.4 ms of CPU a frame for physics and mesh together, 53k triangles, 21 draws (measured on a cloud machine, not a phone).
+**Cost:** about 5.2 ms of CPU a frame for physics and mesh together, 53k triangles, 21 draws (measured on a cloud machine, not a phone).
 
 ## Bare everter
 
@@ -42,7 +42,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** the cheapest everter here, and the clearest one to read in silhouette.
 
-**Cost:** about 4 ms of CPU a frame for physics and mesh together, 53k triangles, 20 draws (measured on a cloud machine, not a phone).
+**Cost:** about 3.5 ms of CPU a frame for physics and mesh together, 53k triangles, 20 draws (measured on a cloud machine, not a phone).
 
 ## Snare
 
@@ -52,7 +52,93 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** good for the restraint beats, and one of the cheapest here. Keep to your rule: wrists, ankles and waist only.
 
-**Cost:** about 2.3 ms of CPU a frame for physics and mesh together, 62k triangles, 16 draws (measured on a cloud machine, not a phone).
+**Cost:** about 2.8 ms of CPU a frame for physics and mesh together, 62k triangles, 16 draws (measured on a cloud machine, not a phone).
+
+## Zipper
+
+**What makes it read:** at rest it is a smooth, blunt tentacle with a faint seam. The seam unzips from the tip, the tube unrolls into a raw trough edged with two rows of teeth, lies along the limb and zips shut round it. Only the hand or the end of the bone is left showing.
+
+**What is simulated:** twenty sprung clasps along the seam, so the opening travels and the teeth chatter, on one chain that is dragged by what it swallows.
+
+**In the film:** the best slow reveal here: the audience sees the seam before she does.
+
+**Cost:** about 1.8 ms of CPU a frame for physics and mesh together, 79k triangles, 15 draws (measured on a cloud machine, not a phone).
+
+## Glove
+
+**What makes it read:** a clump of blunt stubs peels into five boneless fingers with skin between them. It rises, follows the movement of the hand in front of it, ripples its fingers, then takes the wrist: four fingers over, thumb under.
+
+**What is simulated:** each finger is its own chain that wraps from its root to its tip and pulls. It follows the arm's real movement, not a copy of the animation.
+
+**In the film:** the quiet one. Hold on the copying for longer than is comfortable.
+
+**Cost:** about 2.4 ms of CPU a frame for physics and mesh together, 58k triangles, 23 draws (measured on a cloud machine, not a phone).
+
+## Lure
+
+**What makes it read:** a small glowing bulb sways on a thin rod and drifts up to the hand. It flickers and goes out, and the stump behind it opens: the rod was growing out of the lower lip. The teeth slide out of the gums as it opens, so nothing gives it away before.
+
+**What is simulated:** the rod is a loose chain, so the bulb lags and whips. The jaws are sprung, and what they catch pulls back.
+
+**In the film:** works best in the dark, with the bulb as the only light in the shot.
+
+**Cost:** about 1.9 ms of CPU a frame for physics and mesh together, 67k triangles, 22 draws (measured on a cloud machine, not a phone).
+
+## Spitting hood
+
+**What makes it read:** it hangs its head like a cobra, a hood of wet skin spreads down both sides of its neck, it rattles, and it sprays acid in a sweeping fan, twice. It never takes hold.
+
+**What is simulated:** twelve sprung ribs a side carry the hood, and every droplet flies on its own path and bursts where it lands. With the explorer, one part of the spray goes at her guarding forearm and the rest at the floor by her boots. Anything that gets past her arm drops short of her.
+
+**In the film:** a ranged threat with a clear warning: the rattle is the cue to get behind something.
+
+**Cost:** about 1.6 ms of CPU a frame for physics and mesh together, 58k triangles, 14 draws (measured on a cloud machine, not a phone).
+
+## Nested jaws
+
+**What makes it read:** the jaws open, a second set shoots out of them, snaps twice, and a third set shoots out of that and bites. Then they slide back in, smallest first, and the big jaws snap shut.
+
+**What is simulated:** two sprung extensions on one tongue, so each set overshoots and recoils, and three separately sprung sets of jaws.
+
+**In the film:** good for reach: she thinks she is far enough away, twice.
+
+**Cost:** about 1.5 ms of CPU a frame for physics and mesh together, 62k triangles, 19 draws (measured on a cloud machine, not a phone).
+
+## Braid
+
+**What makes it read:** three thin tentacles plaited into one. It comes undone from the tip, and the strands take a wrist, a boot and the other wrist and wind on. When she has torn them all off they plait themselves back together, and the last one goes in badly.
+
+**What is simulated:** three separate chains and the fighting explorer. Each coil lies on the limb and drags it. How long she is held depends on how hard she hauls and on the blows she lands; less muscle means she is out sooner.
+
+**In the film:** a restraint beat with one creature instead of three.
+
+**Rules:** wrists and boots only, and nothing else comes near the rest of her.
+
+**Cost:** about 3.4 ms of CPU a frame, 151k triangles, 48 draws, explorer included (cloud machine, not a phone).
+
+## Harpoon
+
+**What makes it read:** a muscular barrel swells and fires a barbed dart on a limp cord. The first shot hits the floor and is reeled back. The second sticks in her boot; the cord comes taut and winds her in, hopping, until she kicks the barbs out.
+
+**What is simulated:** the dart's flight, the cord (slack, it lies on the floor; taut, it pulls) and her leg and weight. She slides up to about 30 cm toward it.
+
+**In the film:** it attacks from out of frame. It only ever hits the boot; I left out the backpack shot.
+
+**Rules:** wrists and boots only, and nothing else comes near the rest of her.
+
+**Cost:** about 1.4 ms of CPU a frame, 141k triangles, 42 draws, explorer included (cloud machine, not a phone).
+
+## Tongue carpet
+
+**What makes it read:** 640 small feelers in the floor. They ripple toward each footfall, then take hold of both boots, stretch as she lifts and snap off, until one boot comes free. She puts it down and they have it again.
+
+**What is simulated:** every feeler is its own spring that grips a boot when it is close enough and lets go when it is overstretched. How long the front boot is stuck comes out of that; it is not timed. The back boot is held for show, and pulls free on a timer at the end.
+
+**In the film:** turns the floor itself into the threat. It is the heaviest of the new ones.
+
+**Rules:** boots only.
+
+**Cost:** about 8.3 ms of CPU a frame, 205k triangles, 39 draws, explorer included (cloud machine, not a phone).
 
 ## Three jaws bite
 
