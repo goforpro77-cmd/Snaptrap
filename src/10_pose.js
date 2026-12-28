@@ -337,11 +337,16 @@ function periKnots() { if (_periK) return _periK; const d = (x) => (herMRaw(x + 
     const S = C.map((c, i) => c === undefined ? 0 : Math.min(PERI_SURGE, 0.3 * Math.max(0, Y[i + 1] - Y[i])));
     return { X, Y, D, S, C }; });
   return _periK; }
+let _e20cB = false; const _e20cS = {};
+function e20cStep(c) {   // (the step's size: a share of what she travels in the crest's own 3 s without it, so the slide round it never runs backward; none where she is held)
+  if (_e20cS[c] !== undefined) return _e20cS[c]; _e20cB = true; const d = herMPeri(c + E20C_BK) - herMPeri(c - E20C_BK); _e20cB = false;
+  return _e20cS[c] = clamp(E20C_SHARE * d, 0, E20C_STEP); }
 function herMPeri(t) {
   for (const K of periKnots()) { const X = K.X, n = X.length; if (t <= X[0] || t >= X[n - 1]) continue;
     let i = 0; while (t > X[i + 1]) i++; const h = X[i + 1] - X[i], u = (t - X[i]) / h, u2 = u * u, u3 = u2 * u;
     let m = (2 * u3 - 3 * u2 + 1) * K.Y[i] + (u3 - 2 * u2 + u) * h * K.D[i] + (-2 * u3 + 3 * u2) * K.Y[i + 1] + (u3 - u2) * h * K.D[i + 1];
     if (K.S[i] > 0) m += K.S[i] * (sst((t - K.C[i] + 0.5 * PERI_SW) / PERI_SW) - sst(u));   // (the wave passing her hips carries her on; the slide gives it back)
+    if (END20 && typeof PERI_VTC !== "undefined") for (const c of PERI_VTC) { if (c - E20C_BK < X[0] || c + E20C_BK > X[n - 1]) continue; const e = t - c; if (e > -E20C_BK && e < E20C_BK && !_e20cB) m += e20cStep(c) * (sst((e + 0.3) / 0.6) - sst((e + E20C_BK) / (2 * E20C_BK))); }   // (end20: each wall-only crest shoves her a step down as it passes her hips; given back over E20C_BK s either side, so every anchor keeps its value)
     return m; }
   return herMRaw(t); }
 function herMBase(t) {   // (mob20: memo, 01_core)
@@ -773,6 +778,25 @@ function bgStruggle(P, t, w, bite, biteH = bite) {
     P.headX = lerp(P.headX, STUCK_HEAD - 0.06 * Math.sin((t - a0) / STUCK_LEN * Math.PI), hw); P.headY *= 1 - 0.6 * hw; P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.85), hw); }
   const kk = Math.sin(tq * 15 + 2 * afbm(tq, 143)), ka = 0.5 * _bgB[9] * w;                   // the kick beat throws her legs hardest
   P.lHip += ka * kk; P.rHip -= ka * kk; P.lKnee += 0.6 * ka * Math.max(0, kk); P.rKnee += 0.6 * ka * Math.max(0, -kk);
+}
+/* end20 (round 21, the parent: "gullet waves are the user's top complaint"): her body gives under every wall-only crest (clamp18's PERI_VTC,
+   12a: the crests between the four waves; the four have their own crush). The crest runs head to feet, about -1.1 .. +1.56 s round its
+   crossing of her hips, and she goes with it in that order: her head is ducked as it lands on her crown, her shoulders hunch and her arms
+   are folded in as it takes her chest, her knees are tucked up as it comes onto her hips, and forced straight as it runs down her legs;
+   herMPeri shoves her E20C_STEP down the tube as it crosses her hips. Smooth and pure in t; nothing in the choke or the cardia's ring. */
+const E20C_STEP = 0.4, E20C_SHARE = 0.3, E20C_BK = 1.5;
+function end20Crest(P, t, o) {
+  if (typeof PERI_VTC === "undefined" || !PERI_VTC.length) return; const on = periOn(t) * (1 - o.chS) * (1 - o.cSh) * (1 - o.vSh); if (on <= 0) return;
+  let D = 0, H = 0, K = 0, S = 0;
+  for (const c of PERI_VTC) { const e = t - c; if (e < -1.4 || e > 2.1) continue;
+    D = Math.max(D, sst((e + 1.25) / 0.35) * (1 - sst((e + 0.45) / 0.7))); H = Math.max(H, sst((e + 0.9) / 0.35) * (1 - sst((e + 0.05) / 0.8)));
+    K = Math.max(K, sst((e + 0.45) / 0.4) * (1 - sst((e - 0.2) / 0.32))); S = Math.max(S, sst((e - 0.2) / 0.32) * (1 - sst((e - 1.2) / 0.8))); }
+  D *= on; H *= on; K *= on; S *= on; if (D + H + K + S <= 0) return;
+  P.headX = lerp(P.headX, 0.42, 0.85 * D); P.headY *= 1 - 0.7 * D; P.squint = Math.max(P.squint, 0.9 * Math.max(D, H)); P.mouth = lerp(P.mouth, 0.12, 0.8 * Math.max(D, H));
+  P.spine = lerp(P.spine, 0.42, 0.8 * H); const a = 0.8 * H;
+  P.lSh = [lerp(P.lSh[0], -0.55, a), lerp(P.lSh[1], 0.1, a)]; P.rSh = [lerp(P.rSh[0], -0.5, a), lerp(P.rSh[1], -0.1, a)]; P.lEl = lerp(P.lEl, -1.9, a); P.rEl = lerp(P.rEl, -1.8, a);
+  P.lHip = lerp(lerp(P.lHip, -0.85, 0.85 * K), -0.04, 0.9 * S); P.rHip = lerp(lerp(P.rHip, -0.8, 0.85 * K), -0.02, 0.9 * S);
+  P.lKnee = lerp(lerp(P.lKnee, 1.25, 0.85 * K), 0.06, 0.9 * S); P.rKnee = lerp(lerp(P.rKnee, 1.2, 0.85 * K), 0.04, 0.9 * S);
 }
 function gulletStages(P, t, o) {
   const thr = sm(T_THROAT + 0.3, T_THROAT + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)), cl = gPh(t) * 11, hl = Math.max(0, Math.sin(cl)), hr = Math.max(0, -Math.sin(cl));
@@ -1250,6 +1274,7 @@ function swallowPose(P, t) {
     spsLegs(P, t);                                                         // (sph18b: no wide-split legs through the cardia)
     spsCompact(P, t);                                                      // (sph18e: the ring that has her forces her compact)
     gulLegHold(P, t);                                                      // (lab19, clamp18's leg hold: her legs pinned, small strained flexes; last, over every stage)
+    if (END20) end20Crest(P, t, { chS, cSh, vSh });                        // (end20: her body gives under each wall-only crest; after the leg hold, which would flatten it)
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark

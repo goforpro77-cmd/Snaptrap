@@ -516,3 +516,18 @@ Note: with `snaptrap-end20` off the burn's lens is the old broken one (the fix k
 
 Gates: seek_test OK both. still_ab end20 off 0.000 % at 116.1, 116.3, 120.5, 120.9, 121.5. bone_turn 114 .. 124: 0 off cuts, both. clip_check 114 .. 124: ps1 0 bad steps; detailed 1, her braid -5.7 mm at t = 114.0, the run's first sample: dev alone gives the same step when started at 114, and a run started at 112 gives 0 (braid worst +22.6 mm): the hair's cold start in the tool, not in the film.
 Clip: `b27_burn-to-wide_120.5-121.5_ps1_before-after.mp4`.
+
+## Batch 28: her body gives under each wall-only crest in the gullet
+
+The parent: "gullet waves are the user's top complaint"; on each of clamp18's wall-only crests (PERI_VTC, 12a: 36.52, 42.48, 45.16, 50.48, 53.11 on this clock; read from the hook, never typed) she is shoved a step down the tube and her body gives.
+
+**Pose (10_pose end20Crest, called last in the gullet pose, after the leg hold, which flattened it when called earlier):** the crest runs head to feet, about -1.1 .. +1.56 s round its crossing of her hips, and she goes in that order: head ducked as it lands on her crown (chin down 0.42 rad, not further: a face close-up sits on the 45.16 crest and her face stays in it), shoulders hunched and arms folded in as it takes her chest, knees tucked up as it reaches her hips (knee 1.25 rad), legs forced straight as it runs down them. Off in the choke and inside the cardia's ring.
+
+**Travel (herMPeri):** as a crest crosses her hips she is shoved on over 0.6 s, the step taken back out of the 1.5 s either side so every anchor of her path keeps its value. The step is 30 % of what she travels in those 3 s anyway (at most 0.4 m), so the slide round it never runs backward: +0.26 m at 42.48 (peak speed 2.50 m/s, was 1.66), +0.25 m at 45.16 (1.51, was 0.73), +0.16 m at 53.11 (0.99, was 0.57). None at 36.52 (outside the stretches the waves carry her on) nor at 50.48 (she is held there); the pose plays at all five.
+
+Seen in the section at 45.2 (`b28_crest-45.2_section_*.png`): knees up and the wall bulged round them, then drawn straight; dev: a straight plank throughout.
+
+Gates: seek_test OK both models. still_ab end20 off 0.000 % at 36.5, 42.5, 45.2, 50.5, 53.1. bone_turn 34 .. 58: 1 frame off cuts on each model, the head 25.4 (ps1) / 25.2 (detailed) degrees at 57.86, "The last squeeze (her face)": dev alone has the same frame; none from the crests. clip_check 34 .. 58: 0 bad steps both models (gullet worst +12.1 mm ps1, +5.7 mm detailed).
+
+Not looked at yet: the crests at 42.5 and 53.1 by eye, and the detailed model by eye.
+Hooks outside my files: none (10_pose is shared: herMPeri one line, the call after gulLegHold).
