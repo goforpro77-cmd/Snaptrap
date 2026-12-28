@@ -21124,13 +21124,13 @@ function evsSkinPts(t) {
   EVS_SKP.n = I.length; EVS_SKP.c.set(cx / I.length, cy / I.length, cz / I.length); EVS_SKP.t = t; return true; }
 function evsSkinSD(x, y, z) { const O = EVS_SKP.p; let m = 1e9; for (let q = 0; q < EVS_SKP.n; q++) { const dx = O[q * 3] - x, dy = O[q * 3 + 1] - y, dz = O[q * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < m) m = d; } return Math.sqrt(m); }
 function evsMeshGap(sp) {   // (round 21: B's mouth and proboscis AS DRAWN (every vertex of its head's meshes, less the drool string; as qa19_brush_gap) to her skin samples)
-  sp.g.updateMatrixWorld(true); const C = EVS_SKP.c; let m = 9;
-  sp.g.traverse((ms) => { if (!ms.isMesh || !ms.visible || !ms.geometry) return; const G = ms.geometry, P = G.attributes.position, ix = G.index, nt = (ix ? ix.count : P.count) / 3; if (Math.round(nt) === 182) return;
+  sp.g.updateMatrixWorld(true); const C = EVS_SKP.c; let m = 9, md = 9;
+  sp.g.traverse((ms) => { if (!ms.isMesh || !ms.visible || !ms.geometry) return; const G = ms.geometry, P = G.attributes.position, ix = G.index, nt = (ix ? ix.count : P.count) / 3, dr = Math.round(nt) === 182;
     const lim = isFinite(G.drawRange.count) ? Math.min(G.drawRange.count, ix ? ix.count : P.count) : (ix ? ix.count : P.count), E = ms.matrixWorld.elements;
     const one = (j) => { const x = P.getX(j), y = P.getY(j), z = P.getZ(j), wx = E[0] * x + E[4] * y + E[8] * z + E[12], wy = E[1] * x + E[5] * y + E[9] * z + E[13], wz = E[2] * x + E[6] * y + E[10] * z + E[14];
-      const dx = wx - C.x, dy = wy - C.y, dz = wz - C.z; if (dx * dx + dy * dy + dz * dz > 0.2) return; const d = evsSkinSD(wx, wy, wz); if (d < m) m = d; };
+      const dx = wx - C.x, dy = wy - C.y, dz = wz - C.z; if (dx * dx + dy * dy + dz * dz > 0.2) return; const d = evsSkinSD(wx, wy, wz); if (dr) { if (d < md) md = d; } else if (d < m) m = d; };
     if (ix) { for (let i = 0; i < lim; i++) one(ix.getX(i)); } else for (let j = 0; j < lim; j++) one(j); });
-  return m - 0.004; }
+  return Math.min(m - 0.004, md + 0.015); }   // (the drool string counted too, kept 3 cm and more off her: qa19 #66)
 function evsMouthClear(sp, k) {   // her body's nearest approach to B's proboscis and mouth, as drawn (m, surface to surface)
   const g = sp.g.position; if (sp.skinT === true && EVS_SKP.n) {   // (round 21: against her drawn head skin, the mouth's radius calibrated on qa19's drawn-mesh gap)
     return evsMeshGap(sp); }
@@ -21149,14 +21149,14 @@ function evsExt(S, i, t, sp, k, c, n) {
   if (i !== 1) return;
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);   // (B: drawn, measured; drawn shorter where it would come inside 5 cm of her)
   sp.skinT = ev.near > 0.05 && evsSkinPts(t);
-  let m = evsMouthClear(sp, k); EVS_CLR.t = t; EVS_CLR.min = m; if (m >= 0.058 && m <= 0.063) sp.evPv = { t, e: sp.evF };
+  let m = evsMouthClear(sp, k); EVS_CLR.t = t; EVS_CLR.min = m; if (m >= 0.06 && m <= 0.065) sp.evPv = { t, e: sp.evF };
   let lo = 0.008, hi = sp.evF;
-  if (m >= 0.058) { if (!(ev.near > 0.5 && evsU(t) < EVS.bOut && m > 0.063)) { sp.evRt = { t, e: sp.evF }; return; }   // (round 21, qa19 #28: at her face it also reaches out after her as she draws her head away: never more than 7 cm off)
+  if (m >= 0.06) { if (!(ev.near > 0.5 && evsU(t) < EVS.bOut && m > 0.065)) { sp.evRt = { t, e: sp.evF }; return; }   // (round 21, qa19 #28: at her face it also reaches out after her as she draws her head away: never more than 7 cm off)
     lo = sp.evF; hi = Math.min((sp.capM ?? 0.42) < 0.42 ? sp.capM : EVS_EXMAX, EVS_EXMAX, Math.max(lo, sp.evPv && sp.evPv.t < t && t - sp.evPv.t < 0.1 ? sp.evPv.e : 0) + 0.06); if (hi <= lo + 0.004) { sp.evRt = { t, e: sp.evF }; return; } sp.maxExt = Math.max(sp.maxExt, hi); }   // (12dy draws min(maxExt, evF): the probes must be drawn as long as they ask)   // (the longest it can be and keep 5.2 cm off her: bisected, so it never overshoots back)
-  for (let it = 0; it < 6; it++) { sp.evF = 0.5 * (lo + hi); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); m = evsMouthClear(sp, k); if (m >= 0.058) lo = sp.evF; else hi = sp.evF; }   // (round 21: 6.2 cm, mid of the 5-8 cm near-brush)
+  for (let it = 0; it < 6; it++) { sp.evF = 0.5 * (lo + hi); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); m = evsMouthClear(sp, k); if (m >= 0.06) lo = sp.evF; else hi = sp.evF; }   // (round 21: 6.2 cm, mid of the 5-8 cm near-brush)
   if (sp.evRt && sp.evRt.t < t && t - sp.evRt.t < 0.1) { const pe = sp.evRt.e, cl = clamp(lo, pe - 0.035, pe + (ev.near > 0.5 && evsU(t) < EVS.bOut ? 0.05 : 0.035));   // (round 21, qa19 #66: its length no faster than 3.5 cm a frame, unless it must draw in to keep off her)
-    if (cl !== lo) { const keep = sp.evF; sp.evF = cl; sp.maxExt = Math.max(sp.maxExt, cl); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); if (evsMouthClear(sp, k) >= 0.05 || cl < lo) lo = cl;
-      else { let a0 = lo, a1 = cl; for (let q = 0; q < 5; q++) { sp.evF = 0.5 * (a0 + a1); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); if (evsMouthClear(sp, k) >= 0.045) a0 = sp.evF; else a1 = sp.evF; } lo = a0; }   // (it draws in only as far as it must to keep 4.5 cm off her: it fell back 11 cm in a frame to the 6.2 cm length)
+    if (cl !== lo) { const keep = sp.evF; sp.evF = cl; sp.maxExt = Math.max(sp.maxExt, cl); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); if (evsMouthClear(sp, k) >= 0.056 || cl < lo) lo = cl;
+      else { let a0 = lo, a1 = cl; for (let q = 0; q < 5; q++) { sp.evF = 0.5 * (a0 + a1); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); if (evsMouthClear(sp, k) >= 0.056) a0 = sp.evF; else a1 = sp.evF; } lo = a0; }   // (it draws in only as far as it must to keep 5.4 cm off her (qa19's 5 cm, less its 0.4 cm spread): it fell back 11 cm in a frame to the 6.2 cm length)
       sp.evF = keep; } }
   sp.evRt = { t, e: lo };
   sp.evF = lo; sp.evPv = { t, e: lo }; sp.maxExt = Math.max(sp.maxExt, lo); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); EVS_CLR.min = evsMouthClear(sp, k);
