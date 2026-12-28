@@ -301,3 +301,94 @@ Clip: `docs/img/r20/end/b15_it-burns_117.3-119.7_ps1_before-after.mp4`.
 Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 30, 58.5, 60.5, 62.5, 66, 119.9; bone_turn ps1 116 .. 123: 0;
 clip_check 25 .. 70 ps1: funnel f2 -11.2 mm 1 step and stomach foot -368 mm 4 steps at 60.6: both the same on dev without this batch
 (-11.2, 1; -356, 5): not the tail. Clip: `docs/img/r20/end/b16_tail-gullet_60-63_ps1_before-after.mp4`.
+
+## Batch 17 (on dev with b10 .. b16): she cowers when "It spews by her" opens; the gut's light holds through the "Later" dip; arm net on applyPose
+
+Clock: T_EVS0 98.88 (aSpew 113.88, deluge 116.28), T_CLENCH 121.05.
+1. **qa19 40, "It spews by her"**: at herPinned's hit of 0.62 she knelt upright, elbows out, hands at her chest: it read as hands on her
+   hips until A fired. 12dz `evsImpact`: over the 0.35 s before the shot's cut (the close-up before it keeps her face) and on to the
+   roof's glance she is curled, head down, sunk 4 cm, both forearms up in front of her face, elbows in and down.
+2. **qa19 53, the jungle's light in the stomach at the end of "Later"**: the gut's own lights went out over the last 0.5 s of the shot
+   (12a), which the old black hid; with the dim dip they hold to the cut and only the exposure dips.
+3. **Arm net**: the whole-film call now rides on applyPose (17_game), since her pose is applied again later in the frame and undid a cap
+   put on after pitAnim; 12 rad/s from T_EDGE to T_SNAP, 18 elsewhere outside the stomach. ps1 1 .. 25: 21.05 (67 degrees) gone.
+   NOT gone: 19.34 (right arm 61), 19.40 .. 19.72 (34 .. 39), 20.56 (39), 22.65 / 22.67 (33 .. 42): something else sets her arms
+   after applyPose there; not found yet.
+Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 20.5, 22, 113.5, 114.5, 137.0, 137.6, 138.2 (the first time sampled
+differs on dev against itself too: 8.7% at 20.5); bone_turn ps1 108 .. 124: 0; clip_check 110 .. 122: detailed 0 bad steps; ps1 her braid
+-26.5 mm, 2 steps at 118.3 (dev without this batch: -66.7 mm, 8 steps: face20's braid in "Her face: it burns").
+Clip: `docs/img/r20/end/b17_spews-by-her_112.2-114.4_ps1_before-after.mp4`.
+
+## Batch 18: the arm net holds at both points in the frame (lip fight); final pass 60 s -> end
+
+1. **Arm net, lip fight (19 .. 23 s)**: batch 17's frames that stayed (19.34: 61 degrees, 19.40 .. 19.72, 20.56, 22.65) were pitAnim's
+   containment solving her arms again after applyPose (11b handReachIn). The whole-film net is now called at both points (applyPose and
+   after pitAnim) and a second call in a frame is held to the same cap from last frame's final arms (`AC.P`), instead of putting the first
+   call's arms back. ps1 1 .. 25: mid-shot arm frames 12 -> 3, all 25.4 .. 25.7 degrees (1.28, 2.58, 13.79: the walk and the trip, at the
+   18 rad/s cap); 19 .. 23 s: 0.
+   Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 14.3, 19.4, 20.5, 22.7, 113.5 (30 sampled first); clip_check 12 .. 24:
+   ps1 funnel hand -44.2 mm, 6 steps at 22.5, identical on dev; detailed f1 -32.0 mm, 5 steps at 22.55 (not from this net: dev's ps1
+   figure is the same with the net absent). Clip: `docs/img/r20/end/b18_lip-fight_19.2-21.3_ps1_before-after.mp4`.
+2. **Final pass, 60 s -> end, both models** (contact sheets at 4 fps, 60 fps brightness at the two dark samples, bone_turn, clip_check):
+   - 100 .. 134 s: 0 frames over 25 degrees or 8 cm on ps1 and on detailed; tentacles through her or the wall: 0 steps on both.
+   - STILL WRONG, worst first, none in end20's files:
+     a. her head ticks 27 .. 30 degrees in one frame every 0.5 s from 60.14 to 64.39 (9 frames, both models): "The folds: deeper",
+        "It lets up (her face)", "The slam (behind her)". Lab18's head code; on her face in close-up it shows.
+     b. her braid through the gullet wall 60 .. 67.6 (ps1 -89 mm, 67 steps; detailed -107 mm, 77 steps) and through the stomach wall
+        at 64.4 on detailed (-396 mm, 5 steps); ps1 braid -26.5 mm at 118.3. Identical on dev: the braid follower.
+     c. the cut into "Pounding (her face)" 72.23 and the cut at 98.88 are true cuts (pose changes on the cut frame): fine.
+   - A black frame seen at 122.0 on the 4 fps sheet is the sheet's coarse step: at 60 fps brightness is level (34.4 -> 38.5 across the cut).
+
+## Batch 19: head tick on the slams; "Her face: it burns" pose; the duck earlier; closer to the wall; the stomach's look holds to the "Later" cut
+
+1. **Head tick 60.14 .. 64.39** (27 .. 30 degrees in one frame every 0.5 s, on her face in close-up). Cause: what her pose reads of the
+   cardia's slam (10_pose `spsHit`, through `spsPose` and `chewPose`) came on over 30 ms. `spsHitP`: the pose's read comes on over 0.1 s and
+   lands on the same mark; the ring still slams. Also the last squeeze's grip (`pumpGrip`, 60 ms) on her head/spine/face eased to 0.16 s.
+   bone_turn ps1 50 .. 68: head frames 9 -> 1 (57.86, 25.4 degrees); left: knee 26 .. 31 degrees at 59.12 .. 59.17 (lab18's).
+   detailed 56 .. 66: 2 frames. clip_check ps1 56 .. 68.5: braid in the gullet -32 mm, 22 steps (dev -87 mm, 31); two steps read
+   "stomach braid -384 mm" at 64.35 / 64.45: the neck false alarm (the gullet's own figure there is -4 .. -13 mm).
+2. **"Her face: it burns"** (the parent, from wear20's clip): her LEFT forearm comes up, elbow down, hand 30 cm in front of her face and
+   11 cm to its left (tnBodyPt -0.17, 0.5, 0.36); she stares at it 0.5 s (head 0.2 rad toward it, from 0.2 s after the cut), then her
+   face flinches away (0.16 rad the other way, chin up 0.14) with one shudder; right arm down at her side. She is up and still ON the cut
+   (lift from 0.35 s before it, done at -0.01) so the lens, which reads her head on its first frame, does not depend on frame timing.
+   Face to lens (cosine): 0.83 in the stare, 0.67 .. 0.73 after the flinch. On detailed the face and forearm read; on ps1 the coat
+   leaves her face without features in this shot (not end20's: the deluge's coat).
+3. **The deluge's duck 0.25 s earlier** (qa20): the glance from deluge - 0.7, the duck from deluge - 0.47: head down before the column lands.
+4. **qa19 56, 106 .. 114 s, "sits on air"**: the ps1 stand-off from the wall (10 cm, batch 4, for her shoulders at the unroll) is let go once
+   she has slumped: hips 35 -> 27 cm from the wall (centre), 11 cm of gap under her seat (was 16 .. 20). No directed lens in 106 .. 114
+   shows her seat from the side, so this is by numbers only. clip_check 99 .. 120 ps1: 0 bad steps, shoulders 7.7 mm clear.
+5. **qa19 53, the jungle's light in the stomach before the "Later" cut**: shot at 60 fps on both models: five passes (gut look 12d1, bold
+   stomach 12d2, the coat 12dz, sky 16, tape look 16b, her wet look 16d) crossed to the clearing's look over the last 0.4 s before the cut
+   (the pool went flat pale yellow from 137.85). `afterOut(t)` (01_core): under end20 they hold to the cut. ps1 and detailed: level to
+   the cut (detailed luma 19 -> 20 over the last 0.5 s, then 29 on the cut).
+Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 57.5, 61.1, 62.65, 64.4, 108, 116.1, 118.8, 119.3, 137.9, 138.05, 138.3,
+139; bone_turn 104 .. 123: 0 mid-shot frames on ps1 and on detailed; clip_check 104 .. 122: ps1 0 bad steps, detailed braid -31.2 mm, 3 steps
+at 118.3 (the braid follower).
+Clips: `b19_head-tick_60.9-63.0_ps1`, `b19_it-burns_118.6-120.3_ps1`, `b19_it-burns_118.6-120.3_detailed`, `b19_later-cut_137.55-138.2_ps1`
+(all `_before-after.mp4` in docs/img/r20/end/).
+Hooks outside end20's files: 10_pose (spsHitP, pgH), 01_core (afterOut), 12d1, 12d2, 16, 16b, 16d (one call each).
+
+## Batch 20 (dev 357be89 merged): one turn at the unroll; ONE smoothing stage for the head's read of ring hits
+
+1. **The turn at the everter's unroll** (face20 / the parent): her head went 70 degrees to look over her shoulder (headY +1.1 by
+   EVS.face + 0.4), then her body made its half turn the OTHER way round and took her head 250 degrees through her back (4.45 .. 5.15).
+   The body's turn is exactly pi, so neither way is shorter: it is now taken the way her head has already gone (10b: the wrap's seam
+   moved from +0.6 to -0.6), over EVS.face + 0.22 .. + 0.8. Head heading: -146 -> -120 -> -89 -> -68 -> -36 -> -4 -> +23 -> +30, no
+   reversal, done by EVS.face + 0.78, 8 degrees a frame at most. bone_turn ps1 100 .. 108: 0.
+2. **One smoothing stage** (the parent): open21's four-frame mean and end20's eased attack both carried the name spsHitP (merge
+   conflict). Now one function (10_pose): end20 on -> end20's stage alone (the read comes on over 0.1 s before the ring's mark, taken from
+   the marks themselves so the throat gets it too); end20 off -> open21's mean (dev's path, pixel-identical). lab18's chewPoseH is not in
+   dev yet: when it lands it must be guarded with !END20.
+   Head, per hit, ps1 at 60 fps (peak degrees in one frame / degrees moved within 0.1 s):
+   throat bites 26.4 .. 30.0: dev (open21's mean) 11 / 41 .. 47; this build 13 .. 14 / 53 .. 58.
+   cardia slams 60.0 .. 64.0: dev 9 .. 11 / 37 .. 43; this build 9 .. 10 / 44 .. 51. Arms: spsWhip untouched.
+   bone_turn ps1 22 .. 70: 5 mid-shot frames (elbow 25.1 at 33.75; head 25.4 at 57.86; knee 26 .. 31 at 59.12 .. 59.17: lab18's);
+   detailed 46 .. 70: 2 (the same head and knee). Detailed 22 .. 46 was still running at the commit.
+3. **Her tail "through the stomach wall" at the drop** (clip_check, -306 .. -344 mm at 62.1 / 63.3): not a real fault and not the rate
+   limit: on those steps the tail is 20 .. 34 mm CLEAR inside the gullet (the same line's `gullet:` figure) and she has not reached the
+   stomach; the tool scores a point in the cardia's neck against the stomach's wall as well (the foot's known false alarm, same size).
+   Detailed 56 .. 70: tail never under +0.1 mm.
+4. **qa19 60, her tail in front of her in the cower: NOT done.** P.tailSide / P.tailBase from the pose do not move it: in the stomach her
+   tail is the simulated chain (it hangs, and the wall at her back brings it forward). It needs a side bias inside that simulation (lab18's).
+Gates: seek_test OK on both; still_ab toggle off vs dev 357be89 0.000% at 26.6, 27.2, 61.1, 103.3, 103.8, 104.5 (30 first).
+Clip: `docs/img/r20/end/b20_unroll-turn_102.6-104.4_ps1_before-after.mp4`.

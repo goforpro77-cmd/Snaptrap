@@ -160,3 +160,25 @@ same slots (name, start, blend: nothing replaced or re-timed) take X-ray face le
 All steady (< 0.045 m, < 0.8 deg a frame), head in frame 100%. Without the X-ray (snaptrap-xray off) they play exactly as before (still_ab 0.000%).
 
 Gates: still_ab off vs a v41.02-head build (off) at 33.7 37.2 56.8 77.0: 0.000%; X-ray off, on vs base at 33.7 37.2 56.8: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 12 (dev v41.03: the direct hit; "Die, just die")
+
+| Shot | Before | After |
+|---|---|---|
+| It spews by her 113.28 (A fires at 113.88) | A's head in the dim top-left corner, 30 deg off the frame's middle; she ducks to the bottom edge | with spew21's fluid on: the lens pulled back 0.35 m and aimed between A's mouth and her head (2:1 toward her, 0.1 m low), eased 0.3 s: mouth, the gout across the gap and her (ducked) in frame |
+| ADDED: It eats at her (close) 114.38-115.28 (0.5 s after the gout lands, 0.9 s) | (none) | close on her left shoulder and upper arm from behind-left, 0.55 m, a little under the shoulder, aimed 42% of the way to her head: the acid sheeting down her sleeve and arm, her face at the top edge; never on her chest. Then "It spews by her" again on its own lens for B's spew (115.28). Nothing re-timed. Clip `36_direct_hit_fire_and_close_before_after.mp4` |
+| Die, just die (her face) 72.58 | her forearm over her face (she faces the near wall, every face lens clamped round behind her) | the X-ray face lens (c19FaceXr) through the near wall, following her face's line (1.2 s) and head (0.45 s) slowly as she thrashes: three-quarter, profile, then front on; < 0.026 m, 1.2 deg a frame. Clip `35_die_just_die_face_xray_before_after.mp4` |
+| Bones (her face) | | tried the same: the cut missed the wall slab over her head and then her face turns from it: left as it was (a back view, as the parent allows) |
+
+c19FaceXr's ease and side latch are now keyed per shot (Bones glided on from Die's lens); "Her face, under it" is unchanged (still_ab on vs base 0.000% at 79.5 80.2).
+
+Gates: still_ab off vs a v41.03-head build (off) at 72.8 74.5 79.5 113.6 114.6: 0.000%; X-ray and spew21 off, on vs base at 72.8 74.5 114.6: 0.000%. seek_test ps1 and detailed: OK. Lens probe: It spews by her < 0.010 m a frame, It eats at her < 0.001 m.
+
+## Batch 13 (qa19 #52 "The roof lets go", #41 "At the surface (her face)")
+
+| Shot | Before | After |
+|---|---|---|
+| The roof lets go 115.73 | she ducks to the frame's bottom edge (end20's duck and press) and the deluge lands out of picture | aimed between S4's mouth and her head (3:2 toward her, 0.12 m low), pulled back 0.3 m and dropped 0.08 m, eased 0.3 s: the bulb's mouth, the falling mass and her ducked under her forearms in frame for the whole flow, both models. Clips `37_roof_lets_go_{detailed,ps1}_before_after.mp4` |
+| At the surface (her face) 127.74 | the first 0.3 s on her chin (the rise onto the face lens took 0.5 s) | the rise 0.22 s: her face reads from ~0.2 s into the 0.9 s shot. Faster opened behind the wall slab (batch 8). Clip `38_at_the_surface_shorter_rise_before_after.mp4` |
+
+Gates: still_ab off vs a v41.03-head build (off) at 116.5 127.9: 0.000%. seek_test ps1 and detailed: OK.

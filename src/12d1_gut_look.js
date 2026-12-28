@@ -115,7 +115,7 @@ if (GUTLOOK_ON) { GL_S.lamp.set(GLM.lamp); GL_S.room.set(GLM.room); GL_S.acid.se
 /* per frame, after xrayFrame (17_game): the uniforms, the lights' colours, the acid, the post grade. xr: this frame's X-ray mode */
 function gutLookFrame(t, xr) {
   if (!GUTLOOK_ON) return;
-  const inside = escapeAt === null ? sm(T_IN - 0.25, T_GULP, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0;
+  const inside = escapeAt === null ? sm(T_IN - 0.25, T_GULP, t) * (1 - afterOut(t)) : 0;
   const k = inside, dark = glDark(t) * GLM.dark, xk = xr ? 1 : 0, ps1 = LOOK.ps1 ? 1 : 0;
   GLU.uGLk.value = k;
   const amb = lerp(GLM.amb * (1 - 0.85 * dark), 0.9, xk);                   // (the X-ray views: the walls seen from the earth keep their fill)
@@ -125,7 +125,7 @@ function gutLookFrame(t, xr) {
   GLU.uGLalb.value.set(...GLM.alb).lerp(GL_S._one, xk * 0.5); GLU.uGLsss.value.setRGB(...GLM.sssC); GLU.uGLglow.value.setRGB(...GLM.glowC);
   if (V80.on) fleshU.uSlime.value = (LOOK.ps1 ? 0.75 : 1) * lerp(1, GLM.slime, k);   // the VHS slime coat (gel colours at grazing angles) mostly gives way to the sheen
   const G = post.uniforms.gutG; G.value.set(k * GLM.grade[0], GLM.grade[1] + 0.25 * dark, GLM.grade[2], GLM.grade[3]); post.uniforms.gutSh.value.setRGB(...GLM.shadow);
-  if (k <= 0.001) { pool.material.color.copy(GL_S.poolC); pool.material.emissive.copy(GL_S.poolE); return; }
+  if (k <= 0.001) { if (SEEKFIX && V80.on) gelRim.color.copy(GEL.mag); pool.material.color.copy(GL_S.poolC); pool.material.emissive.copy(GL_S.poolE); return; }
   // (the lights' colours are set from their style's base every frame, never from last frame's: pure in t)
   const b1 = V80.on ? GEL.gutL : V80.saved ? V80.saved.gutL : GL_S.b1, b2 = V80.on ? GEL.gutL2 : V80.saved ? V80.saved.gutL2 : GL_S.b2, hzg = HZ_ON ? 0.7 * Math.min(1, HZ.glow || 0) : 0;
   // the lights: her lamp warm (it was the gel's magenta under VHS), the chamber's light the wall's own red, the acid's up-light bile green
@@ -161,14 +161,14 @@ function gutLookFrame(t, xr) {
   // The walls take neither gel (subtracted in the shader) and their fill is put back (amb / hk), so only she changes.
   GLU.uGLkeyC.value.setRGB(0, 0, 0); GLU.uGLrimC.value.setRGB(0, 0, 0); GLU.uGLx.value.set(GLM.sheen, 0, 0, 0);
   if (V80.on && !xk) {
-    R.spine.getWorldPosition(GL_S._p); const f2 = FACE20 && F20.un && ((F20.un.two && Math.abs(t - F20.un.t) < 0.05) || Math.abs(t - F20.bn.t) < 0.05) ? F20.fill : 0, hk = lerp(lerp(1, GLM.herFill, k), 1, f2);   // (face20: a soft fill on her in its second reaction lens, on from the cut to the cut: against the dark far wall her face sank)
+    R.spine.getWorldPosition(GL_S._p); const f2 = FACE20 && F20.un ? ((F20.un.two && Math.abs(t - F20.un.t) < 0.05) ? F20.fill : Math.abs(t - F20.bn.t) < 0.05 ? F20.fillB : 0) : 0, fk = FACE20 ? f20KeyW(t) : 0, hk = lerp(lerp(1, GLM.herFill, k), 1, Math.max(f2, 0.5 * fk));   // (face20: a soft fill on her in its second reaction lens, on from the cut to the cut: against the dark far wall her face sank)
     hemi.intensity *= hk; GLU.uGLamb.value.multiplyScalar(1 / hk);
     hemi.color.lerp(GL_S._hb || (GL_S._hb = new THREE.Color(0x9a2c26)), 0.6 * k); hemi.groundColor.lerp(GL_S._hg || (GL_S._hg = new THREE.Color(0x2a0c0c)), 0.6 * k);
     // (the key sits up and to one side of the lens, steady: hung on the wrist lamp itself it swung and stuttered across her every frame)
     GL_S._d.copy(GL_S._p).sub(cam.position); GL_S._d.y = 0; if (GL_S._d.lengthSq() < 1e-6) GL_S._d.set(1, 0, 0); GL_S._d.normalize();
-    gelKick.position.copy(GL_S._p).addScaledVector(GL_S._d, -1.0).add(GL_S._r.set(GL_S._d.z, 0, -GL_S._d.x).multiplyScalar(1.3)).add(GL_S._up2 || (GL_S._up2 = new V(0, 1.1, 0)));
+    gelKick.position.copy(GL_S._p).addScaledVector(GL_S._d, -1.0).add(GL_S._r.set(GL_S._d.z, 0, -GL_S._d.x).multiplyScalar(1.3 * (1 - 1.6 * fk))).add(GL_S._up2 || (GL_S._up2 = new V(0, 1.1, 0)));
     gelKick.target.position.copy(GL_S._p); gelKick.target.updateMatrixWorld();
-    gelKick.color.copy(t < T_FALL ? GL_S.lamp : GL_S.room).lerp(GL_S.lamp, t < T_FALL ? 0 : 0.4); gelKick.intensity = k * GLM.herKey * (1 + 0.5 * f2) * (1 - 0.5 * dark) * (1 - 0.6 * sm(T_STILL, T_BLACK, t));
+    gelKick.color.copy(t < T_FALL ? GL_S.lamp : GL_S.room).lerp(GL_S.lamp, t < T_FALL ? 0 : 0.4); gelKick.intensity = k * GLM.herKey * (1 + 0.5 * f2 + fk) * (1 - 0.5 * dark) * (1 - 0.6 * sm(T_STILL, T_BLACK, t));
     GL_S._d.copy(GL_S._p).sub(cam.position).normalize();
     gelRim.position.copy(GL_S._p).addScaledVector(GL_S._d, 1.6).add(GL_S._up || (GL_S._up = new V(0, 0.9, 0))); gelRim.target.position.copy(GL_S._p); gelRim.target.updateMatrixWorld();
     gelRim.color.set(GLM.rim); gelRim.intensity = lerp(gelRim.intensity, GLM.herRim, k);
