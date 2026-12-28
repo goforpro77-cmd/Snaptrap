@@ -516,3 +516,27 @@ after 120 s, so their late progress is mostly unseen.
 
 Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev v41.06, 11 times 19-141 s: 0.000%
 on both models; shader probe 4 variants 0 failing. No new hooks outside my files.
+
+## 23. Batch 21: glove cuff and forearm; where her boots, pack and back show; the escapes
+
+- **Glove cuff** (11d): the frayed rim round each hole on a glove is twice as wide and near white; what shows through is darker.
+- **Forearm fur**: each matted patch is a darker wet mid-brown with a paler, dried, frayed edge round it. No red, no black.
+- **Steam**: two thin wisps rise off her forearms themselves for 14 s after the deluge, beside the sheets.
+- In my stills of the burn shot on v41.06 (119.0-120.2 s, `img/r20/wear/b21_burn_stills.png`) no forearm is in frame: what sits
+  under her chin is a lock of hair and the chin drops. So these three are built but unseen there until the pose shows the arm.
+
+**Where her back, boots and pack are on screen, 120-132 s** (`b21_wide_shots_121_to_132_detailed.png`, `_ps1.png`: 121.0,
+122.4, 123.6, 124.4, 126.9, 129.2, 130.7, 132.3 s):
+- "The everter (close)", 120.3-122.0: her back and both sleeves, from behind. Pitted patches read.
+- "The walls close in", 122.0-122.8: her back, a sleeve and a glove, side on. Read.
+- "Spat back (wide)", 123.2-125.0: her back and tail from behind, small in frame. The marks are there but hard to see at this size.
+- "The acid rises (cross-section)", 126.1-127.7: all of her; her boots (lower left) show grey pitting.
+- "Under (section)", 131.5-133.9: all of her; boots and gloves pitted.
+- Her pack is not clearly in frame in any of them.
+(The 130.7 s frame in that sheet is a cold-seek artefact of the still tool, all amber; shot with its neighbours "Under" is right.)
+
+**The escapes** (`b21_escape_endings_clean.png`: escape at 14 s and at 19 s, detailed): she is clean in both: no pits, no wet,
+no amber, no steam. The wear starts at the fall into the stomach, which neither ending reaches.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev v41.06, 11 times 19-141 s: 0.000%
+on both models; shader probe 4 variants 0 failing. No new hooks outside my files.
