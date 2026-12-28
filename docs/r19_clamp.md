@@ -380,3 +380,40 @@ Default now on for both models. Gates:
 Clips: `img/r19/clamp/b16b_{cardia_60.8-66.4,throat_29.3-31.2}_detailed_classic_left_on_right.mp4`.
 
 **PS1 damped too (parent's call):** the centre-line damping now runs on PS1 as well, p99 7.8 → 4.3 mm/frame, for 3-4 mm of hug. PS1 classic vs dev 3/3 0.000 %, detailed unchanged 3/3 0.000 %, clip / wrack identical to dev, seek OK on both models.
+
+## Batch 17: the gullet's waves made to read (snaptrap-peri-vis, default on)
+
+User: "the gullet doesn't seem to have waves at all". Measured on v41.06 with default settings:
+- **Is peristalsis on?** Yes: PERI_ON, the `snaptrap-bold-gul` row defaults to "peri". Phone mode keeps it on (the same picture, the wall ~10-20 mm
+  looser on her).
+- **How many waves?** Four in the whole passage: PERI_TC 33.25, 39.80, 47.84, 55.75 s, ~8 s apart. Each travels at ~0.5 m/s relative to her and
+  presses on her (squeeze at her hips > 0.1) for only ~±0.5 s.
+- **What eats it:** on her, the crest's wall stands 130-190 mm off the axis, but the wall already lies on her there (her stretch's min 125-165).
+  So the crest adds no visible pinch, and its "bulge" either side is mostly her own outline (ahead / behind max 200-290 = her head and legs).
+  The clamp / hold / RK envelope keep the wall on her body everywhere, so a ring crossing her changes little. The ring only visibly shuts
+  (36-50 mm) once it is off her, where the shots mostly don't look.
+- **Between waves:** where no wave or clamp holds her (the coil, 43-45 s) the wall stands 300-330 mm off the axis: off her.
+
+The toggle (12a_gut_anim.js periVis, run after the hold, before the sleeve), on the wall alone. gulWave's rings are unchanged, so the pose, audio,
+spray and shot timing read exactly what they did:
+- **Extra crests** between the four (PERI_VTC ≈ 36.53, 42.48, 45.16, 50.48, 53.11 s on her hips), so one crosses her every ~2.6-3.3 s. Each
+  travels by the same law (periMs + periRel) and fades by the same periOn · (1 − slam).
+- **At each extra crest the wall pinches her:** marched in along each spoke from where it lies, it stops at the first contact with her drawn,
+  squashed body (+12 mm), never past 0.6 of its radius. Each vertex's contact is critically damped ~0.12 s and never goes in past this frame's.
+- **Round every crest** (the four and the extra), the flesh shoved ahead and left behind bulges out 7 cm, ±0.3 m from it, along her stretch only.
+
+Gates:
+- clip_check 30-60: gullet 0 bad steps on both models
+- seek OK on both models
+- classic vs batch 16: 4/4 0.000 %
+- wrack within shots p99: 3.03 → 3.24 (PS1), 3.08 → 3.31 (detailed); the limit is 5.2
+- one new over-limit bin per model, where the 42.48 crest crosses her legs in the coil shot: PS1 43-44 s (8.6 / 5.7 vs dev 5.9 / -), detailed
+  43 s (6.9)
+
+Not in this batch:
+- her stepping down with each crest (the pose: lab18 / end20 told, hooks PERI_VTC / periVisCrests)
+- the wall lying on her between crests where no clamp holds it (the coil)
+
+Strips (6 fps, off top / on bottom): `img/r19/clamp/b17_peri_{in,se,fa}_{ps1,detailed}_6fps_off_top_on_bottom.png`.
+The shots: in = "The coil (from its heart)" 42.2-44.3, se = "The folds (section)" 45.0-49.75, fa = "It lets up (her face)" 49.85-50.85.
+Real speed: `img/r19/clamp/b17_peri_{section_45.0-49.75,inside_42.2-44.3}_{ps1,detailed}_off_left_on_right.mp4`.

@@ -603,6 +603,11 @@ const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") 
 /* open22: SHOT FIXES in the opening. localStorage `snaptrap-open-r22` = "on" (default) | "off" (as before): "It comes for her (her face)" starts 0.4 s
    sooner (it was a 0.4 s shot inside the taunt, qa #37; 0.8 s now, the shot before it 0.9 s), "Please (over the lip)" stands higher and nearer so she
    is in frame from its first frame (it was mostly lip for 0.1 s). Names and every other start time unchanged. */
+/* open22 batch 3: NO FLOATING DOTS in the bursts. localStorage `snaptrap-open-streaks` = "on" (default) | "off" (the white 2-pixel grains). Every burst
+   (the poke, the roar, footfalls, the slash, the lip, the snap, an escape) threw white square points that hung for 1.4-2.3 s. On: each grain is a
+   short streak along its own flight (where it is now back to where it was 0.045 s ago), dirt-coloured, or amber where the creature is what was hit,
+   gone 0.3 s after the blow (09_props). */
+const STREAK22 = (() => { try { return localStorage.getItem("snaptrap-open-streaks") !== "off"; } catch (e) { return true; } })();
 const OPEN22 = (() => { try { return localStorage.getItem("snaptrap-open-r22") !== "off"; } catch (e) { return true; } })(), TAUNT_FACE = OPEN22 ? 0.9 : 1.3;
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
@@ -5723,6 +5728,7 @@ function wearShader(m) {
 }
 
 /* materials: Lambert/Phong only (the post passes expect plain forward rendering) */
+const MPOCKET = FACE20 && (() => { try { return localStorage.getItem("snaptrap-mouthpocket") !== "off"; } catch (e) { return true; } })();
 const MATDEF = {
   fur:     { map: () => TX.fur, vc: true },
   tail:    { map: () => TX.tail },
@@ -5730,7 +5736,7 @@ const MATDEF = {
   dark:    { color: 0xffffff, vc: true },            // claws, eyeliner, pupils, brows, soles: tinted per vertex
   eye:     { map: () => TX.iris, phong: 80, emissive: 0x1a1612, noWear: true },
   glint:   { basic: 0xffffff, noWear: true },
-  mouth:   { color: FACE20 ? 0x0d0405 : 0x2a0a08, side: THREE.BackSide, noWear: true },   // (face20: near black, so the lining never reads as a lit pink shape under a key)
+  mouth:   { color: FACE20 ? 0x0d0405 : 0x2a0a08, side: MPOCKET ? THREE.DoubleSide : THREE.BackSide, noWear: true },   // (face20: near black, so the lining never reads as a lit pink shape under a key)
   hair:    { map: () => TX.hair, vc: true, side: THREE.DoubleSide, emissive: 0x1a1406 },
   shirt:   { map: () => TX.shirt, color: 0xcfb48a, side: THREE.DoubleSide },
   top:     { color: 0x3a2618, vc: true },
@@ -6304,7 +6310,7 @@ if (!LOOK.ps1) {
 
   /* ---- inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two rows of teeth with real fangs ---- */
   const mc = hpt(0, -0.45, 0.89, -0.03);
-  addGeo("skin", "mouth", new THREE.SphereGeometry(1, 18, 14), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.027, 0.021, 0.027), (p) => { const j = sm(mc.y + 0.007, mc.y - 0.007, p.y); return [[R.head, 1 - j], [R.mouth, j]]; }, FACE20 ? { col: hexRGB(0x38282c) } : {});   /* (face20: the mouth's lining reads dark under any key, never a lit pink shape) */
+  addGeo("skin", "mouth", new THREE.SphereGeometry(1, 18, 14), (MPOCKET ? M4(mc.x, mc.y - 0.003, mc.z, 0, 0, 0, 0.026, 0.018, 0.018) : M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.027, 0.021, 0.027)),   /* (parent: something skin-coloured inside the opening stood in front of the back-faced pocket, a pale plate with the pocket as a dark crescent under it: it read as a grin. The pocket is now drawn on both sides and its front wall sits just behind the teeth, so the opening is dark) */ (p) => { const j = sm(mc.y + 0.007, mc.y - 0.007, p.y); return [[R.head, 1 - j], [R.mouth, j]]; }, FACE20 ? { col: hexRGB(0x38282c) } : {});   /* (face20: the mouth's lining reads dark under any key, never a lit pink shape) */
   addGeo("skin", FACE20 ? "mouth" : "fluff", new THREE.SphereGeometry(1, 12, 8), (FACE20 ? M4(mc.x, mc.y - 0.0185, mc.z - 0.012, 0.22, 0, 0, 0.0085, 0.003, 0.0085) : M4(mc.x, mc.y - 0.0155, mc.z - 0.001, 0.22, 0, 0, 0.0125, 0.0045, 0.018))   /* (face20 batch 16: her tongue lies down and back, well behind her lower teeth: it never shows past them or the lip) */, [[R.mouth, 1]], { col: hexRGB(FACE20 ? 0x503038 : 0xa8444e) });
   { const TB = gbuf("skin", "fluff"), IV = [0.99, 0.96, 0.88], SH = [0.74, 0.66, 0.56];
     const tooth = (x, y0, y1, w, bone, off) => { const b0 = TB.n, zf = (y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
@@ -7566,7 +7572,8 @@ const herLight = new THREE.PointLight(0xffb088, 0, 2.6, 1.6); scene.add(herLight
 /* (open22, "The last camp (her face)") the lantern's rim on the skull: her lantern is 2.4 m from it and lit it no more than the rest of the ground. A small
    warm light stands 0.45 m from the skull on the lantern's side, a hand above it, for that shot only (it reaches 1.5 m: the skull, the rib, the dirt
    round them). Off outside the shot: both ends are cuts. */
-const campRim = OPEN22 && CAMPACT ? new THREE.PointLight(0xffd29a, 0, 1.5, 1.6) : null; if (campRim) scene.add(campRim);
+/* (ev19's skull, snaptrap-open-skull: turned to the lens and warmed by vertex colour. With it on, this light is not made: no double warmth) */
+const campRim = OPEN22 && CAMPACT && !SKULL22 ? new THREE.PointLight(0xffd29a, 0, 1.5, 1.6) : null; if (campRim) scene.add(campRim);
 const CAMP_SK = new V(0.95, 0.1, -0.15).applyAxisAngle(new V(0, 1, 0), -herAz + 0.9).add(new V(GEAR.x, 0, GEAR.z));
 function campRimAt(t) { if (!campRim) return; const on = t >= T_CAMP && t < T_CAMP + CAMP_X && escapeAt === null; campRim.intensity = on ? 1.7 * Math.min(1, lampLight.intensity / 1.2) : 0; if (!on) return;
   const d = lantern.getWorldPosition(new V()).sub(CAMP_SK).setY(0); if (d.lengthSq() > 1e-6) d.normalize(); campRim.position.copy(CAMP_SK).addScaledVector(d, 0.45).setY(0.34); }
@@ -7676,6 +7683,13 @@ const DUST_N = 520, dustPos = new Float32Array(DUST_N * 3);
 const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
 const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false }));
 dust.frustumCulled = false; overlay.add(dust);
+const dustLnPos = STREAK22 ? new Float32Array(DUST_N * 12) : null, dustLnCol = STREAK22 ? new Float32Array(DUST_N * 12) : null, dustLnGeo = STREAK22 ? new THREE.BufferGeometry() : null;
+const dustLn = STREAK22 ? new THREE.Mesh(dustLnGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true })) : null;
+if (STREAK22) { const ix = []; for (let i = 0; i < DUST_N; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); dustLnGeo.setIndex(ix);
+  dustLnGeo.setAttribute("position", new THREE.BufferAttribute(dustLnPos, 3)); dustLnGeo.setAttribute("color", new THREE.BufferAttribute(dustLnCol, 3)); dustLn.frustumCulled = false; dustLn.renderOrder = 50; scene.add(dustLn); }   // (slivers with real width, facing the lens: a 1 px line 2 cm long is lost in the low-res frame. In the scene, not the overlay: the overlay is a mask the post draws cream whatever its colour; drawn over the scene as the dots were, hidden behind ground and lip by dustHidden)
+const STREAK_W = 0.006, STREAK_MIN = 0.03, STREAK_MAX = 0.07, STREAK_D = 2.2, STREAK_T0 = 0.045, _dw = new V(), _dc = new V();
+function streakPark(slot) { for (let j = 0; j < 4; j++) dustLnPos[slot * 12 + j * 3 + 1] = PARK_Y; }
+const STREAK_DIRT = [0.34, 0.25, 0.16], STREAK_SAP = [0.50, 0.27, 0.06], STREAK_LIFE = 0.3, STREAK_TAIL = 0.045, _dq = new V();
 let _bl = null, _blK = null;
 function burstList() {
   const key = escapeAt + branch; if (_blK === key) return _bl;
@@ -7685,13 +7699,13 @@ function burstList() {
     { t0: T_BURST, o: PIT.clone().setY(0.4), n: 60, up: [3, 6], out: 2.2, seed: 22 },
     { t0: T_WHIP + 0.05, o: LOG.clone().addScaledVector(side, 0.5).setY(0.4), n: 30, up: [0.5, 1.6], out: 0.9, seed: 23 },
     { t0: T_TRIP + 0.48, o: F.clone().setY(0.05), n: 45, up: [0.8, 2.0], out: 1.3, seed: 2 },
-    { t0: T_SLASH, o: slashPt(), n: 46, up: [1.2, 2.6], out: 1.0, seed: 6 },
+    { sap: 1, t0: T_SLASH, o: slashPt(), n: 46, up: [1.2, 2.6], out: 1.0, seed: 6 },
     { t0: T_EDGE + 0.6, o: PIT.clone().addScaledVector(away, RIM + 0.15).setY(0.12), n: 18, up: [0.6, 1.4], out: 0.6, seed: 7 },
-    { t0: T_ANCHOR, o: ANCHOR.clone(), n: 26, up: [0.8, 1.8], out: 0.7, seed: 9 },
-    { t0: T_POP, o: ANCHOR.clone(), n: 55, up: [1.2, 3.0], out: 1.3, seed: 10 },
+    { sap: 1, t0: T_ANCHOR, o: ANCHOR.clone(), n: 26, up: [0.8, 1.8], out: 0.7, seed: 9 },
+    { sap: 1, t0: T_POP, o: ANCHOR.clone(), n: 55, up: [1.2, 3.0], out: 1.3, seed: 10 },
     { t0: T_YANK, o: PIT.clone().addScaledVector(away, RIM + 0.05).setY(0.1), n: 30, up: [0.8, 2.0], out: 0.9, seed: 11 },
-    { t0: T_TOOTH, o: TOOTH_PT.clone(), n: 40, up: [0.6, 2.4], out: 1.1, seed: 12 },
-    { t0: T_BITEHIT + 0.03, o: BITE_PT.clone().add(new V(0, 0.1, 0)), n: 50, up: [0.8, 2.2], out: 1.2, seed: 13 },
+    { sap: 1, t0: T_TOOTH, o: TOOTH_PT.clone(), n: 40, up: [0.6, 2.4], out: 1.1, seed: 12 },
+    { sap: 1, t0: T_BITEHIT + 0.03, o: BITE_PT.clone().add(new V(0, 0.1, 0)), n: 50, up: [0.8, 2.2], out: 1.2, seed: 13 },
     { t0: T_LUNGE + 0.1, o: PIT.clone().addScaledVector(away, RIM).setY(0.14), n: 24, up: [0.5, 1.3], out: 0.7, seed: 14 },
   ];
   // footfalls in the run kick up dirt; each clawed hold in the drag throws a spray out of the furrow
@@ -7700,7 +7714,7 @@ function burstList() {
   if (escapeAt === null) L.push({ t0: T_SNAP, o: PIT.clone().setY(0.3), n: 120, up: [1.5, 4.2], out: 2.4, seed: 3 });
   else {
     for (let i = L.length - 1; i >= 0; i--) if (L[i].t0 > escapeAt) L.splice(i, 1);
-    L.push({ t0: escapeAt, o: herAtEscape || PIT.clone().addScaledVector(away, RIM), n: 60, up: [1.5, 3.5], out: 1.8, seed: 4 }); L.push({ t0: snapT(), o: PIT.clone().setY(0.3), n: 90, up: [1.5, 4.2], out: 2.4, seed: 5 });
+    L.push({ sap: 1, t0: escapeAt, o: herAtEscape || PIT.clone().addScaledVector(away, RIM), n: 60, up: [1.5, 3.5], out: 1.8, seed: 4 }); L.push({ t0: snapT(), o: PIT.clone().setY(0.3), n: 90, up: [1.5, 4.2], out: 2.4, seed: 5 });
     if (branch === "escaped") for (let k = 0; k < 8; k++) { const ts = escapeAt + 1.4 + k * RUN_TC / 2; L.push({ t0: ts, o: gaitFoot(escGait(), k % 2, ts + 0.01).p.setY(0.04), n: 5, up: [0.3, 0.9], out: 0.5, seed: 60 + k }); }
   }
   _blK = key; _bl = L; return L;
@@ -7715,16 +7729,28 @@ function updateDust(t) {
   let slot = 0;
   const lean = S.clutter === "lean" ? 0.5 : 1;
   for (const b of burstList()) for (let i = 0; i < Math.ceil(b.n * lean) && slot < DUST_N; i++, slot++) {
-    const tau = t - b.t0, life = 1.4 + 0.9 * hash(i, b.seed + 31);
+    const tau = t - b.t0, life = STREAK22 ? STREAK_LIFE * (0.7 + 0.3 * hash(i, b.seed + 31)) : 1.4 + 0.9 * hash(i, b.seed + 31);
+    if (STREAK22) { streakPark(slot); dustPos[slot * 3 + 1] = PARK_Y; }
     if (tau < 0 || tau > life) { dustPos[slot * 3 + 1] = PARK_Y; continue; }
     const a = hash(i, b.seed) * Math.PI * 2, sp = b.out * (0.3 + hash(i, b.seed + 9) * 0.7) * 1.6, vy = lerp(b.up[0], b.up[1], hash(i, b.seed + 17)) * 1.15;
     _dv.set(Math.cos(a) * sp, vy, Math.sin(a) * sp); if (b.back) _dv.addScaledVector(away, -0.8);
     const rest = flight(b.o, _dv, tau, 2.4, 9.81, 0.28, 0.45, 2, 0.02, _dp);
+    if (STREAK22) {   // (open22: a streak from where the grain is back along its flight, shortening to nothing at the end of its life; never a point)
+      if (rest || tau < STREAK_T0) continue; flight(b.o, _dv, Math.max(STREAK_T0 * 0.6, tau - STREAK_TAIL * (1 - sm(life * 0.55, life, tau))), 2.4, 9.81, 0.28, 0.45, 2, 0.02, _dq);   // (not in the first instant, and the tail never reaches back to the burst point: no fan from one spot)
+      dustPos[slot * 3] = _dp.x; dustPos[slot * 3 + 1] = _dp.y; dustPos[slot * 3 + 2] = _dp.z; const hid = dustHidden(dustPos, slot); dustPos[slot * 3 + 1] = PARK_Y; if (hid) continue;
+      const fade = 1 - sm(life * 0.55, life, tau); _dq.sub(_dp); const ln = _dq.length(); if (ln < 1e-5) continue; const dc = _dc.copy(cam.position).sub(_dp).length(), near = Math.min(1, dc / STREAK_D); _dq.multiplyScalar(clamp(ln, STREAK_MIN * fade, STREAK_MAX) * near / ln);   // (near the lens they shrink: same size on screen as at STREAK_D, never fat wedges)
+      _dw.crossVectors(_dq, _dc); if (_dw.lengthSq() < 1e-12) continue; _dw.setLength(STREAK_W * (0.7 + 0.6 * hash(i, b.seed + 71)) * (0.35 + 0.65 * fade) * near);
+      const c = b.sap ? STREAK_SAP : STREAK_DIRT, k = 0.8 + 0.4 * hash(i, b.seed + 53), o = slot * 12;
+      for (let j = 0; j < 4; j++) { const e = j >> 1, sg = j & 1 ? -1 : 1, w = e ? 0.25 : 1;   // (head two corners, then the tail two, narrowing)
+        dustLnPos[o + j * 3] = _dp.x + _dq.x * e + _dw.x * sg * w; dustLnPos[o + j * 3 + 1] = _dp.y + _dq.y * e + _dw.y * sg * w; dustLnPos[o + j * 3 + 2] = _dp.z + _dq.z * e + _dw.z * sg * w;
+        for (let m = 0; m < 3; m++) dustLnCol[o + j * 3 + m] = c[m] * k * (e ? 0.6 : 1); }
+      continue; }
     if (FIX18 && rest) { dustPos[slot * 3 + 1] = PARK_Y; continue; }   // (fix18 r20, banned-things sweep: a grain at rest lay on the dirt as a still white dot for up to 2 s, 11.6-13.4: it is gone once it lands)
     dustPos[slot * 3] = _dp.x; dustPos[slot * 3 + 1] = _dp.y - 0.05 * sm(life - 0.35, life, tau); dustPos[slot * 3 + 2] = _dp.z;   // settles into the dirt
     if (FIX18 && dustHidden(dustPos, slot)) dustPos[slot * 3 + 1] = PARK_Y;   // (fix18: the overlay has no depth: a grain behind the lip or the ground showed through it as a still white dot, 14.7-14.9)
   }
-  for (; slot < DUST_N; slot++) dustPos[slot * 3 + 1] = PARK_Y;
+  for (; slot < DUST_N; slot++) { dustPos[slot * 3 + 1] = PARK_Y; if (STREAK22) streakPark(slot); }
+  if (STREAK22) { dustLnGeo.attributes.position.needsUpdate = true; dustLnGeo.attributes.color.needsUpdate = true; }
   dustGeo.attributes.position.needsUpdate = true;
   updateLeaves(t);
 }
@@ -12451,7 +12477,16 @@ function f20UnrollCut(t) { const [P] = f20UnrollXr(t); if (F20.un.two || !F20.un
    the line her face has when the shot begins, at her eye height, never nearer than 0.7 m; aimed at her face, so the frame's foot is above her collarbone.
    If the wall is between, an X-ray section just inside it (as the unroll shot's first lens). */
 F20.bn = { t: -9, F: new V(0, 0, 1), sg: 1, xr: false };
-function f20BurnLens(t) {
+function f20BurnLens(t) {   // (parent: look-ahead lens calls at other times (staging) fed this shot's ease and its facing latch: in play the shot opened 10 m outside the plant and glided in from behind her. Only the frame's own call keeps state)
+  if (typeof END20_T === "undefined" || !END20 || t === END20_T || BURNLENS_OLD) return f20BurnLens0(t);
+  const u = F20.bn, s0 = [u.t, u.F.clone(), u.sg, u.xr], ks = ["f20bL", "f20bT"], s1 = ks.map((k) => [SPW_VE[k] && SPW_VE[k].clone(), SPW_VE0[k] && SPW_VE0[k].clone(), _veT[k], _veP[k]]);
+  const r = f20BurnLens0(t);
+  u.t = s0[0]; u.F.copy(s0[1]); u.sg = s0[2]; u.xr = s0[3];
+  ks.forEach((k, i) => { if (s1[i][0]) SPW_VE[k].copy(s1[i][0]); else delete SPW_VE[k]; SPW_VE0[k] = s1[i][1]; _veT[k] = s1[i][2]; _veP[k] = s1[i][3]; });
+  return r;
+}
+const BURNLENS_OLD = (() => { try { return localStorage.getItem("snaptrap-burnlens-own") === "off"; } catch (e) { return false; } })();
+function f20BurnLens0(t) {
   const hd = headW(), u = F20.bn, live = t >= u.t && t - u.t < 0.25; u.t = t;
   if (!live) { _f2F.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_f2q)); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); u.F.copy(_f2F.normalize());
     u.sg = new V().crossVectors(u.F, up(1)).dot(wp(R.armL.el).sub(hd)) > 0 ? 1 : -1; }                // (the side her left arm is on: she looks down at it)
@@ -14230,6 +14265,18 @@ function stoSqueezeAt(t, p) {
    STW_GAP), tented across bearings and along the axis so a limb is a tent, never a spike: the ring closes onto her all round, whatever
    part of her it is over. Elsewhere a ring closes to STW_RMIN round the axis: a waist. The exit (the far pole) puckers shut by exitShut.
    Not below the acid (the floor and the pool's rim stay), not the neck's rows, never across the lens. */
+/* (sto19 r20, user: "the stomach doesn't seem to have waves at all") the churn that never stops: from the fall to the end, slow muscular
+   waves travel the wall from the cardia end to the far end (STO19_PWL in s apart: 2-3 on the wall at once, STO19_PT s each, STO19_PA deep at
+   a crest, a little uneven round the wall), over a slower whole-chamber squeeze and relax (STO19_PSQ every STO19_PST s), half as strong
+   again round the clench. Inward only, never past her outline or a tentacle's sheath (the wall's own target, tg), not below the acid, never
+   near the lens. Pure in t: seek-safe. localStorage `snaptrap-sto19-peri` = on (default) | off (exactly the wall before it) */
+const STO19_PERI = (() => { try { return localStorage.getItem("snaptrap-sto19-peri") !== "off"; } catch (e) { return true; } })() && STO19;
+const STO19_PWL = 0.42, STO19_PT = 3.6, STO19_PA = 0.12, STO19_PSQ = 0.05, STO19_PST = 11, STO19_POUT = 0.3, STO19_POM = 0.05;   // (POUT: between crests the wall gives outward, up to STO19_POM: it moves even where it is clamped onto her)
+function stoPeriEnv(t) { if (!STO19_PERI || !STOWAVE) return 0; return sm(T_FALL - 7, T_FALL - 3, t) * (1 + 0.5 * sm(T_CLENCH - 2, T_CLENCH, t) * (1 - sm(T_STILL, T_BLACK, t))); }
+/* the crest at axis place s (0..1) and the depth in (m) at s and bearing ang: smooth in both, low-frequency in t (no jitter) */
+const stoPeriCrest = (t, s) => { const c = 0.5 + 0.5 * Math.cos(2 * Math.PI * (s / STO19_PWL - t / STO19_PT)); return c * c * sm(-0.12, 0.08, s) * (1 - sm(0.95, 1.12, s)); };
+function stoPeriAt(t, s, ang) { const e = stoPeriEnv(t); if (e <= 0) return 0;
+  return e * (STO19_PA * (stoPeriCrest(t, s) - STO19_POUT * sm(-0.12, 0.08, s) * (1 - sm(0.95, 1.12, s))) * (0.72 + 0.28 * Math.cos(ang - 0.35 * t)) + STO19_PSQ * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / STO19_PST)) * sm(-0.1, 0.15, s) * (1 - sm(0.9, 1.1, s))); }
 const STW_DS = 0.025, STW_SA = -0.2, STW_NS = Math.round(1.45 / STW_DS) + 1, STW_NA = 48, STW_GAP = STO_LO ? 0.06 : 0.05, STW_RMIN = 0.2, STW_FALL = 0.055, STW_SLOPE = 0.045, STW_ROLL = 2.4;
 const STW_RH = new Float32Array(STW_NS * STW_NA), STW_TMP = new Float32Array(STW_NS * STW_NA), STW_C = new Float32Array(STW_NS * 3), STW_CW = new Float32Array(STW_NS * 4), STW_Q = new Float32Array(STW_NS), STW_PR = new Float32Array(STW_NS);
 const STW_E1 = new V(0, 1, 0).addScaledVector(STO_AX.d, -STO_AX.d.y).normalize(), STW_E2 = new V().crossVectors(STO_AX.d, STW_E1).normalize();
@@ -14389,7 +14436,7 @@ function stwPrep(t, W) {
       RH[j * NA + a] = bodyRayExit(cx, cy, cz, dx, dy, dz, STW_GAP, 3, 0, STO_PAD, STO_TPAD); } }
   // the tentacles (every drawn ring, as last drawn, roots too: the squeeze only ever brings the wall in, so a root's tent holds it where it is and cannot run away): the
   // ring closes over them as a sheath, never through, in every slice a squeeze is on
-  const qh19 = sto19Hold(t); stwTS.clear();   // (sto19: in the hold the sheaths stand STO19_TSH wider: the rings are last frame's, and the hold is where the wall stays on them)
+  const qh19 = sto19Hold(t), pt19 = qh19 > 0 || stoPeriEnv(t) > 0; stwTS.clear();   // (pt19: and for the churn's waves, r20)   // (sto19: in the hold the sheaths stand STO19_TSH wider: the rings are last frame's, and the hold is where the wall stays on them)
   if (typeof tents !== "undefined" && tnGroup.visible) for (const T of tents) { if (STO19) { if (!T.on || !T.mesh.visible) { STW_TON.delete(T); STW_TIP.delete(T); } else { if (!STW_TON.has(T) || STW_TON.get(T) > t) STW_TON.set(T, t);
       const R1 = T.rings; if (R1 && R1.n) { const o = (R1.n - 1) * 3, p = STW_TIP.get(T); if (p && t > p[3] && t - p[3] < 0.2 && hyp3(R1.c[o] - p[0], R1.c[o + 1] - p[1], R1.c[o + 2] - p[2]) > STO19_TVS * (t - p[3])) STW_LASH.set(T, t);   // (a lashing tip is given the same berth, its last third)
         STW_TIP.set(T, [R1.c[o], R1.c[o + 1], R1.c[o + 2], t]); } } }
@@ -14397,7 +14444,7 @@ function stwPrep(t, W) {
     for (const RG of [T.rings, T.mesh2 && T.mesh2.visible ? T.rings2 : null]) { if (!RG) continue;
       let pv = qh19 > 0 && STO19_CL ? STW_RPV.get(RG) : null; if (qh19 > 0 && STO19_CL && (!pv || pv.length < RG.n * 3)) { pv = null; STW_RPV.set(RG, new Float32Array(RG.c.length)); }
       for (let q = 0; q < RG.n; q++) { const tw19 = Math.max(tw0, q > 0.66 * RG.n ? twL : 0);
-        if (qh19 > 0) { const rd = STO19_CL ? RG.r[q] * (q < 2 ? 1.7 : 1.2) : RG.r[q];   // (sto19 clench: as drawn (sph18: up to 1.16 r along it, 1.7 r at the root), and where it will be: these are last frame's rings)
+        if (pt19) { const rd = STO19_CL ? RG.r[q] * (q < 2 ? 1.7 : 1.2) : RG.r[q];   // (sto19 clench: as drawn (sph18: up to 1.16 r along it, 1.7 r at the root), and where it will be: these are last frame's rings)
           stwTS.add(RG.c[q * 3], RG.c[q * 3 + 1], RG.c[q * 3 + 2], rd + STO19_TPP + tw19);
           if (pv) { const vx = RG.c[q * 3] - pv[q * 3], vy = RG.c[q * 3 + 1] - pv[q * 3 + 1], vz = RG.c[q * 3 + 2] - pv[q * 3 + 2]; if (vx * vx + vy * vy + vz * vz > 1e-4 && vx * vx + vy * vy + vz * vz < 0.09) stwTS.add(RG.c[q * 3] + vx, RG.c[q * 3 + 1] + vy, RG.c[q * 3 + 2] + vz, rd + STO19_TPP + tw19); } }
         _stwP.set(RG.c[q * 3], RG.c[q * 3 + 1], RG.c[q * 3 + 2]); const rr = RG.r[q] + STW_GAP * 1.2 + STO19_TSH * qh19, sq = stoAxisS(_stwP), jc = (sq - STW_SA) / STW_DS, dj = Math.ceil((rr + tw19) / (STW_DS * STO_AX.L));
@@ -14428,7 +14475,8 @@ function stoWaveApply(t, near) {
   const sc19 = qH > 0 && STW.her ? stwSightSet() : false;
   const ol19 = sc19 && STO19_CL; if (ol19) stwOutlineSet();
   STW.ry = sc19 && STO19_RAY ? qH : 0; STW.pH = pH;   // (sto19: the ray press, on what is drawn: stwRayShow)
-  if (!(Wv.rings.length || Wv.crush > 0 || Wv.clamp > 0 || Wv.churn > 0 || Wv.exitShut > 0 || qH > 0)) { STW.n = 0; return; }
+  const pe19 = stoPeriEnv(t);
+  if (!(Wv.rings.length || Wv.crush > 0 || Wv.clamp > 0 || Wv.churn > 0 || Wv.exitShut > 0 || qH > 0 || pe19 > 0)) { STW.n = 0; return; }
   stwPrep(t, Wv);
   const py = poolYAt(t), cp = GUT_REST.lens || cam.position, lens = gutS.lensIn || !!GUT_REST.lens, dX = STO_AX.d.x, dY = STO_AX.d.y, dZ = STO_AX.d.z, aX = STO_AX.A.x, aY = STO_AX.A.y, aZ = STO_AX.A.z, L = STO_AX.L;
   let moved = 0;
@@ -14439,7 +14487,7 @@ function stoWaveApply(t, near) {
     let wH = 0; if (qH > 0 && STW.her && (STW.dt > 0 || !STO19_LP)) {   // (not on a frame with no time step (a seek, a re-step): taken at once, without its low-pass and rate cap, the hold closed 1.6 m over the lens at 124.6 (still_ab); after a seek it closes at its capped rate once play resumes)
       const fh = clamp((s - STW_SA) / STW_DS, 0, NS - 1.001), jh = Math.floor(fh); wH = qH * (STW_PR[jh] + (STW_PR[jh + 1] - STW_PR[jh]) * (fh - jh)); }   // (sto19: the clench's hold, where she lies)
     const qx = Wv.exitShut * sst((s - 0.88) / 0.1);                            // the exit: the far pole puckers shut round the axis
-    if (q <= 0 && qx <= 0 && wH <= 0) continue;
+    if (q <= 0 && qx <= 0 && wH <= 0 && pe19 <= 0) continue;
     const wet = sm(py - 0.01, py + 0.1, y); q *= wet;                         // (not below the acid: the floor and the pool's rim stay; in over the first 10 cm above it)
     if (lens) { const dl = hyp3(x - cp.x, y - cp.y, z - cp.z); if (dl < 0.8) q *= sst((dl - 0.32) / 0.48); }   // (never closing over the lens)
     STO_RGS[vi] = Math.min(1, rq * wet * 1.1);                                 // (a ring's muscle shows dark: 12a's shading)
@@ -14461,9 +14509,17 @@ function stoWaveApply(t, near) {
       if (!(STW.dt > 0) || ds < 0) ds = dn; else { ds += (dn - ds) * (1 - Math.exp(-STW.dt / STO19_TAU)); if (ds < STW_HD[o2] - STO19_VO * STW.dt) ds = STW_HD[o2] - STO19_VO * STW.dt; if (ds > STW_HD[o2] + STO19_VC * STW.dt) ds = STW_HD[o2] + STO19_VC * STW.dt; }
       ds = Math.max(0, Math.min(ds, r - Math.max(STW_RMIN * 0.5, stwTentAt(j0, j1, f, vx, vy, vz), STW.her ? hh : 0))); STW_HD[o2] = ds; rn = Math.min(r - ds, rn0); }   // (never further out than the wall without the clench)
     else if (STO19_LP) STW_HD[vi] = -1;
+    if (pe19 > 0) { const u = vx * STW_E1.x + vy * STW_E1.y + vz * STW_E1.z, w2 = vx * STW_E2.x + vy * STW_E2.y + vz * STW_E2.z, lw = lens ? sst((hyp3(x - cp.x, y - cp.y, z - cp.z) - 0.4) / 0.5) : 1;
+      const dP0 = stoPeriAt(t, s, Math.atan2(w2, u)) * wet * lw, dP = Math.min(dP0, Math.max(0, r - tg - 0.02));
+      if (dP0 < 0 && rn >= r - 1e-5 && t > T_FALL) rn = r + Math.min(STO19_POM, -dP0) * sm(T_FALL, T_FALL + 1, t) * sm(0.6, 1.2, hyp3(x - STO_TOP.x, y - STO_TOP.y, z - STO_TOP.z));   // (between crests: out, where nothing else holds it in; not before she is down in it: out round the neck while her tail was still in the throat, 65.85)
+      const ct = hyp3(x - STO_TOP.x, y - STO_TOP.y, z - STO_TOP.z);   // (not round the cardia's mouth: she comes through it (66.0, her tail))
+      let dQ = Math.min(dP * sm(0.6, 1.2, ct), Math.max(0, r - stwTentAt(j0, j1, f, vx, vy, vz) - 0.02));
+      if (dQ > 1e-4 && dQ > r - rn) for (let it = 0; it < 4; it++) { const kq = (r - dQ) / r, ux = cx + dX * al + vx * kq, uy = cy + dY * al + vy * kq, uz = cz + dZ * al + vz * kq;
+        if ((BP.t === null || stoSDw(ux, uy, uz) >= 0.06) && !stwTS.hit(ux, uy, uz)) break; dQ = it === 3 ? 0 : dQ * 0.5; }   // (never onto her drawn surface (her ears' and tail's pads, 124.9) nor into a tentacle (125.15))   // (never onto her drawn surface: her ears' and tail's pads stand outside her outline (124.9, -58 mm))
+      if (dQ > 1e-4) { rn = Math.min(rn, r - dQ); STO_RGS[vi] = Math.max(STO_RGS[vi], Math.min(1, 0.85 * stoPeriCrest(t, s) * wet * Math.min(1, pe19))); } }   // (sto19 r20: the churn that never stops; its crest's muscle shows dark)
     const pw = wH > 0 && STO19_PK > 0 && gutS.lensIn ? STO19_PK * wH * pH * wet * (lens ? sst((hyp3(x - cp.x, y - cp.y, z - cp.z) - 0.32) / 0.48) : 1) * (sc19 ? sm(0.4, 0.6, hyp3(x - _s19S.a[1].x, y - _s19S.a[1].y, z - _s19S.a[1].z)) : 1) : 0;   // (not round her head: it pressed through her crown, 127.55)
-    if (rn >= r - 1e-5 && pw <= 0 && !(STW_PD && (STW_PD[vi * 3] || STW_PD[vi * 3 + 1] || STW_PD[vi * 3 + 2]))) continue;
-    const k = Math.min(1, rn / r); let nx = cx + dX * al + vx * k, ny = cy + dY * al + vy * k, nz = cz + dZ * al + vz * k;
+    if (rn >= r - 1e-5 && rn <= r + 1e-5 && pw <= 0 && !(STW_PD && (STW_PD[vi * 3] || STW_PD[vi * 3 + 1] || STW_PD[vi * 3 + 2]))) continue;
+    const k = rn > r ? rn / r : Math.min(1, rn / r); let nx = cx + dX * al + vx * k, ny = cy + dY * al + vy * k, nz = cz + dZ * al + vz * k;
     if (STO19_PK > 0 && STW_PD) {   // (sto19, issue 18: the squeeze presses onto her trunk: drawn toward the nearest of her torso's capsules to STO19_PM off it,
       //  in full within STO19_PN and fading out by STO19_PF (monotone in the distance: the sheet never folds); low-passed and rate-capped as the
       //  hold; never into a tentacle's rings (stwTS), and never into her drawn surface, the tail's fur and her braid included (stoSDw))
@@ -15727,6 +15783,39 @@ function gulClSpanS(t, hm, rows, GC, GT) { const S = gulClSpan(hm, rows, GC, GT)
   if (L.t !== t) { const fresh = L.t === null || t < L.t - 1e-6 || t - L.t > 0.1; if (fresh) { L.a = S[0]; L.b = S[1]; } else { const k = 1 - Math.exp(-(t - L.t) / GUL_SPANTAU); L.a += (S[0] - L.a) * k; L.b += (S[1] - L.b) * k; } L.t = t; }
   S[0] = L.a; S[1] = L.b; return S; }
 const gulSoftLim = (r, lim) => { const d = r - lim + 0.5 * GUL_SLK; return d <= 0 ? r : d < GUL_SLK ? r - d * d / (2 * GUL_SLK) : lim; };
+/* round 20 (clamp18, "peri-vis"): the waves made to READ. localStorage `snaptrap-peri-vis` = "on" (default) | "classic". User: "the gullet
+   doesn't seem to have waves at all". Measured (v41.06, film lens): only 4 waves (PERI_TC, ~8 s apart), and on her the crest's wall (150-180 mm
+   off the axis) was no tighter than the wall already lying on her (stretch min 137-160): no visible pinch, the "bulge" either side her own
+   shape. This pass, on the wall alone (gulWave's rings stay as they are: the pose, the audio, the spray and the shot timing read them):
+   * extra crests (PERI_VTC) between the four, every ~2.6-3.3 s, each travelling down the tube past her by the same law (periRel, periMs);
+   * at every extra crest the wall is laid down onto her drawn, squashed body (the pinch: the four have their own crush);
+   * round every crest, the four and the extra, the flesh shoved ahead of it and left behind it bulges out PV_A (7 cm) along her stretch.
+   Smooth in t, pure in t (seek-safe); after the hold (never into her: the pinch stops PERI_SMG off her, the bulge only goes out). */
+const PERI_VIS = GUL_PERI && (() => { try { return localStorage.getItem("snaptrap-peri-vis") !== "classic"; } catch (e) { return true; } })();
+const PV_A = 0.07, PV_DB = 0.3, PV_SB = 0.13, PV_SP = 0.11, PV_PIN = 0.9, PV_HER = 1.0, PV_MG = 0.012, PV_TS = 0.12, PV_T = { t: null };
+let PV_X = null, PV_V = null;
+const PERI_VTC = (() => { if (!PERI_VIS) return []; const T = PERI_TC, o = []; for (let k = 0; k + 1 < T.length; k++) { const g = T[k + 1] - T[k], n = Math.max(0, Math.round(g / 2.75) - 1); for (let q = 1; q <= n; q++) o.push(T[k] + g * q / (n + 1)); } return o; })();
+const _pvC = [];
+function periVisCrests(t) { const L = _pvC; L.length = 0; const on = periOn(t) * (1 - gulSlamW(t)); if (on <= 0) return L; let ms = NaN;
+  const add = (tc, x) => { const u = t - tc; if (u < -12 || u > 12) return; const r = periRel(u); if (r <= -PERI_BORN || r >= PERI_GONE) return;
+    const d = on * sst((r + PERI_BORN) / 0.4) * (1 - sst((r - PERI_GONE + 0.6) / 0.6)); if (d <= 1e-4) return; if (ms !== ms) ms = periMs(t); L.push(ms + r, d, x); };
+  for (const tc of PERI_TC) add(tc, 0); for (const tc of PERI_VTC) add(tc, 1); return L; }
+function periVis(t, rows, cols, base, iR, WS, GC, GT) { const C = periVisCrests(t), dt = t - PV_T.t, fr = PV_T.t === null || !(dt >= 0 && dt <= 0.1); PV_T.t = t; if (!C.length) return; const hm = herM(t);
+  if (!PV_X || PV_X.length !== rows * cols) { PV_X = new Float32Array(rows * cols); PV_V = new Float32Array(rows * cols); }
+  for (let i = 1; i < rows - 1; i++) { const um = i / (rows - 1) * GUL_LEN, wh = 1 - sm(PV_HER, PV_HER + 0.35, Math.abs(um - hm - 0.1)); if (wh <= 0) continue;
+    let bu = 0, pn = 0; for (let c = 0; c < C.length; c += 3) { const d = um - C[c], de = C[c + 1]; bu = Math.max(bu, de * (Math.exp(-(((d - PV_DB) / PV_SB) ** 2)) + Math.exp(-(((d + PV_DB) / PV_SB) ** 2)))); if (C[c + 2]) pn = Math.max(pn, de * Math.exp(-((d / PV_SP) ** 2))); }
+    bu *= wh * (1 - Math.min(1, pn * 1.5)); pn *= wh * PV_PIN; if (bu < 1e-4 && pn < 1e-3) continue;
+    const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], tx = GT[i * 3], ty = GT[i * 3 + 1], tz = GT[i * 3 + 2], near = pn >= 1e-3 && gsqFineNear(cx, cy, cz, tx, ty, tz, 0.06);
+    for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, ux = (base[o] - cx) * iR, uy = (base[o + 1] - cy) * iR, uz = (base[o + 2] - cz) * iR, r0 = hyp3(WS[o] - cx, WS[o + 1] - cy, WS[o + 2] - cz); let r = r0 + PV_A * bu;
+      if (near) { const mg = PERI_SMG + PV_MG, rmin = 0.6 * r0, sd = (m) => gsqFineSD(cx + ux * m, cy + uy * m, cz + uz * m, tx, ty, tz); let hi = r0;   // (marched in from the wall: the first
+        if (sd(r0) >= mg) { let lo = r0; for (hi = r0; hi > rmin; ) { const m = Math.max(rmin, hi - 0.01); if (sd(m) < mg) { lo = m; break; } hi = m; }   //  contact stops it, her off the axis too (her feet:
+          if (lo < hi) for (let it = 0; it < 6; it++) { const m = (lo + hi) / 2; if (sd(m) >= mg) hi = m; else lo = m; } }   //  closing a spoke that started clear of her went through them, 43.7))
+        const vi = i * cols + j; if (fr || !(PV_X[vi] > 0)) { PV_X[vi] = hi; PV_V[vi] = 0; } else if (dt > 0) { const w = 2 / PV_TS, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = PV_X[vi] - hi, k = (PV_V[vi] + w * c) * dt; PV_V[vi] = (PV_V[vi] - w * k) * e; PV_X[vi] = hi + (c + k) * e; }
+        if (PV_X[vi] > hi) hi = PV_X[vi];   // (its contact, critically damped ~PV_TS, and never in past this frame's: the first contact jumping from limb to limb shook it, 43-45 s)
+        r = lerp(r, Math.min(r0, hi), pn); } else if (PV_X) PV_X[i * cols + j] = 0;
+      const f = r / (r0 || 1e-6); WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
+    const o0 = i * cols * 3, oe = (i * cols + cols - 1) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; }
+  GSQ_FSN = -1; }
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, thT = near ? gulThrClamp(t) : 0, thC = near ? Math.max(thT, gulGulClamp(t)) : 0, caC = near ? gulCarClamp(t) : 0, slvK = near ? 1 - slvGulOn(t) : 0, wrapB = near ? lerp(gulWrap(t), 1, pulseZone(t)) : 0, wrap0 = lerp(wrapB, 1, thC) * slvK;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
@@ -15889,6 +15978,7 @@ function gulPass(t, write) {
       for (let it = 0; it < 9; it++) { const m = (lo + hi) / 2; if (gsqFineSD(cx + ux * m, cy + uy * m, cz + uz * m, tx, ty, tz) >= mg) hi = m; else lo = m; }
       WS[o] = cx + ux * hi; WS[o + 1] = cy + uy * hi; WS[o + 2] = cz + uz * hi; PERI_HOLD[i * cols + j] = 1; }
     const o0 = i * cols * 3, oe = (i * cols + cols - 1) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; }
+  if (PERI_VIS && gutS.body && gsqFine(t).n > 0) periVis(t, rows, cols, base, iR, WS, GC, GT);
   if (GUL_PERI) GSQ_FSN = -1;
   slvGul(t);                                                                 // the contact sleeve round her, and the tube's skin onto it (12a1)
   sbShow(W, 0, 0, 0, 1, 1, 1);
@@ -19289,7 +19379,21 @@ const sm = (a, b, x) => sst((x - a) / (b - a)), lerp = (a, b, f) => a + (b - a) 
 function hash(i, s) { let h = (Math.imul(i | 0, 374761393) + Math.imul((s | 0) + 7, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 function n1(x, s) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hash(i, s), hash(i + 1, s), u) * 2 - 1; }
 const s2l = (h) => new THREE.Color(h).convertSRGBToLinear();
-const U = { uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 }, uAcidK: { value: 0 } };   // (uAcidK: r18d batch 9, 12dz SPW_LIT: the acid's own amber glow, for the everter's spit; 0 = as before)   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
+/* fix18 r21 (the user: "the quality on the spewers is way lower than the lab you did"): SPW_LAB (snaptrap-spwlab, default on; off = v41.06):
+   the heads in the lab's own look. Detailed: the lab's material (Physical, roughness from the shader, clearcoat 0.6 / 0.22) and the lab's
+   tone curve and sRGB encoding on the head's own pixels (the film draws linear with no curve, so the head's s2l colours came out ~2.4x dark in
+   the mid-tones). PS1: Phong kept (faceted, no bump), the same curve, a broad warm sheen, not the x0.55 darkening */
+const SPW_LAB = (() => { try { return localStorage.getItem("snaptrap-spwlab") !== "off"; } catch (e) { return true; } })();
+const LAB_OUT = `
+vec3 spwRRT(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+uniform vec3 uLab;
+vec3 spwLabOut(vec3 c) {
+  const mat3 AI = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+  const mat3 AO = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+  c = clamp(AO * spwRRT(AI * (c * (uLab.x / 0.6))), 0.0, 1.0); c = pow(c, vec3(uLab.y)) * (1.0 + uLab.z);   // (y > 1: the darks deepened against the VHS lift, no clipping; z: a gain)
+  return mix(c * 12.92, 1.055 * pow(c, vec3(0.41667)) - 0.055, step(0.0031308, c)); }
+`;
+const U = { uLab: { value: new THREE.Vector3(PS ? 0.32 : 0.5, 1.2, 0.0) }, uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 }, uAcidK: { value: 0 } };   // (uAcidK: r18d batch 9, 12dz SPW_LIT: the acid's own amber glow, for the everter's spit; 0 = as before)   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
 const NOISE = `
 float h3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -19380,21 +19484,26 @@ const ACID_COLOR = `{
 
 /* the film's version of the concept's shader patch: Phong (its lights), the gloss set per fragment (specularStrength from the shader's
    roughness), the bump (not on ps1), a warm rim off the dark roof, and the highlight kept warm whatever gel lights it (12dz SPR_GLINT) */
-function patchCommon(sh, pars, color, tube, rim) {
-  sh.uniforms.uTime = U.uTime; sh.uniforms.uSSS = U.uSSS; sh.uniforms.uRimK = U.uRimK; sh.uniforms.uAcidK = U.uAcidK;
+function patchCommon(sh, pars, color, tube, rim, lab) {
+  sh.uniforms.uLab = U.uLab; sh.uniforms.uTime = U.uTime; sh.uniforms.uSSS = U.uSSS; sh.uniforms.uRimK = U.uRimK; sh.uniforms.uAcidK = U.uAcidK;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (tube ? 'varying vec3 vSt; varying vec3 vX;' : VERT_PARS))
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (tube ? 'vSt = vec3(uv.y, uv.x * 6.2831853, 5.0); vX = vec3(0.0, uv.y * 0.3, 0.01);' : 'vSt = aSt; vX = aX;'));
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec3 vX; uniform float uTime; uniform float uSSS; uniform float uRimK; uniform float uAcidK;\n' + NOISE + pars)
-    .replace('#include <color_fragment>', '#include <color_fragment>\n' + color + (PS && rim ? '\ndiffuseColor.rgb *= 0.55;' : ''))   // (ps1: its flat light lit flesh candy pink; as 12dz's classic stalk)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec3 vX; uniform float uTime; uniform float uSSS; uniform float uRimK; uniform float uAcidK;\n' + NOISE + (lab ? LAB_OUT : '') + pars)
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + color + (PS && rim && !lab ? '\ndiffuseColor.rgb *= 0.55;' : ''))   // (ps1: its flat light lit flesh candy pink; as 12dz's classic stalk)
     .replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nspecularStrength = clamp(1.3 - 1.7 * gRough, 0.04, 1.0);')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (PS ? '' : 'normal = perturbN(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)) * gBump, faceDirection);'))
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gSSS;' + (rim ? '\ntotalEmissiveRadiance += vec3(0.5, 0.2, 0.13) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6) * 0.5 * uRimK * diffuseColor.rgb;' : ''))
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gSSS;' + (rim ? '\ntotalEmissiveRadiance += ' + (lab ? 'vec3(0.62, 0.16, 0.2) * 1.3' : 'vec3(0.5, 0.2, 0.13)') + ' * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6) * 0.5 * uRimK * diffuseColor.rgb;' : ''))
     .replace('#include <aomap_fragment>', 'reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(0.95, 0.76, 0.55);\n#include <aomap_fragment>');
+  if (lab) sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = spwLabOut(gl_FragColor.rgb);\n#include <tonemapping_fragment>')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = gRough;')
+    .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\nmaterial.specularShininess = 14.0; material.specularColor = vec3(0.3, 0.24, 0.21);')   // (ps1: the lab's broad sheen, whatever 16a/16b set)
+    .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef CLEARCOAT\nclearcoatNormal = normalize(mix(clearcoatNormal, normal, 0.85));\n#endif');
 }
 const phong = (o) => new THREE.MeshPhongMaterial(Object.assign({ color: 0xffffff, specular: 0x8c6e6e, shininess: PS ? 10 : 60, side: THREE.DoubleSide }, o));
 function fleshMat(fill) {
-  const m = phong({}); m.extensions = { derivatives: true };
-  chainShader(m, 'sphflesh', (sh) => { sh.uniforms.uFill = fill; patchCommon(sh, 'uniform float uFill; float gH, gRough, gBump; vec3 gSSS;\n', FLESH_COLOR, false, true); });
+  const m = SPW_LAB && !PS ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.22, side: THREE.DoubleSide })
+    : phong({}); m.extensions = { derivatives: true };
+  chainShader(m, SPW_LAB ? 'sphfleshL' : 'sphflesh', (sh) => { sh.uniforms.uFill = fill; patchCommon(sh, 'uniform float uFill; float gH, gRough, gBump; vec3 gSSS;\n', FLESH_COLOR, false, true, SPW_LAB); });
   return m;
 }
 const acidMk = (tube, film) => { const m = phong({ specular: 0xb09070, shininess: PS ? 10 : 90, transparent: true, side: THREE.FrontSide }); m.extensions = { derivatives: true }; m.depthWrite = !film;
@@ -19841,7 +19950,7 @@ function frame(sp, c, t, PC, PR, n, BG, k) {
   sp.Mw.copy(sp.M).multiplyScalar(k).add(sp.g.position);
 }
 function hide(sp) { sp.g.visible = sp.w.visible = false; }
-return { mk, frame, hide, U, MATS, acidMat, acidTube, acidFilm, mucusMat, Surf, hash, n1, S0, S1 };
+return { mk, frame, hide, U, MATS, LAB: SPW_LAB, acidMat, acidTube, acidFilm, mucusMat, Surf, hash, n1, S0, S1 };
 })();
 /* ===== 12dz_sprayers.js ===== */
 /* ---------- round 18 (session "acid18"): the sprayers, the stomach from her landing to the dark ----------
@@ -20228,6 +20337,30 @@ function spwLights(t) {
   _kW.copy(_kH).addScaledVector(_kC, -1.0).sub(STO).normalize(); sprWall(_kW, t, _kW);   // (the wall behind the head, seen past it from the lens)
   if (SPW_GLOW) SPW_GLOW.p.value.copy(_kW);
   spwWallL.position.copy(_kW).lerp(STO, 0.5 / Math.max(0.6, _kW.distanceTo(STO))).add(new V(0, 0.1, 0));
+}
+/* fix18 r21 (12dy SPW_LAB, the lab's look): the lab's lights on the head the lens is on. A warm-white key SPOT (the lab's lamp: 1.6 m off,
+   from the stomach's middle and above, a fixed world direction, so a cut never swings it; its cone sized to the head, so her face stays out
+   of it). spwKeyL stays as it was (it lights her too: her look unchanged); the lab's red rim is 12dy's shader rim, in the lab's red. The head is the largest on screen (>= 6% of frame
+   height, full at 12%), kept for the whole shot; the light eases with that size, never steps. Ps1 and detailed both */
+const SPW_LABL = !!spwKeyL && !!SPHD.LAB, spwLabK = SPW_LABL ? new THREE.SpotLight(0xffe8dc, 0, 5, 0.3, 0.7, 1.6) : null;
+if (spwLabK) scene.add(spwLabK, spwLabK.target);
+const _lb9A = new V(), _lb9B = new V(), SPW_LABS = { shot: null, i: -1, dir: new V(0, 1, 0) };
+function spwLabSize(i) { const st = SPW_ST[i]; if (!st.on) return 0; _lb9A.copy(st.H).applyMatrix4(cam.matrixWorldInverse); if (_lb9A.z > -0.05) return 0;
+  _lb9B.copy(st.H).project(cam); if (Math.abs(_lb9B.x) > 1.2 || Math.abs(_lb9B.y) > 1.2) return 0;
+  return (0.2 * (st.k || 1)) / (-_lb9A.z * Math.tan(cam.fov * Math.PI / 360)); }   // (fraction of frame height, roughly: the head's ~0.2 m bulb)
+function spwLabLights(t) {
+  let i = SPW_LABS.i; const sz = SPW.map((_, j) => spwLabSize(j));
+  if (SPW_SHOT.name !== SPW_LABS.shot || i < 0 || sz[i] < 0.04) { SPW_LABS.shot = SPW_SHOT.name; i = -1; let b = 0.04; sz.forEach((v, j) => { if (v > b) { b = v; i = j; } }); SPW_LABS.i = i;
+    if (i >= 0) { const H = SPW_ST[i].H; _lb9A.copy(STO).add(new V(0, 1.2, 0)).sub(H).normalize(); _lb9B.copy(cam.position).sub(H).normalize();   // (the lab's lamp: lens side and above; fixed for the shot, from its first frame)
+      SPW_LABS.dir.copy(_lb9A).add(_lb9B).add(new V(0, 0.6, 0)).normalize(); } }
+  if (i < 0) { spwLabK.intensity = 0; return; }
+  const st = SPW_ST[i], k = st.k || 1, w = sm(0.06, 0.12, sz[i]), hw = headW();
+  _lb9A.copy(SPW_LABS.dir);
+  spwLabK.position.copy(st.H).addScaledVector(_lb9A, 1.6); spwLabK.target.position.copy(st.H); spwLabK.target.updateMatrixWorld();
+  spwLabK.angle = Math.atan((0.24 * k) / 1.6) + 0.04;
+  _lb9B.copy(hw).sub(spwLabK.position); const dh = _lb9B.length(), ang = Math.acos(Math.min(1, Math.max(-1, _lb9B.dot(_lb9A.clone().negate()) / Math.max(dh, 1e-4))));
+  const face = dh < 2.1 ? sm(spwLabK.angle * 0.9, spwLabK.angle * 1.6, ang) : 1;   // (her face out of the cone: the key fades as the cone nears it)
+  spwLabK.intensity = (LOOK.ps1 ? 3.0 : 5.5) * w * face;
 }
 const SPW_TI = (t) => SPW_CALM ? t * 0.55 + 2.0 : t, SPW_IA = SPW_CALM ? 0.75 : 1;
 const SPW_VE = [], SPW_VE0 = [], _veT = [], _veP = [];
@@ -20899,11 +21032,11 @@ function sprayFrame(t, xr) {
   const [coat, run] = on || (escapeAt === null && t < T_AFTER) ? sprCoat(t) : [0, 0], dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0;
   SPRU.uSprCoat.value.set(coat * (1 - afterOut(t)), run, t, LOOK.ps1 ? 1 : 0); SPRU.uSprC.value.setRGB(...(SPW_AMBER ? [0.34, 0.19, 0.04] : [0.3, 0.27, 0.08])).multiplyScalar(1 - 0.6 * dark);   // (batch 5: bile amber under the heads, not olive)
   SPR_DBG.coat = coat;
-  if (!on) { if (spwKeyL) spwKeyL.intensity = spwWallL.intensity = 0; if (SPW_GLOW) SPW_GLOW.c.value.w = 0; if (spwKeyL && SPW_EVC) SPHD.U.uAcidK.value = 0; return; }
+  if (!on) { if (spwLabK) spwLabK.intensity = 0; if (spwKeyL) spwKeyL.intensity = spwWallL.intensity = 0; if (SPW_GLOW) SPW_GLOW.c.value.w = 0; if (spwKeyL && SPW_EVC) SPHD.U.uAcidK.value = 0; return; }
   const T0 = performance.now(); if (BP.t !== t) updateBodyProxy();
   const py = poolYAt(t); sprUsed = 0; sprFilmUsed = 0;
   for (let i = 0; i < SPW.length; i++) spwFrame(SPW[i], i, t, py);
-  spwLights(t);
+  spwLights(t); if (spwLabK) spwLabLights(t);
   if (SPHD) { SPHD.U.uTime.value = t; for (let i = 0; i < SPW.length; i++) spwGushH(SPW[i], i, t, py); evbDraw(t, py); }
   else for (let i = 0; i < SPW.length; i++) spwGush(SPW[i], i, t, py);
   sprSpray(t, py);
@@ -23483,7 +23616,14 @@ function c19Spew(list) { let on = false; try { on = SPEW21 && EVS_ON; } catch (e
 // strikes, out of "The walls close in" (0.74 s, still 0.59 s); "Spat back (wide)" and its spit untouched)
 function c19RingHit(list) { const i = list.findIndex((s) => s[0] === "The ring hits (her face)"); if (i < 1) return list; const s = list[i], p = list[i - 1], nx = list[i + 1];
   if (!nx || nx[1] - s[1] >= 0.6 || s[1] - p[1] < 0.7) return list; const out = list.slice(); out[i] = [s[0], s[1] - 0.15, ...s.slice(2)]; return out; }
-function c19FaceSects(list) { if (CAM19) list = c19RingHit(c19Spew(list)); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] && !CAM19_FSECT_OVR.has(s[0]) ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
+// (qa20 Q52: "From below: her legs kick" had the collar's own section lens and aim (her chest and head): the same picture as "The collar
+// (section)" and her legs below the frame's foot: the same side of the cut, the lens moved down her by as much as the aim, which is her
+// knees (her hips to her boots): her legs kicking fill the frame, the collar's ring at the top)
+function c19Legs(list) { const i = list.findIndex((s) => s[0] === "From below: her legs kick"); if (i < 0 || !list[i][4]) return list; const s = list[i];
+  const lens = () => { const r = s[2](); if (!r[0]) return r; const kn = wp(R.legL.kn).lerp(wp(R.legR.kn), 0.5), ft = wp(R.legL.ft).lerp(wp(R.legR.ft), 0.5), T = kn.clone().lerp(ft, 0.55);
+    const L = r[0].clone().add(T.clone().sub(r[1])).add(up(0.05)); bodyPushOut(L, 0.3); c19Ease("c19legL", L, t, 0.3); c19Ease("c19legT", T, t, 0.3); return [L, T, ...r.slice(2)]; };
+  const out = list.slice(); out[i] = [s[0], s[1], lens, ...s.slice(3)]; return out; }
+function c19FaceSects(list) { if (CAM19) list = c19Legs(c19RingHit(c19Spew(list))); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] && !CAM19_FSECT_OVR.has(s[0]) ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
 // ("Her face: it is choosing": she faces the near wall, so every face lens was clamped round behind her (her hand and the machete's handle over
 // her face): the X-ray face lens of "Her face, under it" (c19FaceXr, beyond the wall, three-quarter on her face, through a plane cut of it)
 const C19_XR_SLOW = { "Die, just die (her face)": [1.2, 0.45] };
@@ -24067,12 +24207,18 @@ function shotAt(t, P) {
     const pos2 = her.clone().addScaledVector(side, 1.1).addScaledVector(away, 0.7).add(up(0.28)), look2 = her.clone().add(up(0.35));
     const pos3 = her.clone().addScaledVector(away, -0.3).add(up(2.6 + 0.3 * sm(escapeAt + 3, escapeAt + 8, t))), look3 = her.clone().add(up(0.2));
     const u3 = sm(escapeAt + 5.0, escapeAt + 6.0, t);
+    if (CAM19 && t >= escapeAt + 0.1) {   // (cam19, qa20 E3: a late press (21.0): for 2.3 s the lens left the throat for the pit's rim, not her: a petal, a vine, then only her tail: a cut, 0.1 s after the escape, to her from the side, a little above her, held as she claws out (eased 0.25 s), then the ending's rise as before)
+      const P2 = her.clone().addScaledVector(side, 1.6).addScaledVector(away, 1.2).add(up(1.3)), K2 = her.clone().add(up(0.3)); c19Ease("c19escL", P2, t, 0.25); c19Ease("c19escT", K2, t, 0.25);
+      return [P2.lerp(pos3, u3), K2.lerp(look3, u3)]; }
     return [outOfPit(a[0], pos1, u).lerp(pos2, u2).lerp(pos3, u3), a[1].clone().lerp(look1, u).lerp(look2, u2).lerp(look3, u3)];
   }
   const lookPit = sm(escapeAt + 0.4, escapeAt + 0.9, t) * (1 - sm(escapeAt + 1.3, escapeAt + 2.0, t));
   const pos = her.clone().setY(0).addScaledVector(away, 2.4).addScaledVector(side, 1.5).add(new V(0, 1.6, 0));
   const look = her.clone().add(new V(0, 0.3, 0)).lerp(PIT.clone().add(new V(0, 0.4, 0)), 0.35 + 0.35 * lookPit);
   const u = sm(escapeAt, escapeAt + 0.7, t);
+  if (CAM19) {   // (cam19, qa20 E5: the escaped ending's last picture before the card was a leaf across the lower half, her small behind it: a cut at +2.0 s to her from behind, 2 m back along her run and 1.3 m up, aimed ahead of her: she runs clear into the trees, the ferns at the frame's edges)
+    const w = t >= escapeAt + 2.0 ? 1 : 0; if (w > 0) { const rv = her.clone().sub(poseBase(t - 0.3).hip).setY(0); if (rv.lengthSq() < 1e-4) rv.copy(away).negate(); rv.normalize(); c19Ease("c19e5V", rv, t, 0.5); rv.normalize(); const P5 = her.clone().addScaledVector(rv, -2.0).add(up(1.3)), K5 = her.clone().addScaledVector(rv, 0.8).add(up(0.3)); c19Ease("c19e5L", P5, t, 0.3); c19Ease("c19e5T", K5, t, 0.3);
+      return [outOfPit(a[0], pos, u).lerp(P5, w), a[1].clone().lerp(look, u).lerp(K5, w)]; } }
   return [outOfPit(a[0], pos, u), a[1].clone().lerp(look, u)];
 }
 /* the lens leaving the pit for an escape shot: from a lens down in the throat a straight line would cross the funnel wall and the petals,
@@ -26563,6 +26709,7 @@ const SETUP_LIST = [
   ["snaptrap-open-phase", "Her struggle keeps its timing when shots are inserted (round 21)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-ease", "Opening: joint pops eased", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-esc", "Escape endings: blended from her live pose", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-streaks", "Bursts: short dirt and amber streaks, no white dots (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-r22", "Opening shot fixes (round 22): the face shot in the taunt 0.8 s, she is in frame from the first frame over the lip", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-gulp", "The gulp look (a held second in the throat's mouth)", [["on", "On: 1 s longer; the funnel's gulp seen from above"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],
@@ -26574,6 +26721,7 @@ const SETUP_LIST = [
   ["snaptrap-cardiashot", "Cardia side shot (slam)", [["1.75", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sph", "Classic grip style (needs Grip (sphincters): Classic)", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
   ["snaptrap-bold-gul", "Gullet", [["peri", "Peristalsis (waves crush and release)"], ["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
+  ["snaptrap-peri-vis", "Gullet waves (peristalsis)", [["on", "Every ~2.7 s: the crest pinches her, the wall bulges either side"], ["classic", "Classic (4 waves, v41.06)"]], "Throat and gullet"],
   ["snaptrap-peri-folds", "Folds section (peristalsis)", [["early", "Starts 1.5 s earlier (longer film)"], ["classic", "Classic timing"]], "Throat and gullet"],
   ["snaptrap-gul-sacs", "Gullet side chambers in the folds (peristalsis)", [["shut", "Drawn shut on her"], ["open", "Open beside her (v40.81)"]], "Throat and gullet"],
   ["snaptrap-gul-legs", "Gullet hold on her legs (peristalsis)", [["held", "Shins and feet held too"], ["loose", "Shins loose (v40.90)"]], "Throat and gullet"],
@@ -26626,7 +26774,10 @@ const SETUP_LIST = [
   ["snaptrap-evx", "Everters evert further, each in its own lane", [["on", "On"], ["off", "Off (v40.74)"]], "Stomach"],
   ["snaptrap-spwcalm", "Spewers: calmer sway", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
   ["snaptrap-spwlit", "Spewers: lit heads", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
+  ["snaptrap-spwlab", "Spewers: the lab's look (material, tone, key light)", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
   ["snaptrap-nodots", "Spray drops last half a second (no floating dots)", [["on", "On"], ["off", "Off (v40.41)"]], "Stomach"],
+  ["snaptrap-mouthpocket", "Her open mouth: a deep dark pocket (no pale plate behind her teeth)", [["on", "On"], ["off", "Off"]], "Her"],
+  ["snaptrap-burnlens-own", "Burn shot: the lens keeps only its own frame's state (no fly-in from outside)", [["on", "On"], ["off", "Off"]], "Camera"],
   ["snaptrap-burnmouth", "Burn shot: clenched-teeth grimace, eyes wide", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-cam19-eat", "Added shot: the acid on her arms (close)", [["on", "On"], ["off", "Off"]], "Camera"],
   ["snaptrap-shots", "Shots", [["story", "Story"], ["classic", "Classic"]], "Camera"],
