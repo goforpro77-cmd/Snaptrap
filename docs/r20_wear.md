@@ -497,3 +497,22 @@ reads as dirt, drop them on PS1.
 
 Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev head, 10 times 20-136 s: 0.000% on
 both models; shader probe 4 variants 0 failing. No new hooks outside my files.
+
+## 22. Batch 20: on dev v41.06; the burn clip again; PS1 cheek runs dropped
+
+- Dev head (v41.06) merged. The burn shot re-rendered on both models, the film's look, 960x540: `img/r20/wear/b20_burn_detailed.mp4`,
+  `b20_burn_ps1.mp4`; frames (start, middle, end; top detailed, bottom PS1) in `b20_burn_clip_frames.png`.
+- Chin drops cut back to about 60% (at this lens the doubled ones were gold marbles on her bandana); the string's bead smaller.
+- PS1: the outer-cheek runs are off (at full size on the burn shot they were coarse brown blocks on her cheek: dirt). Detailed keeps them.
+
+My read of the clip: her face is clear and her own colours; both shoulder sleeves read as eaten, frayed cloth (pale ragged rims
+round brown pits) and the steam sheet rises behind her shoulder. The forearm she raises is small in frame, under her chin, and
+brown on brown: its matted fur and the glove's holes do NOT read as damage at this size. Nothing reads as a wound or raw.
+
+Progress by eye, 100-135 s (`b20_progress_100_to_135_detailed.png`, `_ps1.png`: 100, 108, 112, 114.5, 117, 119.6, 123.5, 125.5,
+128.2, 129.2, 131, 135 s): clean at 112; sleeves and back pitted from the first gouts (117); worse and wet at 119.6; gloves and
+sleeves worse again at 128-131. Chest, hips and groin carry no marks in any frame. Her boots, back and pack are rarely on screen
+after 120 s, so their late progress is mostly unseen.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev v41.06, 11 times 19-141 s: 0.000%
+on both models; shader probe 4 variants 0 failing. No new hooks outside my files.
