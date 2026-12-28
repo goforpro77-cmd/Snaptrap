@@ -105,10 +105,6 @@ const GULP_X = (() => { try { return localStorage.getItem("snaptrap-open-gulp") 
    act title does not show once she is out, "...not today." is said once. "snaptrap-open-esc" = "off": as before. */
 const ESC21 = (() => { try { return localStorage.getItem("snaptrap-open-esc") !== "off"; } catch (e) { return true; } })(), ESC_BLEND = 0.35;
 const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") !== "off"; } catch (e) { return true; } })();
-/* round 21 (ev19): the funnel's push-out (pitAnim: herContain's swings) comes after end20's arm net and is all or nothing: as its deepest point changed from one part of an arm to
-   another, the arm jumped 39-49 deg in a drawn frame (19.40, 20.57, 22.80). pushEase (11a) spreads such a jump over a few frames. Only the push is eased: with the whole net moved
-   after it her hands lagged up to 0.3 m into the wall. snaptrap-push-ease "off": as before */
-const PUSH21 = EASE21 && SEEKFIX && (() => { try { return localStorage.getItem("snaptrap-push-ease") !== "off"; } catch (e) { return true; } })();
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
    in the opening (10_pose: poseBase, the slide into the throat, bgStruggle) ran on raw scene time, so each insert moved which frames a kick landed on (clip_check caught a
