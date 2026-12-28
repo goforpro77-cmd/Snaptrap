@@ -181,7 +181,8 @@ const SPW_RIM = (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragm
 const spwMeshes = SPW.map(() => ({ stalk: sprTubeMesh(SPW_NC + SPW_LIP, SPW_NS, SPW_MAT), throat: sprTubeMesh(6, SPW_NS, SPR_THROAT) }));
 /* round 18c (12dy): the heads, one per spewer: full detail on S1 (its close lens, "It toys with her") and S4 (over her); lighter on S2, S3
    (only wide); ps1 lighter still. Fixed per spewer (no detail popping mid-shot) */
-const SPW_H = SPHD ? SPW.map((S, i) => { const sp = SPHD.mk(S.head, 3 + i * 7, (S.key === "S1" || S.over ? 1 : 0.55) * (SPR_PS1 ? 0.42 : 1), SPW_NC); sprGroup.add(sp.g, sp.w); SPHD.hide(sp);
+const SPW_LABQ = !!SPHD && SPHD.LAB && !SPR_PS1 && !PHONE.on;   // (fix18 r21, spwlab; not on phone: +1.5 ms there, +3.8 in "The second one (close)": S2 and S3 fill 85-100% of the frame in "The second one (close)" and "Spat back (her face)": full columns, as S1; ps1 keeps its own)
+const SPW_H = SPHD ? SPW.map((S, i) => { const sp = SPHD.mk(S.head, 3 + i * 7, (S.key === "S1" || S.over || SPW_LABQ ? 1 : 0.55) * (SPR_PS1 ? 0.42 : 1), SPW_NC); sprGroup.add(sp.g, sp.w); SPHD.hide(sp);
   if (S.over) sp.mat.emissive.setRGB(0.032, 0.006, 0.009);   // (S4 hangs in the dark of the roof: a faint warm glow of its own so its hood reads)
   return sp; }) : null;
 // nozzles (a puckered rim round a dark hole, lathed) and nodules (glistening blisters), instanced on the wall
