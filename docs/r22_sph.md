@@ -44,3 +44,60 @@ Per-phase numbers: see below (lip mean max / gap median, p90).
     detailed car entry 56.7-58.5        frames  144  lip mean max  20.6 cm  gap median   3.3 cm (p90  10.1)  frames with lip >1 cm inside her drawn body 71 (49%)  rim p99 16 mm/f, max 16
     detailed car hold 58.5-67.3         frames  704  lip mean max  12.8 cm  gap median  -0.6 cm (p90   0.9)  frames with lip >1 cm inside her drawn body 673 (95%)  rim p99 13 mm/f, max 20
     detailed car exit/after 67.3-69     frames  152  lip mean max  20.4 cm  gap median   0.5 cm (p90   3.4)  frames with lip >1 cm inside her drawn body 80 (100%)  rim p99 35 mm/f, max 41
+
+## The fix: the rim as a muscle (localStorage `snaptrap-sphmuscle`, default on; Run setup: "The rings as muscle")
+
+Built after clamp18's sph-skin band and guard (src/07d_sphincters.js psMuPrep / psMuStep); psHull, psDrawn and the guard are unchanged.
+- Each rim point's radius has its own state. Her drawn body pushes it open, as fast as 1.6 m/s, and it never sits inside her drawn points at its own height once open. It closes on an underdamped spring (19/s, damping 0.5), so it snaps shut behind a bulge with a slight overshoot and settles in about 0.3 s. Substepped, so a seek or a slow frame cannot make it blow up.
+- Contact only: a row opens only once her drawn body reaches its height. Rows she has not reached stay pursed at the closed opening, not the scripted one.
+- Closing behind her follows her passage. Once her upstream end is past the lip, the rows beyond it close and stay shut. The cardia's release clock (open around T_FALL) is gone under the toggle.
+- The rim stays on her. There is no iris of the whole ring round the follow lens. Only rim points close to the lens give way, eased by their distance from it, so a local notch opens where the camera actually passes through (throat 31.2-31.5, lens 11 cm off the axis).
+- Drag: the lip is carried along with her speed at the lip (0.08 s of it, at most 4 cm), easing back.
+- A ring that is still settling is drawn every frame, not every 0.25 s as a far ring is (only while the camera has it in view).
+
+Before vs now: r22_sph/r22_passage_muscle.png; strips r22_sph/strip_muscle_{ps1,detailed}_*.png (the same windows as strip_now_*).
+
+Gates (build 234b9bb):
+- still_ab ps1 with snaptrap-sphmuscle off: 0.000% at 24.3, 24.9, 25.2, 26, 28, 30.9, 31.2, 31.6, 55.5, 56.8, 58, 62, 66, 68.3, 68.6, 68.8, 69.5.
+- seek_test OK on ps1 and detailed.
+- clip_check 23.5-32: 1 step, the funnel and her braid at 23.55 (-7.9 mm), the same on dev. 54.4-70: 0 steps.
+
+Per phase, before (basev) vs now (m7). "lip p99" is the change of the lip's radius per bearing; "VERTEX" is the rim mesh's vertex movement, ring-local, mm per frame:
+
+    ps1      thr pre-contact basev lip max  10.5  gap med  -1.3 p90   0.1  in>1cm  66%  lip p99  99.1  VERTEX p99  93.2 p95  64.8
+    ps1      thr pre-contact m7    lip max   8.7  gap med  -9.3 p90  -7.1  in>1cm 100%  lip p99  43.3  VERTEX p99  41.5 p95  40.8
+    ps1      thr entry       basev lip max  42.0  gap med  11.5 p90  43.3  in>1cm  40%  lip p99  89.2  VERTEX p99  92.0 p95  53.0
+    ps1      thr entry       m7    lip max  41.3  gap med  18.2 p90  26.7  in>1cm  34%  lip p99  54.4  VERTEX p99  53.3 p95  46.0
+    ps1      thr hold        basev lip max  14.9  gap med   3.4 p90   6.3  in>1cm  40%  lip p99  29.1  VERTEX p99  64.9 p95  45.6
+    ps1      thr hold        m7    lip max  15.4  gap med   4.3 p90   7.7  in>1cm  31%  lip p99  29.3  VERTEX p99  55.9 p95  38.3
+    ps1      thr exit        basev lip max  32.9  gap med   2.3 p90   5.7  in>1cm  54%  lip p99 243.1  VERTEX p99 281.2 p95 207.9
+    ps1      thr exit        m7    lip max  19.4  gap med   2.8 p90   5.1  in>1cm  36%  lip p99 271.2  VERTEX p99 340.1 p95 124.3
+    ps1      car pre-contact basev lip max  10.5  gap med   5.3 p90   5.6  in>1cm   0%  lip p99  37.6  VERTEX p99  30.0 p95  23.3
+    ps1      car pre-contact m7    lip max   3.7  gap med  -6.5 p90  -5.9  in>1cm 100%  lip p99   9.7  VERTEX p99  27.0 p95  25.0
+    ps1      car entry       basev lip max  22.0  gap med   5.0 p90  12.3  in>1cm  49%  lip p99  52.0  VERTEX p99  52.7 p95  36.6
+    ps1      car entry       m7    lip max  22.3  gap med   5.5 p90  13.8  in>1cm  35%  lip p99  30.9  VERTEX p99  31.6 p95  26.5
+    ps1      car hold        basev lip max  17.6  gap med   1.8 p90   3.6  in>1cm  25%  lip p99  48.9  VERTEX p99 106.9 p95  62.5
+    ps1      car hold        m7    lip max  18.4  gap med   2.0 p90   3.9  in>1cm  19%  lip p99  39.1  VERTEX p99  59.4 p95  46.1
+    ps1      car exit        basev lip max  25.7  gap med   2.6 p90   8.7  in>1cm  81%  lip p99  78.3  VERTEX p99 189.5 p95 112.9
+    ps1      car exit        m7    lip max  37.3  gap med   4.3 p90  13.3  in>1cm  68%  lip p99 104.3  VERTEX p99 241.5 p95  87.7
+    detailed thr pre-contact basev lip max   6.4  gap med -14.2 p90 -10.2  in>1cm 100%  lip p99  11.4  VERTEX p99  20.8 p95  16.3
+    detailed thr pre-contact m7    lip max   5.0  gap med -14.9 p90  -9.9  in>1cm 100%  lip p99  40.0  VERTEX p99  34.0 p95  33.4
+    detailed thr entry       basev lip max  34.2  gap med   8.3 p90  15.9  in>1cm  45%  lip p99  31.6  VERTEX p99  40.3 p95  27.2
+    detailed thr entry       m7    lip max  32.8  gap med   8.1 p90  13.8  in>1cm  41%  lip p99  44.8  VERTEX p99  42.4 p95  37.7
+    detailed thr hold        basev lip max  12.8  gap med   1.0 p90   3.4  in>1cm  81%  lip p99  26.8  VERTEX p99  40.8 p95  28.3
+    detailed thr hold        m7    lip max  13.6  gap med   2.1 p90   4.8  in>1cm  53%  lip p99  31.7  VERTEX p99  45.5 p95  31.3
+    detailed thr exit        basev lip max  31.5  gap med  -3.1 p90  -2.3  in>1cm 100%  lip p99 224.4  VERTEX p99 259.2 p95 107.4
+    detailed thr exit        m7    lip max  17.1  gap med  -1.4 p90   0.1  in>1cm 100%  lip p99 245.9  VERTEX p99 338.3 p95 190.7
+    detailed car pre-contact basev lip max   6.3  gap med   0.8 p90   2.6  in>1cm 100%  lip p99  21.5  VERTEX p99  12.4 p95  10.2
+    detailed car pre-contact m7    lip max   2.4  gap med  -5.7 p90  -5.7  in>1cm 100%  lip p99   8.5  VERTEX p99  24.7 p95  23.7
+    detailed car entry       basev lip max  20.6  gap med   3.3 p90  10.1  in>1cm  49%  lip p99  15.7  VERTEX p99  17.0 p95  16.1
+    detailed car entry       m7    lip max  21.3  gap med   4.2 p90  10.8  in>1cm  36%  lip p99  28.7  VERTEX p99  25.2 p95  24.5
+    detailed car hold        basev lip max  12.8  gap med  -0.6 p90   0.8  in>1cm  93%  lip p99   9.2  VERTEX p99  53.9 p95  31.0
+    detailed car hold        m7    lip max  14.3  gap med   0.2 p90   1.7  in>1cm  83%  lip p99  22.9  VERTEX p99  43.4 p95  29.7
+    detailed car exit        basev lip max  25.7  gap med   1.4 p90  13.4  in>1cm  87%  lip p99  33.5  VERTEX p99  59.0 p95  53.0
+    detailed car exit        m7    lip max  38.0  gap med   0.9 p90   4.8  in>1cm  86%  lip p99 102.4  VERTEX p99 130.1 p95  54.3
+
+Still wrong:
+- The 5 mm/frame budget is not met: vertex p99 is 25-60 mm/frame in most phases (before: 12-107). The throat's exit (340) is her own pose jumping 18 cm at 31.13 (on dev too), the camera passing through the ring, and a refresh while the ring is culled at 31.56.
+- The cardia at 68.45-68.85: as she drops, her upstream end comes back up 7-16 cm above the lip with her limbs spread, and the rim (no longer released) opens round her to 37 cm mean (before: 26, cleared by the release).
+- Not done: flesh piling up on the upstream side, folds deepening with closure, and tuning the drag.
