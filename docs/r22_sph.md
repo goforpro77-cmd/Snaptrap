@@ -101,3 +101,15 @@ Still wrong:
 - The 5 mm/frame budget is not met: vertex p99 is 25-60 mm/frame in most phases (before: 12-107). The throat's exit (340) is her own pose jumping 18 cm at 31.13 (on dev too), the camera passing through the ring, and a refresh while the ring is culled at 31.56.
 - The cardia at 68.45-68.85: as she drops, her upstream end comes back up 7-16 cm above the lip with her limbs spread, and the rim (no longer released) opens round her to 37 cm mean (before: 26, cleared by the release).
 - Not done: flesh piling up on the upstream side, folds deepening with closure, and tuning the drag.
+
+## Round 22b: the envelope (not applied; muscle_envelope_wip.patch)
+
+Asked: drive the rim from an envelope of her outline (held over a short window, smoothed round the ring), press her limbs, tail and braid in to her trunk + 3 cm, and latch the cardia shut once her trunk is through. Built and measured (patch against a73e75c: per-point bone class in psDrawn, a peak-hold envelope let go at 0.5 m/s, limbs capped at the trunk + 3 cm within ±4 cm of height, a tapered end cap, and rows near the wall kept with it). Not applied: it does not reach the target and on detailed it is worse.
+
+Rim vertex movement p99 (p95), mm/frame, camera-cut frames excluded (jitter_nocut.txt): basev = dev, m7 = the merged muscle, m11 = the envelope.
+
+The decomposition (tools/sph22_passage.js now also gives the radial / axial parts):
+- In the throat hold, the rim's rows move 36.7 mm/frame p99 ALONG the tube axis, the same on dev and with the muscle: that is the slam chew's axial sweep (CW.dy and the bites), not her. Any rim row swept 3-4 cm a frame across her changing section must change its radius by cm a frame too.
+- The muscle's own state, at points on her: median 1 mm/frame; its p99 (about 40) is the opening rate (1.6 m/s) at frames where her section at a row grows, which it must follow to stay out of her.
+- Camera cuts at 30.737, 31.137, 31.562 and 68.75 (the follow lens jumps 0.7-4.2 m): the throat-exit spikes, and her pose jumping 18 cm at 31.13, are at a cut.
+- The cardia at 68.45-68.85: her trunk comes back up through the lip (her upstream end +7 to +16 cm), so the latch (trunk through) does not hold; the rim stays round her trunk.
