@@ -137,7 +137,8 @@ const S21 = !SPEW21 ? null : (() => {
      amber-brown of the same brightness; and a meniscus: a low lip of fluid drawn up her wherever a part of her stands in the surface ---- */
   function poolFrame(t) {
     const pm = typeof pool !== "undefined" && pool && pool.material; if (!pm) return;
-    let m = Math.max(pm.color.r, pm.color.g, pm.color.b); pm.color.setRGB(m, m * 0.42, m * 0.08); m = Math.max(pm.emissive.r, pm.emissive.g, pm.emissive.b); pm.emissive.setRGB(m, m * 0.36, m * 0.05); pm.specular.setHex(0xffc070); }   // (no meniscus of mine: wear20's collar on her does that job)
+    let m = Math.max(pm.color.r, pm.color.g, pm.color.b); pm.color.setRGB(m, m * 0.42, m * 0.08); m = Math.max(pm.emissive.r, pm.emissive.g, pm.emissive.b); pm.emissive.setRGB(m, m * 0.36, m * 0.05); pm.specular.setHex(0xffc070);
+    DBG.pool = pm.color.getHexString() + ' ' + pm.emissive.getHexString() + ' ' + (pm.map ? 'map' : 'nomap') + ' ' + pool.visible; }   // (no meniscus of mine: wear20's collar on her does that job)
   let ENDK = 1;   // (everything is gone as the sequence ends: the next shot starts clean)
   const slug = (a, c, hw) => { const x = (a - c) / hw; return x * x >= 1 ? 0 : Math.sqrt(1 - x * x); };
   /* what leaves the mouth at a (s after the lips part): a rounded front, a surge, a steady ropey flow, a sputtering tail, a few gobbets */
@@ -360,7 +361,7 @@ const S21 = !SPEW21 ? null : (() => {
     for (const [tl, sg, pl] of LAND) { const a = t - tl; if (a < 0 || a > 2.5) continue; const P = PL[pl]; if (n >= 6) break; const o = LP[n++]; o.x = P.x; o.z = P.z; o.age = a; o.strength = sg; LOUT.push(o); }
     LOUT.sort((a, b) => b.strength - a.strength); return LOUT; }
   const AIM = { A: TA, Ah: LA, B: LB, D: LD };   // (A: where the stream is landing now, its walk off her included; Ah: the spot on her shoulder)
-  window.__spew21 = { on: true, T: { gulp: typeof T_GULP !== "undefined" ? T_GULP : -1, splash: T_SPLASH, rise: T_RISE, flood: T_FLOOD, sub: T_SUB, still: T_STILL, evs0: T_EVS0, evs1: T_EVS1 }, A, B, D, dbg: () => ({ run: DBG.run, lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
+  window.__spew21 = { on: true, T: { gulp: typeof T_GULP !== "undefined" ? T_GULP : -1, splash: T_SPLASH, rise: T_RISE, flood: T_FLOOD, sub: T_SUB, still: T_STILL, evs0: T_EVS0, evs1: T_EVS1 }, A, B, D, dbg: () => ({ run: DBG.run, lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, pool: DBG.pool, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
   return { A, B, D, ok, frame, poolFrame, landAt, grp, AIM };
 })();
 /* (12dz) is this gush drawn here? then 12dz skips its own stream, crown, drops and film runs for it */

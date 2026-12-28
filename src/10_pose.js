@@ -1069,6 +1069,7 @@ function gulGripPin(P, t) {
     P[k] = [lerp(a[0], -0.06 + WRP_PINF * (a[0] + 0.06), w) + sh * n, lerp(a[1], sg * 0.02, w)]; P[e] = lerp(P[e], -0.12 + WRP_PINF * (P[e] + 0.12), w); P[c] = (P[c] || 0) * (1 - 0.7 * w); }
   const mh = WRP_HIP + WRP_PINF * ((P.lHip + P.rHip) / 2 - WRP_HIP), mk = WRP_KNEE + WRP_PINF * ((P.lKnee + P.rKnee) / 2 - WRP_KNEE);   // (legs straight down the tube, together: knees bent or hips flexed stood her feet and knees out past the bore)
   P.lHip = lerp(P.lHip, mh, wl); P.rHip = lerp(P.rHip, mh, wl); P.lKnee = lerp(P.lKnee, mk, wl); P.rKnee = lerp(P.rKnee, mk, wl);
+  if (LAB19) { const dq = 0.08 * wl * Math.sin(gPh(t) * 1.1 + 1.7 * afbm(gPh(t) * 0.3, 413)); P.lKnee += dq; P.rKnee -= dq; }   // (lab19, qa20 #28: held to one mean the knees read as a single straight pair; they trade a few degrees about it, the mean (the bore's fit) kept)
   P.tailBase = lerp(P.tailBase, WRP_TAIL, wt); P.flail = (P.flail || 0) * (1 - 0.8 * w);
 }
 /* round 18 r6 (peri): how hard the wave pins each part of her, 0..1 (eased with the squeeze there, with half the spring-back's hold): arms (a),
@@ -1123,6 +1124,10 @@ function gulLegHold(P, t) { if (!LAB19 || !LEGHOLD19) return;
   // (r20, parent / clamp18: the hold wins: the surges are crushed back, never legs getting free. Her feet kept within ~24 cm (they went to 39):
   //  both knees drive up together with only a little alternation, the scissor and twist small, the thighs squeezed together on each surge)
   const kU = sg * (0.05 + 0.24 * e);
+  /* (r21 qa20 #28: through eleven gullet shots her knees read as one straight pair, both 22-26 deg and within 5 of each other. Now one leg
+     drawn up as the other slides down, trading slowly (a few seconds a trade, uneven), never in step) */
+  const dk = w * 0.16 * Math.sin(t * 0.95 + 2.2 * afbm(t * 0.22, 411)), dk2 = w * 0.05 * Math.sin(t * 1.7 + 1.1);
+  P.lKnee += dk + dk2 + 0.04 * w; P.rKnee += -dk + 0.04 * w; P.lHip -= 0.55 * dk + 0.4 * dk2; P.rHip += 0.55 * dk;
   P.lKnee += kU * (0.75 + 0.25 * sc); P.rKnee += kU * (0.75 - 0.25 * sc);
   P.lHip += sg * 0.05 * sc2 - 0.13 * bk - 0.5 * kU * 0.75; P.rHip -= sg * 0.05 * sc2 + 0.13 * bk + 0.5 * kU * 0.75;   // (the hips flex with the knees, so the feet come up along her, not out)
   P.lHipY = sg * 0.06 * tw; P.rHipY = -sg * 0.06 * Math.sin(ph * 1.31 + 1.6); P.lHipZ = sg * 0.03 * e; P.rHipZ = -sg * 0.03 * e;   // (pressed together under the ring)

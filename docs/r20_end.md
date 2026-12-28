@@ -456,3 +456,17 @@ Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 108.0, 111.2, 114
 and detailed; clip_check 104 .. 123: 0 bad steps on ps1 and detailed, tentacles 0.
 Clips: `b24_rear-press-back_107.0-110.0_ps1_before-after.mp4`, `b24_deluge-burn-cradle_116.4-122.2_ps1_before-after.mp4`,
 `b24_acted-beats_106.9-122.4_detailed_4fps.mp4` (docs/img/r20/end/).
+
+## Batch 25 (dev merged): the cower's and the deluge's beats x 2; the near-brush's acting behind one switch; the flood is not still
+
+- **Cower and deluge beats, judged on 30 fps strips**: at batch 24's strength neither read under the flying acid. Now the deluge beats
+  her 4 cm further down with her knees giving and her back curling 0.16 rad, and the shudder is twice as deep; in the cower her arms
+  pull in harder and she sinks 2 cm on each wind-up. The deluge's now reads on the strip (she sinks visibly into the pool, more curled).
+- **The near-brush**: tried again with the chin tuck and the far hand alone (no turn): still wrong: her head sits lower and to the right
+  in the close-up and B is out of frame 111.5 .. 111.8. All three (turn, tuck, hand) are built and held behind ONE switch in 12dz,
+  EVS_ACT_NEAR = 0; only the flinch plays. For the trackers: evsActYaw(t) gives the turn she adds; the close lens (evsLook2) and B's
+  aim (evsPlace) read headW() and sprHerFront(), which move with her acting.
+- **Under the flood, 130 .. 131.4: withdrawn.** At real speed her joints turn 70 .. 160 degrees a second there (the heaves); the 5 fps
+  sheet happened to sample alike poses.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 111.5, 114.2, 117.8; bone_turn 108 .. 122: 0 mid-shot on ps1 and detailed;
+clip_check 108 .. 122: 0 bad steps on both, tentacles 0. Clip: `docs/img/r20/end/b25_cower-deluge_113.2-118.6_ps1.mp4`.

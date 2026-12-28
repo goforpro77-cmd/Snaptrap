@@ -31,7 +31,7 @@ const STO19_BANDS = (() => { try { return localStorage.getItem("snaptrap-sto19-b
 const STO19_CK = STO19 && (() => { try { return localStorage.getItem("snaptrap-sto19-clock") !== "off"; } catch (e) { return true; } })();   // (sto19: the chamber's sways on the story clock)
 const STO19_PX = STO19_CK ? FILM_INSERTS.reduce((m, r) => m + (r.on && !r.clock && r.len > 0 ? r.len : 0), 0) : 0;   // (every insert the T_ anchors carry: the feeler taunt, the peri folds)
 const sto19T = (t) => STO19_CK ? evT(t) - STO19_PX : t;   // (the story clock for the chamber's sways: the beats glided over, the anchor-carried inserts out)
-const STO19_LP = (() => { try { return localStorage.getItem("snaptrap-sto19-lp") !== "off"; } catch (e) { return true; } })(), STO19_TAU = 0.06, STO19_VO = 0.6, STO19_VC = 4, STO19_TSH = 0.05, STO19_TW = 0.45, STO19_TAGE = 0.25, STO19_TVS = 2, STO19_TWL = 0, STO19_SR0 = 0.12, STO19_SR1 = 0.3, STO19_SRE = 0.3, STO19_SRD = 3.5, STO19_LK = 1.2, STO19_LKF = 0.5, STO19_SGM = 0.1, STO19_HR = 0.22, STO19_TPB = 0.15, STO19_TPP = 0.07;   // (the press is off on a bearing where a tentacle's sheath comes within STO19_TPB of the wall)
+const STO19_LP = (() => { try { return localStorage.getItem("snaptrap-sto19-lp") !== "off"; } catch (e) { return true; } })(), STO19_TAU = 0.06, STO19_VO = 0.6, STO19_VC = 4, STO19_TSH = 0.05, STO19_TW = 0.45, STO19_TAGE = 0.25, STO19_TVS = 2, STO19_TWL = 0.08, STO19_SR0 = 0.12, STO19_SR1 = 0.3, STO19_SRE = 0.3, STO19_SRD = 3.5, STO19_LK = 1.2, STO19_LKF = 0.5, STO19_SGM = 0.1, STO19_HR = 0.22, STO19_TPB = 0.15, STO19_TPP = 0.08;   // (the press is off on a bearing where a tentacle's sheath comes within STO19_TPB of the wall)
 const STO19_PK = (() => { try { return localStorage.getItem("snaptrap-sto19-press") === "off" ? 0 : 1; } catch (e) { return 1; } })(), STO19_PM = 0.035, STO19_PN = 0.15, STO19_PF = 0.5;   // (closing no faster than STO19_VC: heavy muscle, and a tentacle that comes into view is sheathed before the wall reaches it)
 /* (sto19, issue 18) the clench's hold: from the clench to the dark, every slice of the chamber she lies in closes onto her outline (her
    proxy + STW_GAP, the tentacles on her tented over as ever) in each squeeze of the crushing waves her pose curls to (10b stoPulse at
@@ -120,9 +120,9 @@ function stoSqueezeAt(t, p) {
 const STW_DS = 0.025, STW_SA = -0.2, STW_NS = Math.round(1.45 / STW_DS) + 1, STW_NA = 48, STW_GAP = STO_LO ? 0.06 : 0.05, STW_RMIN = 0.2, STW_FALL = 0.055, STW_SLOPE = 0.045, STW_ROLL = 2.4;
 const STW_RH = new Float32Array(STW_NS * STW_NA), STW_TMP = new Float32Array(STW_NS * STW_NA), STW_C = new Float32Array(STW_NS * 3), STW_CW = new Float32Array(STW_NS * 4), STW_Q = new Float32Array(STW_NS), STW_PR = new Float32Array(STW_NS);
 const STW_E1 = new V(0, 1, 0).addScaledVector(STO_AX.d, -STO_AX.d.y).normalize(), STW_E2 = new V().crossVectors(STO_AX.d, STW_E1).normalize();
-const STW = { t: null, her: false, n: 0, tl: null, dt: 0, ry: 0, pH: 0 };
+const STW = { t: null, her: false, n: 0, tl: null, dt: 0, ry: 0, pH: 0, same: false, lin: null, lp: null };
 const STW_RT = new Float32Array(STW_NS * STW_NA), STW_RAW = new Float32Array(STW_NS * STW_NA), STW_RH0 = new Float32Array(STW_NS * STW_NA);   // (sto19: the tentacles' sheaths alone, per slice and bearing: the hold's low-passed depth never goes inside one)
-let STW_HD = null, STW_PD = null; const STW_TON = new Map(), STW_TIP = new Map(), STW_LASH = new Map();   // (sto19: when each tentacle came on: one just come into view is given a wide berth, STO19_TW for STO19_TAGE s)                                   // (sto19: the hold's low-passed depth in, per wall point; -1 none yet)
+let STW_HD = null, STW_PD = null; const STW_TON = new Map(), STW_TIP = new Map(), STW_LASH = new Map(), STW_RPV = new Map();   // (sto19: when each tentacle came on: one just come into view is given a wide berth, STO19_TW for STO19_TAGE s)                                   // (sto19: the hold's low-passed depth in, per wall point; -1 none yet)
 /* (sto19) the tentacles' rings as last drawn, as spheres (radius + STO19_TPB, wider for one just come on), hashed on a 0.2 m grid: the press keeps out of them */
 const stwTS = { n: 0, P: new Float32Array(4 * 4096), G: new Map(), H: 0.2,
   clear() { this.n = 0; this.G.clear(); },
@@ -160,6 +160,7 @@ const _s19O = { built: false, n: 0, src: [], p: new Float32Array(3 * 320), r: ne
 function stwOutlineBuild() { const O = _s19O; O.built = true; if (typeof R === "undefined" || !R.meshes) return;
   const set = new Set(), addB = (o) => { if (!o) return; if (Array.isArray(o)) { o.forEach(addB); return; } if (o.isObject3D) o.traverse((b) => { if (b.isBone) set.add(b); }); };
   addB(R.ears); addB(R.tail); addB(R.braids); addB(R.hair); addB(R.coatF); addB(R.coatB); addB(R.bandanaTails);
+  const KB = new Map(); if (R.head && R.head.isBone) { R.head.traverse((b) => { if (b.isBone && !set.has(b)) { set.add(b); KB.set(b, b === R.head ? 18 : 6); } }); }   // (her face: nose, jaw, chin and brows stand off her head capsule: 18 samples, spread)
   const per = new Map(), bpos = new Map();
   for (const m of R.meshes) { if (!m.isSkinnedMesh || !m.skeleton) continue; const g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; if (!SI || !SW) continue;
     const B = m.skeleton.bones, BI = m.skeleton.boneInverses;
@@ -167,8 +168,11 @@ function stwOutlineBuild() { const O = _s19O; O.built = true; if (typeof R === "
       const bone = B[jb]; if (!bone || !set.has(bone) || wb < 0.5) continue;
       _s19Q.fromBufferAttribute(P, v).applyMatrix4(m.bindMatrix); let bp = bpos.get(BI[jb]); if (!bp) bpos.set(BI[jb], (bp = new V().setFromMatrixPosition(new THREE.Matrix4().copy(BI[jb]).invert()))); _s19Q2.copy(bp);
       const d = _s19Q.distanceTo(_s19Q2); let e = per.get(bone); if (!e) per.set(bone, (e = { r: 0, c: [] })); if (d > e.r) e.r = d; e.c.push([d, m, v, _s19Q.x, _s19Q.y, _s19Q.z]); } }
-  for (const [bone, e] of per) { if (O.src.length >= 300) break; O.src.push({ b: bone, r: Math.min(0.14, e.r + 0.01) });
-    e.c.sort((a, b) => b[0] - a[0]); const pick = []; for (const c of e.c) { if (pick.length >= 3) break; if (pick.every((q) => Math.hypot(q[3] - c[3], q[4] - c[4], q[5] - c[5]) > 0.025)) pick.push(c); }
+  for (const [bone, e] of per) { if (O.src.length >= 300) break; O.src.push({ b: bone, r: bone === R.head ? 0.8 * e.r : Math.min(0.14, e.r + 0.01) });   // (her head: a sphere most of its reach, the samples for her nose and chin)
+    e.c.sort((a, b) => b[0] - a[0]); const K = KB.get(bone) || 3, pick = [];
+    if (K <= 3) { for (const c of e.c) { if (pick.length >= K) break; if (pick.every((q) => Math.hypot(q[3] - c[3], q[4] - c[4], q[5] - c[5]) > 0.025)) pick.push(c); } }
+    else { const far = e.c.slice(0, Math.max(K, (e.c.length * 0.35) | 0)); pick.push(far[0]);   // (farthest-point over the outer third: spread over her face)
+      while (pick.length < K) { let bc = null, bd = -1; for (const c of far) { let dm = 1e9; for (const q of pick) dm = Math.min(dm, Math.hypot(q[3] - c[3], q[4] - c[4], q[5] - c[5])); if (dm > bd) { bd = dm; bc = c; } } if (!bc || bd < 0.01) break; pick.push(bc); } }
     for (const c of pick) O.src.push({ m: c[1], v: c[2], r: 0.03 }); }
   const rig = (o) => { if (!o) return; o.traverse((m) => { if (!m.isMesh || m.isSkinnedMesh) return; const P = m.geometry.attributes.position; if (!P || !P.count) return; const pk = [0];
     for (let k = 1; k < 8 && k < P.count; k++) { let bv = 0, bd = -1; for (let v = 0; v < P.count; v += Math.max(1, (P.count / 400) | 0)) { _s19Q.fromBufferAttribute(P, v); let dm = 1e9; for (const q of pk) dm = Math.min(dm, _s19Q.distanceToSquared(_s19Q2.fromBufferAttribute(P, q))); if (dm > bd) { bd = dm; bv = v; } } pk.push(bv); }
@@ -278,7 +282,11 @@ function stwPrep(t, W) {
         STW_TIP.set(T, [R1.c[o], R1.c[o + 1], R1.c[o + 2], t]); } } }
     if (!T.on || !T.mesh.visible) continue; const tw0 = STO19 && qh19 > 0 && t - STW_TON.get(T) < STO19_TAGE ? STO19_TW : 0, twL = STO19 && qh19 > 0 && STW_LASH.has(T) && t - STW_LASH.get(T) < STO19_TAGE ? STO19_TWL : 0;
     for (const RG of [T.rings, T.mesh2 && T.mesh2.visible ? T.rings2 : null]) { if (!RG) continue;
-      for (let q = 0; q < RG.n; q++) { const tw19 = Math.max(tw0, q > 0.66 * RG.n ? twL : 0); if (qh19 > 0) stwTS.add(RG.c[q * 3], RG.c[q * 3 + 1], RG.c[q * 3 + 2], RG.r[q] + STO19_TPP + tw19);
+      let pv = qh19 > 0 && STO19_CL ? STW_RPV.get(RG) : null; if (qh19 > 0 && STO19_CL && (!pv || pv.length < RG.n * 3)) { pv = null; STW_RPV.set(RG, new Float32Array(RG.c.length)); }
+      for (let q = 0; q < RG.n; q++) { const tw19 = Math.max(tw0, q > 0.66 * RG.n ? twL : 0);
+        if (qh19 > 0) { const rd = STO19_CL ? RG.r[q] * (q < 2 ? 1.7 : 1.2) : RG.r[q];   // (sto19 clench: as drawn (sph18: up to 1.16 r along it, 1.7 r at the root), and where it will be: these are last frame's rings)
+          stwTS.add(RG.c[q * 3], RG.c[q * 3 + 1], RG.c[q * 3 + 2], rd + STO19_TPP + tw19);
+          if (pv) { const vx = RG.c[q * 3] - pv[q * 3], vy = RG.c[q * 3 + 1] - pv[q * 3 + 1], vz = RG.c[q * 3 + 2] - pv[q * 3 + 2]; if (vx * vx + vy * vy + vz * vz > 1e-4 && vx * vx + vy * vy + vz * vz < 0.09) stwTS.add(RG.c[q * 3] + vx, RG.c[q * 3 + 1] + vy, RG.c[q * 3 + 2] + vz, rd + STO19_TPP + tw19); } }
         _stwP.set(RG.c[q * 3], RG.c[q * 3 + 1], RG.c[q * 3 + 2]); const rr = RG.r[q] + STW_GAP * 1.2 + STO19_TSH * qh19, sq = stoAxisS(_stwP), jc = (sq - STW_SA) / STW_DS, dj = Math.ceil((rr + tw19) / (STW_DS * STO_AX.L));
         for (let j = Math.max(0, Math.floor(jc) - dj); j <= Math.min(NS - 1, Math.ceil(jc) + dj); j++) { if (Q[j] <= 0.002) continue;
           const vx = _stwP.x - C[j * 3], vy = _stwP.y - C[j * 3 + 1], vz = _stwP.z - C[j * 3 + 2], al = vx * STO_AX.d.x + vy * STO_AX.d.y + vz * STO_AX.d.z, ra = Math.sqrt(Math.max(0, rr * rr - al * al)); if (ra <= 0 && !(tw19 > 0)) continue;
@@ -295,14 +303,17 @@ function stwPrep(t, W) {
   for (let j = 0; j < NS; j++) for (let a = 0; a < NA; a++) { let m = STW_TMP[j * NA + a]; for (let d = 1; d <= 5; d++) { if (j + d < NS) m = Math.max(m, STW_TMP[(j + d) * NA + a] - STW_SLOPE * d); if (j - d >= 0) m = Math.max(m, STW_TMP[(j - d) * NA + a] - STW_SLOPE * d); } RH[j * NA + a] = m; }
   };
   if (SR !== RH) { tent(0); STW_RH0.set(RH); tent(STO19_FK); } else tent(0);
+  if (STO19_CL && qh19 > 0) for (const [RG, pv] of STW_RPV) if (pv.length >= RG.c.length) pv.set(RG.c);   // (this frame's rings, for next frame's step ahead)
 }
 function stoWaveApply(t, near) {
   const Wv = stoWave(t), Wl = stoWall, WS = Wl.WS, NW = stoF.NW, n = Wl.nF, NS = STW_NS, NA = STW_NA, C = STW_C, RH = STW_RH;
   STO_RGW.fill(0); STO_RGS.fill(0); STO_RGM.fill(0);
   const qH = sto19Hold(t), pH = qH > 0 ? sto19HoldP(t) : 0;
-  if (STO19_LP) { if (!STW_HD || STW_HD.length !== n) STW_HD = new Float32Array(n).fill(-1); if (STO19_PK > 0 && (!STW_PD || STW_PD.length !== n * 3)) STW_PD = new Float32Array(n * 3); const dt = STW.tl === null ? 0 : t - STW.tl; STW.dt = dt > 0 && dt < 0.1 ? dt : 0; STW.tl = t;
-    if (!(qH > 0) || !STW.dt) { STW_HD.fill(-1); if (STW_PD) STW_PD.fill(0); } }
+  if (STO19_LP) { if (!STW_HD || STW_HD.length !== n) STW_HD = new Float32Array(n).fill(-1); if (STO19_PK > 0 && (!STW_PD || STW_PD.length !== n * 3)) STW_PD = new Float32Array(n * 3); const dt = STW.tl === null ? 0 : t - STW.tl; STW.dt = dt > 0 && dt < 0.1 ? dt : 0; STW.same = STW.tl === t; STW.tl = t;
+    const lp19 = GUT_REST.lens || cam.position, lj19 = STW.lp ? hyp3(lp19.x - STW.lp.x, lp19.y - STW.lp.y, lp19.z - STW.lp.z) > 0.3 : true; (STW.lp || (STW.lp = new V())).copy(lp19);
+    if (!(qH > 0) || !STW.dt || gutS.lensIn !== STW.lin || lj19) { STW_HD.fill(-1); if (STW_PD) STW_PD.fill(0); } STW.lin = gutS.lensIn; }   // (and when the lens comes in or goes out (the cutaway), or jumps: a seek's one frame used the lens it came from, and the hold it closed over the new lens was let out at STO19_VO, 0.1 s of wall over the lens)   // (and when the lens comes in or goes out: the cutaway)
   const sc19 = qH > 0 && STW.her ? stwSightSet() : false;
+  const ol19 = sc19 && STO19_CL; if (ol19) stwOutlineSet();
   STW.ry = sc19 && STO19_RAY ? qH : 0; STW.pH = pH;   // (sto19: the ray press, on what is drawn: stwRayShow)
   if (!(Wv.rings.length || Wv.crush > 0 || Wv.clamp > 0 || Wv.churn > 0 || Wv.exitShut > 0 || qH > 0)) { STW.n = 0; return; }
   stwPrep(t, Wv);
@@ -312,7 +323,8 @@ function stoWaveApply(t, near) {
     const o = vi * 3, x = WS[o], y = WS[o + 1], z = WS[o + 2], s = ((x - aX) * dX + (y - aY) * dY + (z - aZ) * dZ) / L;
     let rq = 0; for (const g of Wv.rings) { const v = g.depth * stowRingProf(s, g); if (v > rq) rq = v; }
     let q = Math.min(1, Math.max(rq, Wv.crush * sst((s - 0.35) / 0.4), Wv.clamp, 0.18 * Wv.churn));
-    let wH = 0; if (qH > 0 && STW.her) { const fh = clamp((s - STW_SA) / STW_DS, 0, NS - 1.001), jh = Math.floor(fh); wH = qH * (STW_PR[jh] + (STW_PR[jh + 1] - STW_PR[jh]) * (fh - jh)); }   // (sto19: the clench's hold, where she lies)
+    let wH = 0; if (qH > 0 && STW.her && (STW.dt > 0 || !STO19_LP)) {   // (not on a frame with no time step (a seek, a re-step): taken at once, without its low-pass and rate cap, the hold closed 1.6 m over the lens at 124.6 (still_ab); after a seek it closes at its capped rate once play resumes)
+      const fh = clamp((s - STW_SA) / STW_DS, 0, NS - 1.001), jh = Math.floor(fh); wH = qH * (STW_PR[jh] + (STW_PR[jh + 1] - STW_PR[jh]) * (fh - jh)); }   // (sto19: the clench's hold, where she lies)
     const qx = Wv.exitShut * sst((s - 0.88) / 0.1);                            // the exit: the far pole puckers shut round the axis
     if (q <= 0 && qx <= 0 && wH <= 0) continue;
     const wet = sm(py - 0.01, py + 0.1, y); q *= wet;                         // (not below the acid: the floor and the pool's rim stay; in over the first 10 cm above it)
@@ -336,7 +348,7 @@ function stoWaveApply(t, near) {
       if (!(STW.dt > 0) || ds < 0) ds = dn; else { ds += (dn - ds) * (1 - Math.exp(-STW.dt / STO19_TAU)); if (ds < STW_HD[o2] - STO19_VO * STW.dt) ds = STW_HD[o2] - STO19_VO * STW.dt; if (ds > STW_HD[o2] + STO19_VC * STW.dt) ds = STW_HD[o2] + STO19_VC * STW.dt; }
       ds = Math.max(0, Math.min(ds, r - Math.max(STW_RMIN * 0.5, stwTentAt(j0, j1, f, vx, vy, vz), STW.her ? hh : 0))); STW_HD[o2] = ds; rn = Math.min(r - ds, rn0); }   // (never further out than the wall without the clench)
     else if (STO19_LP) STW_HD[vi] = -1;
-    const pw = wH > 0 && STO19_PK > 0 ? STO19_PK * wH * pH * wet * (lens ? sst((hyp3(x - cp.x, y - cp.y, z - cp.z) - 0.32) / 0.48) : 1) : 0;
+    const pw = wH > 0 && STO19_PK > 0 && gutS.lensIn ? STO19_PK * wH * pH * wet * (lens ? sst((hyp3(x - cp.x, y - cp.y, z - cp.z) - 0.32) / 0.48) : 1) * (sc19 ? sm(0.4, 0.6, hyp3(x - _s19S.a[1].x, y - _s19S.a[1].y, z - _s19S.a[1].z)) : 1) : 0;   // (not round her head: it pressed through her crown, 127.55)
     if (rn >= r - 1e-5 && pw <= 0 && !(STW_PD && (STW_PD[vi * 3] || STW_PD[vi * 3 + 1] || STW_PD[vi * 3 + 2]))) continue;
     const k = Math.min(1, rn / r); let nx = cx + dX * al + vx * k, ny = cy + dY * al + vy * k, nz = cz + dZ * al + vz * k;
     if (STO19_PK > 0 && STW_PD) {   // (sto19, issue 18: the squeeze presses onto her trunk: drawn toward the nearest of her torso's capsules to STO19_PM off it,
@@ -359,6 +371,8 @@ function stoWaveApply(t, near) {
       { const H = _s19S.a[1], dn = hyp3(nx - H.x, ny - H.y, nz - H.z); if (dn < STO19_HR && dn < hyp3(bx - H.x, by - H.y, bz - H.z)) f2 = 0; }   // (and no nearer her head than the old wall, inside STO19_HR: her ears and hair stand outside her proxy)   // (a point that starts in or near the guard keeps the old wall's place, exactly)
       if (f2 < 1) { nx = bx + (nx - bx) * f2; ny = by + (ny - by) * f2; nz = bz + (nz - bz) * f2; if (f2 > 0 && (stoSDw(nx, ny, nz) < STO19_PM || stwTS.hit(nx, ny, nz))) { nx = bx; ny = by; nz = bz; }
         if (Math.abs(nx - x) + Math.abs(ny - y) + Math.abs(nz - z) < 1e-6) continue; } }   // (sto19: the hold and the press never come between the lens and her, nor nearer the lens: her trunk and face stay in sight)
+    if (ol19 && (nx !== x || ny !== y || nz !== z) && stwExtraHit(nx, ny, nz)) { let f4 = 1; for (let it = 0; it < 5 && f4 > 0; it++) { f4 *= 0.5; if (!stwExtraHit(x + (nx - x) * f4, y + (ny - y) * f4, z + (nz - z) * f4)) break; if (it === 4) f4 = 0; }
+      nx = x + (nx - x) * f4; ny = y + (ny - y) * f4; nz = z + (nz - z) * f4; if (f4 === 0) continue; }   // (sto19: the hold and press keep off her face, ears and tail too: her outline samples)
     WS[o] = nx; WS[o + 1] = ny; WS[o + 2] = nz; moved++;
     if (STW.her) { _stwP.set(WS[o], WS[o + 1], WS[o + 2]); if (bodySD(_stwP.x, _stwP.y, _stwP.z) < STW_GAP * 0.9) { bodyPushOut(_stwP, STW_GAP * 0.9); WS[o] = _stwP.x; WS[o + 1] = _stwP.y; WS[o + 2] = _stwP.z; } }   // (a corner of her the bearings missed)
   }

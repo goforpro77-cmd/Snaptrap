@@ -629,7 +629,9 @@ function gulPass(t, write) {
     const wr = nL ? lerp(wrapB, 1, thR) * slvK * sm(0, 4, i) * sm(0, 6 - 4 * cR, rows - 1 - i) * sst((dc - GUL_LENS_R) / (0.3 - 0.22 * cR)) : 0, wrE = gqE > 0 && nL ? Math.max(wr, (GUL_WRACK ? Math.min(1, GUL_GQK * gqE) : gqE) * sm(0, 4, i) * sm(0, 6 - 4 * cR, rows - 1 - i) * sst((dc - GUL_LENS_R) / (0.3 - 0.22 * cR))) : wr;   // (a ring wraps her whatever the drape is doing)
     const pRg = nL && pzW > 0 ? Math.min(1, 1.4 * pulseRing(t, um)) : 0, gapR = nL && pzW > 0 ? PULSE_TON * pzW * (1 - Math.max(pRg, pAll)) * (1 - thR) : 0;   // (pRg: under the ring it clamps most of the way from her drape onto her exits; all the way, her drawn head stood past its capsule there: 8 cm through at 35.3)   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
     if (nL) {
+      BP_SKUSE = BP_SKINON;   // (r20 clamp18: off her drawn surface, 11b BP_SKFIT)
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, MGE, GUL_R + WALL_SLACK, 0); }
+      BP_SKUSE = false;
       if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
       if (exK > 0) { const ft = GUL_EXFT.t, fresh = ft === null || t < ft - 1e-6 || t - ft > 0.1, fall = fresh ? 0 : GUL_CLFALL * (GUL_PERI ? GUL_CLFP + GUL_CLFW * gq : 1) * (t - ft), F = GUL_EXF, b0 = i * cols;   // (peri batch 1: under a wave the held exits fall with her squash, GUL_CLFW: held at 80 mm/s they stood the crush 30-130 mm off her squashed body, 39.8)
         for (let j = 0; j < cols - 1; j++) { const x = EX[j], y = fresh ? x : Math.max(x, F[b0 + j] - fall), yy = y > 0.25 * GUL_MG ? y : x; if (write) F[b0 + j] = yy; EX[j] = lerp(x, yy, Math.max(gcR, exT)); } }
