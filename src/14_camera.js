@@ -71,7 +71,8 @@ function shotList(t, P) {
     OPEN20 ? ["Wide: toward the lip", T_WAIST + 0.2, () => { const g = sm(T_WAIST + 0.2, T_EDGE + 0.46, t); if (EASE21) return [pitPt(WIDE_LIP[0] - 0.3 * g, WIDE_LIP[1], WIDE_LIP[2]), her.clone().add(up(0.25)).lerp(PIT.clone().setY(0.3), 0.1)];   // (open21: from 3.6 m she was a sixth of the frame's width, half of it bare ground, and she went behind a tooth as she reached the lip: nearer and lower, the maw she is going to kept in the frame beyond her)
       return [pitPt(4.3 - 0.4 * g, -2.4, 0.62), her.clone().add(up(0.25))]; }, 0] :
     ["Wide: toward the lip", T_WAIST + 0.2, () => [pitPt(4.9, -0.6, 0.55), her.clone().add(up(0.25))], 0],
-    ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
+    ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); if (HANG22) return [pitPt(Math.max(1.78, h.clone().sub(PIT).dot(away) + 0.52), 0, 0.28), h];   // (open22, parent: nearer, her face >= 1/3 of the frame, the lip a foreground edge. Not lower: from lower the lip hides her whole face)
+      return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
     ["The anchor (close)", T_ANCHOR + 0.1, () => [ANCHOR.clone().addScaledVector(away, 0.6).addScaledVector(side, -0.55).add(up(0.45)), ANCHOR.clone().add(up(0.05)).lerp(her.clone().add(up(0.5)), 0.4)], 0],
     ["Shadow play: the fight at the lip", T_POP - 0.03, () => shadowTake(t, P.hip.clone()), 0],   // the pop and the haul as one silhouette across the hole
     ["POP: top-down into the maw", T_POP + 0.02, () => [PIT.clone().addScaledVector(away, -0.2).addScaledVector(side, 0.6).add(up(2.75)), her.clone().add(up(0.35))], 0],
@@ -299,8 +300,9 @@ function c19Spew(list) { let on = false; try { on = SPEW21 && EVS_ON; } catch (e
   // between S4's mouth and her head (3:2 toward her, 0.12 m low), pulled back 0.3 m and dropped 0.08 m, so the bulb's mouth, the falling mass
   // and her under her crossed forearms are all in frame for the whole flow
   const j = out.findIndex((q) => q[0] === "The roof lets go"); if (j >= 0) { const d = out[j];
-    out[j] = [d[0], d[1], () => { const r = d[2](), m = spwMouth(3, t), hd = headW(); if (!m || !r[0]) return r; const M = m.p.clone().lerp(hd, 0.6).add(up(-0.12)), L = r[0].clone();
-      L.addScaledVector(L.clone().sub(M).setY(0).normalize(), 0.3).add(up(0.15)); gutSafe(L, t); c19Ease("c19roofL", L, t, 0.3); c19Ease("c19roofT", M, t, 0.3); return [L, M]; }, d[3], ...d.slice(4)]; }
+    out[j] = [d[0], d[1], () => { const r = d[2](), m = spwMouth(3, t), hd = headW(); if (!m || !r[0]) return r; const hp = wp(R.legL.hp).lerp(wp(R.legR.hp), 0.5), top = m.p.clone().add(up(0.12)), M = top.clone().lerp(hp, 0.5);
+      const span = top.y - hp.y, fv = cam.fov * Math.PI / 360, dist = Math.max(1.2, (0.5 * span + 0.15) / Math.tan(fv * 0.78)), dir = r[0].clone().sub(M).setY(0); if (dir.lengthSq() < 1e-4) dir.copy(away); dir.normalize();
+      const L = M.clone().addScaledVector(dir, dist).add(up(-0.1)); gutSafe(L, t); c19Ease("c19roofL", L, t, 0.3); c19Ease("c19roofT", M, t, 0.3); return [L, M]; }, d[3], ...d.slice(4)]; }   // (acid18 v41.07: S4 rears 0.7-0.8 m over her: framed from what must be in it: its mouth to her hips, centred, at the distance that fits that span (0.78: the bars))
   return out; }
 // (face20's table: "The ring hits (her face)" 0.45 s, too short for her face to read: it opens 0.15 s sooner, on her face before the ring
 // strikes, out of "The walls close in" (0.74 s, still 0.59 s); "Spat back (wide)" and its spit untouched)
@@ -313,7 +315,16 @@ function c19Legs(list) { const i = list.findIndex((s) => s[0] === "From below: h
   const lens = () => { const r = s[2](); if (!r[0]) return r; const kn = wp(R.legL.kn).lerp(wp(R.legR.kn), 0.5), ft = wp(R.legL.ft).lerp(wp(R.legR.ft), 0.5), T = kn.clone().lerp(ft, 0.55);
     const L = r[0].clone().add(T.clone().sub(r[1])).add(up(0.05)); bodyPushOut(L, 0.3); c19Ease("c19legL", L, t, 0.3); c19Ease("c19legT", T, t, 0.3); return [L, T, ...r.slice(2)]; };
   const out = list.slice(); out[i] = [s[0], s[1], lens, ...s.slice(3)]; return out; }
-function c19FaceSects(list) { if (CAM19) list = c19Legs(c19RingHit(c19Spew(list))); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] && !CAM19_FSECT_OVR.has(s[0]) ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
+// (parent, lab18: "Bones (her face)": her left forearm on the machete grip crosses her chin from the lens' side (low, to her left) and her head
+// is turned from it: the lens out along her face's line (her head's +z, chin up ~24 deg), 0.85 m, a touch to her right (away from the gripping
+// arm) and a little under her eyes, aimed at her head; her face's line eased (0.6 s), the lens and aim eased (0.3 s))
+function c19Bones(list) { const i = list.findIndex((s) => s[0] === "Bones (her face)"); if (i < 0) return list; const s = list[i];
+  const lens = () => { const hd = headW(); _fsF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); c19Ease("c19boF", _fsF, t, 0.6); _fsF.normalize();
+    const rt = new V().crossVectors(up(1), _fsF).setY(0); if (rt.lengthSq() < 1e-4) rt.copy(side); rt.normalize(); if (rt.dot(wp(R.armL.sh).sub(hd)) > 0) rt.negate();
+    const L = hd.clone().addScaledVector(_fsF, 0.85).addScaledVector(rt, 0.15).add(up(-0.08)), T = hd.clone().add(up(-0.02)); if (inGut(t)) { stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t); }
+    c19Ease("c19boL", L, t, 0.3); c19Ease("c19boT", T, t, 0.3); return [L, T]; };
+  const out = list.slice(); out[i] = [s[0], s[1], lens, ...s.slice(3)]; return out; }
+function c19FaceSects(list) { if (CAM19) list = c19Bones(c19Legs(c19RingHit(c19Spew(list)))); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] && !CAM19_FSECT_OVR.has(s[0]) ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
 // ("Her face: it is choosing": she faces the near wall, so every face lens was clamped round behind her (her hand and the machete's handle over
 // her face): the X-ray face lens of "Her face, under it" (c19FaceXr, beyond the wall, three-quarter on her face, through a plane cut of it)
 const C19_XR_SLOW = { "Die, just die (her face)": [1.2, 0.45] };
