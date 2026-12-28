@@ -857,7 +857,11 @@ function shotBase(t, P) {
 function shotIndex(t, P) { const shots = stagedShots(t, P); let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++; return i; }
 function shotAt(t, P) {
   if (escapeAt === null || t < escapeAt) { const r = shotBase(t, P); if (t > T_GULP && t < T_FALL) { r[0] = r[0].clone(); r[1] = r[1].clone(); slvShake(t, r[0], r[1]); } return r; }   // (the rings' slams: 12a1)
-  const a = shotBase(escapeAt, poseBase(escapeAt)), her = P.hip.clone();
+  /* (open22, the "orange wash" after an escape) the escape's lens started from the shot recomputed on her BARE keyed pose (poseBase), not the pose
+     the film had her in (the hang, the feelers' pulls: 0.5 m apart at 21.0): the first frames after the press were another lens, inside the lip
+     at 21.0 (a flat orange frame), and the hit-stop held it for half a second. With the escape toggle on it starts from the lens the film had
+     at that instant (17_game escSnap: the swallowed film's own pose and shot at escapeAt, a pure function of it). */
+  const a = ESC21 && _escCam && _escSnapK === escapeAt ? _escCam : shotBase(escapeAt, poseBase(escapeAt)), her = P.hip.clone();
   if (branch === "clawed") {
     const u = sm(escapeAt, escapeAt + 0.8, t), u2 = sm(escapeAt + 2.0, escapeAt + 3.0, t);
     const pos1 = PIT.clone().addScaledVector(away, RIM + 1.4).addScaledVector(side, 1.6).add(up(0.6)), look1 = PIT.clone().addScaledVector(away, RIM + 0.2).add(up(0.3));
