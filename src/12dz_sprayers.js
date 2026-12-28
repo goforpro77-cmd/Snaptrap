@@ -1354,7 +1354,7 @@ function evsImpact(P, t, w) {
    she can look at it; her head lifts out of the duck over the first 0.3 s, dips to the forearm from 0.95 s, one shudder at 1.1 s (a single
    eased heave, no tremble). Hands back over the 0.5 s round the sequence's end */
 function evsBurn(P, u) {
-  const v = u - EVS_E, W = sst((v + 0.35) / 0.34) * (1 - sst((u - EVS_X + 0.1) / 0.5)), tn = sst(v / 0.2);   /* (she is up and still, facing straight, ON the cut: mid-lift there, the lens took whichever way her head pointed on the frame it first ran, and at 30 fps that was behind her; she turns to her hand after it: tn) */   // (from 0.3 s before the cut: face20's lens is set from the way her face points on the shot's first frame, and tucked past straight down that was behind her)
+  const v = u - EVS_E, W = sst((v + 0.35) / 0.34) * (END20 ? (t < T_EVS1 ? 1 : 0) : 1 - sst((u - EVS_X + 0.1) / 0.5)), tn = sst(v / 0.2);   /* (she is up and still, facing straight, ON the cut: mid-lift there, the lens took whichever way her head pointed on the frame it first ran, and at 30 fps that was behind her; she turns to her hand after it: tn) */   // (from 0.3 s before the cut: face20's lens is set from the way her face points on the shot's first frame, and tucked past straight down that was behind her)
   if (!(W > 0)) return P;
   /* (the parent, from wear20's clip: with both arms down the eaten cuff and the holed fur never entered the frame. Her LEFT forearm comes up
      beside her jaw, the back of the hand out; she stares at it for half a second as it smokes, then her face flinches away from it (beside
@@ -1363,16 +1363,16 @@ function evsBurn(P, u) {
   P.headX = lerp(P.headX, 0.1 * stare - 0.14 * fl + 0.06 * sh, W); P.pitch = lerp(P.pitch, 0.16, W);   // (her trunk comes up too: left at the duck's lean (45 degrees down) the lens saw the back of her head)
   P.headY = lerp(P.headY, EVS_BURN_HY * (0.2 * stare * tn - 0.16 * fl), W); P.headZ = lerp(P.headZ || 0, -0.12 * EVS_BURN_HY * fl, W);
   P.spine = lerp(P.spine, 0.2 + 0.08 * sh, W); P.spineZ = lerp(P.spineZ || 0, 0, W); P.hip.y -= 0.02 * sh * W;
-  for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], tg = sg < 0 ? tnBodyPt(P, -0.31 - 0.03 * fl, 0.66 - 0.04 * fl + 0.01 * sh, 0.2 + 0.02 * fl)   /* (wear20 / the parent: 7 cm further to her left and 4 cm higher: off her bandana, the dark wall behind the forearm from the burn's lens) */ : tnBodyPt(P, 0.2, 0.14 - 0.015 * sh, 0.1);
+  for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], tg = sg < 0 ? tnBodyPt(P, -0.27 - 0.03 * fl, 0.66 - 0.04 * fl + 0.01 * sh, 0.01 + 0.02 * fl)   /* (the parent: 19 cm back, beside her ear and behind her face's plane: it filled a fifth of the frame as a dark block close to the lens) */   /* (wear20 / the parent: 7 cm further to her left and 4 cm higher: off her bandana, the dark wall behind the forearm from the burn's lens) */ : tnBodyPt(P, 0.2, 0.14 - 0.015 * sh, 0.1);
     /* (armIK's hint is the hinge's axis, the elbow goes to hint x d: her left elbow down and a little out, so the forearm stands up beside her face) */
     const d = tg.clone().sub(tnShoulder(P, sg, _eiD)).normalize(), el = tnBodyPt(P, 0.25 * sg, -1, -0.1, new V()).sub(P.hip).normalize(), hn = d.cross(el);
-    P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(tg, W) : tg, w: o0 ? lerp(o0.w, 1, W) : W, hint: o0 && o0.hint ? o0.hint.clone().normalize().lerp(hn.normalize(), W) : hn }; }
+    P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(tg, W) : tg, w: o0 ? lerp(o0.w, 1, W) : W, hint: o0 && o0.hint ? o0.hint.clone().normalize().lerp(hn.normalize(), W) : hn, open: sg < 0 ? W : 0 }; }   // (open: her burnt hand's fingers splayed and hooked, not a fist; 11_apply_pose)
   return P;
 }
 const EVS_BURN_HY = -1;   // (the sign of headY that turns her face to her left hand)
 function evsGuard(P, t) {
   const u = t - T_EVS0; if (u < EVS.deluge - 0.8 || u > EVS.deluge + 4.5) return P; if (BURN_X > 0 && u > EVS_E - 0.4) evsBurn(P, u);
-  const G = sst((u - EVS.deluge + 0.7) / 0.1) * (1 - sst((u - EVS.deluge + 0.58) / 0.12)), K = sst((u - EVS.deluge + 0.47) / 0.3) *   /* (qa20: her head went down 0.1 .. 0.2 s after the column landed: the glance and the duck 0.25 s earlier, down before contact) */ (1 - (BURN_X > 0 ? sst((u - EVS_E + 0.35) / 0.34) : sst((u - EVS.deluge - 3.7) / 0.7)));   // (with face20's "Her face: it burns" (from EVS_E): the guard comes down as that shot opens)
+  const G = 0.8 * sst((u - EVS.deluge + 0.8) / 0.24) * (1 - sst((u - EVS.deluge + 0.56) / 0.3))   /* (batch 27, played frames: the glance up was 63 degrees up in 0.1 s, held 0.02 s, and down in 0.12 s: a twitch, and the way down fell on the cut to the wide, her head turning 10 .. 12 degrees a frame through that shot's first five frames. Now up over 0.24 s and down over 0.3 s into the duck, a fifth less far) */, K = sst((u - EVS.deluge + 0.47) / 0.3) *   /* (qa20: her head went down 0.1 .. 0.2 s after the column landed: the glance and the duck 0.25 s earlier, down before contact) */ (1 - (BURN_X > 0 ? sst((u - EVS_E + 0.35) / 0.34) : sst((u - EVS.deluge - 3.7) / 0.7)));   // (with face20's "Her face: it burns" (from EVS_E): the guard comes down as that shot opens)
   const kk = (a, s) => s * sst((u - a) / 0.14) * (1 - sst((u - a - 0.16) / 0.34)), F = K * (kk(EVS.deluge + 2.12, 1) + kk(EVS.deluge + 2.5, 0.9) + kk(EVS.deluge + 2.95, 0.8) + kk(EVS.deluge + 3.5, 0.7));
   P.spine += 0.14 * F; P.pitch += 0.05 * F; P.hip.y -= 0.035 * F;   // (a flinch under each slug)
   if (G > 0 || K > 0) { P.headX = lerp(P.headX - 1.1 * G, 0.85, K); P.headY = lerp(P.headY, 0, Math.max(G, K)); P.headZ = lerp(P.headZ || 0, 0, K); P.spine += 0.22 * K; P.pitch += 0.1 * K;
@@ -1386,7 +1386,7 @@ function evsGuard(P, t) {
    and a slower one out, 1.4 a second (the taunt's is 1.3), her chest heaving forward from the wall and her head riding it, with a slow
    shift of her weight under it. A heave, not a tremble; pure in t; from EVS.face + 1.0 to the sequence's end, eased in and out. */
 function evsBreathe(P, t) {
-  const u = t - T_EVS0, a = sst((u - EVS.face - 1.0) / 0.6) * (1 - sst((u - EVS_X + 0.35) / 0.35)); if (!(a > 0)) return P;
+  const u = t - T_EVS0, a = sst((t - T_FALL - 3.5) / 1.0) * (1 - sst((u - EVS_X + 0.35) / 0.35)); if (!(a > 0)) return P;   /* (batch 26, the parent: the same measure over the stomach before the everters found her as still: 9 .. 10 degrees a second at 74.5 .. 75.4 (stood hunched, arms folded), 5 .. 9 through the face close-up 87.1 .. 88.3, 10 .. 17 over 93 .. 95, 15 at 97 and 100: she breathes from 3.5 s after the fall, not only from EVS.face + 1) */
   const ph = 2 * Math.PI * 1.4 * u, br = 0.5 + 0.5 * Math.sin(ph + 0.6 * Math.sin(ph)), sw = Math.sin(2 * Math.PI * 0.37 * u + 1), sw2 = Math.sin(2 * Math.PI * 0.29 * u + 2.2);
   /* (the parent: x 1.5, and at her shoulders and head more than her chest: fear's panting. The rig has no collar bones: her trunk rocks
      back a little on each breath, which lifts her shoulders, her arms ride up with them and her head lifts) */
@@ -1402,7 +1402,7 @@ function evsBreathe(P, t) {
    W, under the deluge: beaten down a little further by its weight, then one shudder;
    Cr, after the burn (the sequence's end .. the clench): the arm she held out comes in and cradles the burnt forearm. */
 const EVS_AWAY = -1, _eaO = new V(), _eaR = new V(), _eaD = new V();
-function evsHandTo(P, k, tg, wt) { const o0 = P[k]; P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(tg, wt) : tg.clone(), w: o0 ? lerp(o0.w, 1, wt) : wt, hint: o0 && o0.hint ? o0.hint : new V(0, -0.9, 0) }; }
+function evsHandTo(P, k, tg, wt) { const o0 = P[k]; P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(tg, wt) : tg.clone(), w: o0 ? lerp(o0.w, 1, wt) : wt, hint: o0 && o0.hint ? o0.hint : new V(0, -0.9, 0) , open: o0 && o0.open ? o0.open * (1 - wt) : 0 }; }
 const EVS_ACT_NEAR = 0;   // (1 once B's track and the close lens no longer swing with her head's turn: acid18 / face20)
 const evsActN = (u) => sst((u - EVS.bIn - 0.2) / 1.4) * (1 - sst((u - EVS.bOut + 0.1) / 0.5));
 function evsActYaw(t) { if (!END20 || !EVS_ON) return 0; const u = t - T_EVS0; return EVS_ACT_NEAR * EVS_AWAY * (0.24 * evsActN(u) + 0.16 * sst((u - EVS.brush) / 0.07) * (1 - sst((u - EVS.brush - 0.08) / 0.3))); }   // (times the side B is on, +-1)
@@ -1424,7 +1424,7 @@ function evsAct(P, t, pin) {
   if (T > 0) { P.spine += 0.13 * T; P.headX = Math.min(0.85, P.headX + 0.08 * T); P.hip.y -= 0.02 * T; for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL"; if (P[k] && P[k].p) evsHandTo(P, k, tnBodyPt(P, 0.04 * sg, 0.61, 0.22), 0.85 * T); } }
   const W = sst((u - EVS.deluge - 0.6) / 0.8) * (1 - sst((u - EVS_E + 0.5) / 0.4)), Sh = sst((u - EVS.deluge - 1.25) / 0.12) * (1 - sst((u - EVS.deluge - 1.4) / 0.36));
   if (W > 0 || Sh > 0) { P.spine += 0.16 * W + 0.15 * Sh; P.pitch += 0.06 * W + 0.04 * Sh; P.hip.y -= 0.04 * W + 0.02 * Sh; P.headX = Math.min(0.9, P.headX + 0.08 * Sh); P.lKnee += 0.12 * W; P.rKnee += 0.12 * W;   /* (x 2: at the first strength neither read under the flying acid) */ }
-  const Cr = sst((t - T_EVS1 + 0.15) / 0.5) * (1 - sst((t - T_CLENCH + 0.3) / 0.3));   // (let go before the clench throws her arms out)
+  const Cr = (t < T_EVS1 ? 0 : 1) * (1 - sst((t - T_CLENCH + 0.3) / 0.3));   /* (batch 27, played frames: the burn's pose faded out and this one in ACROSS the cut at T_EVS1, 0.5 s each; her left hand went from beside her ear to her chest straight past her own shoulder and the arm windmilled at the rate cap for 16+ frames (8.6 degrees a frame, over 138 degrees) at the head of the wide. Both now change ON the cut: the burn's pose whole to its last frame, the cradle whole from the wide's first) */   // (let go before the clench throws her arms out)
   if (Cr > 0) { evsHandTo(P, "ikL", tnBodyPt(P, -0.07, 0.4, 0.25), Cr); evsHandTo(P, "ikR", tnBodyPt(P, -0.02, 0.37, 0.29), Cr); P.spine += 0.1 * Cr; P.headX += 0.12 * Cr; }
   return P;
 }
