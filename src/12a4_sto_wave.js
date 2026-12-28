@@ -149,17 +149,40 @@ function stwSightSet() { const S = _s19S; S.c.copy(cam.position); let w = 0; S.a
    point keeps its place on screen, so it can never come over her (by construction, not by a guard). Her silhouette is her proxy's 35 capsules
    seen from the lens (camera space, once a frame); a point that sees one of them (inside a silhouette) never moves */
 const STO19_RAY = (() => { try { return localStorage.getItem("snaptrap-sto19-ray") !== "off"; } catch (e) { return true; } })();
-const STO19_RB = 0.6, STO19_RZ = 0.012, STO19_RZB = 0.03, STO19_RS0 = 0.015, STO19_RG = 0, STO19_RCT = 0.15, STO19_RTC = 0.22, STO19_RTO = 0.4, STO19_RBD = 0.014;
+const STO19_RB = 0.6, STO19_RZ = 0.012, STO19_RZB = 0.03, STO19_RS0 = 0.015, STO19_RG = 0, STO19_RCT = 0.15, STO19_RXM = 0.02, STO19_RTC = 0.22, STO19_RTO = 0.4, STO19_RBD = 0.014;
 const _s19C = { ax: new Float32Array(64), ay: new Float32Array(64), az: new Float32Array(64), bx: new Float32Array(64), by: new Float32Array(64), bz: new Float32Array(64), cut: true, tc: -1e9, pc: new V(), pf: new V() };
 let STW_RY = null, STW_RD = null; const _s19T = new V();
-/* her parts outside her proxy (tail, ears, braids, hair, hat, pack, coat and bandana tails), as spheres from her rig, once a frame: the ray press
-   keeps off them along its whole path (it slid the wall through her tail and ears behind her: clip_check) */
-const _s19X = { n: 0, p: new Float32Array(3 * 512), r: new Float32Array(512) }, _s19Q = new V();
-function stwExtraSet() { const X = _s19X; X.n = 0; if (typeof R === "undefined") return;
-  const add = (o, r) => { if (!o) return; if (Array.isArray(o)) { o.forEach((e) => add(e, r)); return; } if (!o.isObject3D) return;
-    o.traverse((m) => { if (X.n >= 512 || !m.visible) return; m.getWorldPosition(_s19Q); const k = X.n++; X.p[k * 3] = _s19Q.x; X.p[k * 3 + 1] = _s19Q.y; X.p[k * 3 + 2] = _s19Q.z; X.r[k] = r; }); };
-  add(R.tail, 0.08); add(R.ears, 0.08); add(R.braids, 0.07); add(R.hair, 0.09); add(R.hat, 0.12); add(R.pack, 0.13); add(R.bandanaTails, 0.07); add(R.coatB, 0.09); add(R.coatF, 0.09); }
-function stwExtraHit(x, y, z) { const X = _s19X; for (let k = 0; k < X.n; k++) { const dx = x - X.p[k * 3], dy = y - X.p[k * 3 + 1], dz = z - X.p[k * 3 + 2], r = X.r[k]; if (dx * dx + dy * dy + dz * dz < r * r) return true; } return false; }
+/* her parts outside her proxy (ears, tail, braids, hair, coat and bandana tails; the hat and the pack), as a fixed small set of spheres picked once
+   from her drawn meshes: per bone of those chains a sphere at the bone as wide as the vertices it carries reach, and up to 3 of those vertices
+   (spread out) skinned each frame (SkinnedMesh.boneTransform: ~100 points, no skinning of her whole mesh); for the hat and the pack 8 vertices each.
+   The ray press keeps off them along its whole path (it slid the wall through her ears and tail: clip_check) */
+const _s19O = { built: false, n: 0, src: [], p: new Float32Array(3 * 320), r: new Float32Array(320), box: new Float32Array(6), fr: 0 }, _s19Q = new V(), _s19Q2 = new V();
+function stwOutlineBuild() { const O = _s19O; O.built = true; if (typeof R === "undefined" || !R.meshes) return;
+  const set = new Set(), addB = (o) => { if (!o) return; if (Array.isArray(o)) { o.forEach(addB); return; } if (o.isObject3D) o.traverse((b) => { if (b.isBone) set.add(b); }); };
+  addB(R.ears); addB(R.tail); addB(R.braids); addB(R.hair); addB(R.coatF); addB(R.coatB); addB(R.bandanaTails);
+  const per = new Map(), bpos = new Map();
+  for (const m of R.meshes) { if (!m.isSkinnedMesh || !m.skeleton) continue; const g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; if (!SI || !SW) continue;
+    const B = m.skeleton.bones, BI = m.skeleton.boneInverses;
+    for (let v = 0; v < P.count; v++) { let jb = 0, wb = -1; for (let c = 0; c < 4; c++) { const w = SW.array[v * 4 + c]; if (w > wb) { wb = w; jb = SI.array[v * 4 + c]; } }
+      const bone = B[jb]; if (!bone || !set.has(bone) || wb < 0.5) continue;
+      _s19Q.fromBufferAttribute(P, v).applyMatrix4(m.bindMatrix); let bp = bpos.get(BI[jb]); if (!bp) bpos.set(BI[jb], (bp = new V().setFromMatrixPosition(new THREE.Matrix4().copy(BI[jb]).invert()))); _s19Q2.copy(bp);
+      const d = _s19Q.distanceTo(_s19Q2); let e = per.get(bone); if (!e) per.set(bone, (e = { r: 0, c: [] })); if (d > e.r) e.r = d; e.c.push([d, m, v, _s19Q.x, _s19Q.y, _s19Q.z]); } }
+  for (const [bone, e] of per) { if (O.src.length >= 300) break; O.src.push({ b: bone, r: Math.min(0.14, e.r + 0.01) });
+    e.c.sort((a, b) => b[0] - a[0]); const pick = []; for (const c of e.c) { if (pick.length >= 3) break; if (pick.every((q) => Math.hypot(q[3] - c[3], q[4] - c[4], q[5] - c[5]) > 0.025)) pick.push(c); }
+    for (const c of pick) O.src.push({ m: c[1], v: c[2], r: 0.03 }); }
+  const rig = (o) => { if (!o) return; o.traverse((m) => { if (!m.isMesh || m.isSkinnedMesh) return; const P = m.geometry.attributes.position; if (!P || !P.count) return; const pk = [0];
+    for (let k = 1; k < 8 && k < P.count; k++) { let bv = 0, bd = -1; for (let v = 0; v < P.count; v += Math.max(1, (P.count / 400) | 0)) { _s19Q.fromBufferAttribute(P, v); let dm = 1e9; for (const q of pk) dm = Math.min(dm, _s19Q.distanceToSquared(_s19Q2.fromBufferAttribute(P, q))); if (dm > bd) { bd = dm; bv = v; } } pk.push(bv); }
+    for (const v of pk) if (O.src.length < 320) O.src.push({ m, v, r: 0.04, rigid: true }); }); };
+  rig(R.hat); rig(R.pack); }
+function stwOutlineSet() { const O = _s19O; if (!O.built) stwOutlineBuild(); if (PHONE.lite && (O.fr++ & 1) && O.n) return;   // (on a phone every other frame)
+  if (typeof char !== "undefined") char.updateMatrixWorld(true); const bx = O.box; bx[0] = bx[1] = bx[2] = 1e9; bx[3] = bx[4] = bx[5] = -1e9; let n = 0;
+  for (const e of O.src) { if (e.b) _s19Q.setFromMatrixPosition(e.b.matrixWorld); else if (e.rigid) { if (!e.m.visible) continue; _s19Q.fromBufferAttribute(e.m.geometry.attributes.position, e.v).applyMatrix4(e.m.matrixWorld); }
+    else { e.m.boneTransform(e.v, _s19Q); _s19Q.applyMatrix4(e.m.matrixWorld); }
+    O.p[n * 3] = _s19Q.x; O.p[n * 3 + 1] = _s19Q.y; O.p[n * 3 + 2] = _s19Q.z; O.r[n] = e.r; n++;
+    bx[0] = Math.min(bx[0], _s19Q.x - e.r); bx[1] = Math.min(bx[1], _s19Q.y - e.r); bx[2] = Math.min(bx[2], _s19Q.z - e.r); bx[3] = Math.max(bx[3], _s19Q.x + e.r); bx[4] = Math.max(bx[4], _s19Q.y + e.r); bx[5] = Math.max(bx[5], _s19Q.z + e.r); }
+  O.n = n; }
+function stwExtraHit(x, y, z) { const O = _s19O, b = O.box, m = STO19_RXM; if (x < b[0] - m || y < b[1] - m || z < b[2] - m || x > b[3] + m || y > b[4] + m || z > b[5] + m) return false;
+  for (let k = 0; k < O.n; k++) { const dx = x - O.p[k * 3], dy = y - O.p[k * 3 + 1], dz = z - O.p[k * 3 + 2], r = O.r[k] + m; if (dx * dx + dy * dy + dz * dz < r * r) return true; } return false; }
 function stwRayOk(x, y, z, ex, ey, ez, f) { for (let q = 1; q <= 4; q++) { const g = f * q / 4, ax = x + ex * g, ay = y + ey * g, az = z + ez * g;   // (along the whole path, not only where it ends)
     if (bodySD(ax, ay, az) < STO19_RBD || stwTS.hit(ax, ay, az) || stwExtraHit(ax, ay, az)) return false; } return true; }
 function stwRaySet() { const S = _s19S, C = _s19C, n = Math.min(64, BP.n);
@@ -326,7 +349,7 @@ function stwRayShow(t) {
   const W = stoWall, WS = W.WS, n = W.nF, NW = stoF.NW, S = _s19S, NS = STW_NS, py = poolYAt(t), dX = STO_AX.d.x, dY = STO_AX.d.y, dZ = STO_AX.d.z, aX = STO_AX.A.x, aY = STO_AX.A.y, aZ = STO_AX.A.z, L = STO_AX.L;
   if (!STW_RY || STW_RY.length !== n) { STW_RY = new Float32Array(n).fill(-1); STW_RD = new Float32Array(n * 3); }
   if (typeof XR !== "undefined" && XR.mode !== "off") { STW_RY.fill(0); return 0; }   // (not in an X-ray or a section: the cut shows the wall's true place)
-  stwRaySet(); stwExtraSet(); if (!STW.dt) STW_RY.fill(-1); else if (_s19C.cut) { STW_RY.fill(0); _s19C.tc = t; }   // (on a cut mid-squeeze the press starts from nothing and eases in over STO19_RCT: no pop on the new lens)
+  stwRaySet(); stwOutlineSet(); if (!STW.dt) STW_RY.fill(-1); else if (_s19C.cut) { STW_RY.fill(0); _s19C.tc = t; }   // (on a cut mid-squeeze the press starts from nothing and eases in over STO19_RCT: no pop on the new lens)
   const qH = STW.ry, pH = STW.pH, ce = t - _s19C.tc < STO19_RCT * 2 ? sst((t - _s19C.tc) / STO19_RCT) : 1; let moved = 0;
   for (let vi = 0; vi < n; vi++) { if (NW[vi] > 0) continue;
     const o = vi * 3, x = WS[o], y = WS[o + 1], z = WS[o + 2], s = ((x - aX) * dX + (y - aY) * dY + (z - aZ) * dZ) / L;
