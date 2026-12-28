@@ -599,6 +599,11 @@ const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") 
 /* open22: SHOT FIXES in the opening. localStorage `snaptrap-open-r22` = "on" (default) | "off" (as before): "It comes for her (her face)" starts 0.4 s
    sooner (it was a 0.4 s shot inside the taunt, qa #37; 0.8 s now, the shot before it 0.9 s), "Please (over the lip)" stands higher and nearer so she
    is in frame from its first frame (it was mostly lip for 0.1 s). Names and every other start time unchanged. */
+/* open22 batch 3: NO FLOATING DOTS in the bursts. localStorage `snaptrap-open-streaks` = "on" (default) | "off" (the white 2-pixel grains). Every burst
+   (the poke, the roar, footfalls, the slash, the lip, the snap, an escape) threw white square points that hung for 1.4-2.3 s. On: each grain is a
+   short streak along its own flight (where it is now back to where it was 0.045 s ago), dirt-coloured, or amber where the creature is what was hit,
+   gone 0.3 s after the blow (09_props). */
+const STREAK22 = (() => { try { return localStorage.getItem("snaptrap-open-streaks") !== "off"; } catch (e) { return true; } })();
 const OPEN22 = (() => { try { return localStorage.getItem("snaptrap-open-r22") !== "off"; } catch (e) { return true; } })(), TAUNT_FACE = OPEN22 ? 0.9 : 1.3;
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
@@ -7556,7 +7561,8 @@ const herLight = new THREE.PointLight(0xffb088, 0, 2.6, 1.6); scene.add(herLight
 /* (open22, "The last camp (her face)") the lantern's rim on the skull: her lantern is 2.4 m from it and lit it no more than the rest of the ground. A small
    warm light stands 0.45 m from the skull on the lantern's side, a hand above it, for that shot only (it reaches 1.5 m: the skull, the rib, the dirt
    round them). Off outside the shot: both ends are cuts. */
-const campRim = OPEN22 && CAMPACT ? new THREE.PointLight(0xffd29a, 0, 1.5, 1.6) : null; if (campRim) scene.add(campRim);
+/* (ev19's skull, snaptrap-open-skull: turned to the lens and warmed by vertex colour. With it on, this light is not made: no double warmth) */
+const campRim = OPEN22 && CAMPACT && !SKULL22 ? new THREE.PointLight(0xffd29a, 0, 1.5, 1.6) : null; if (campRim) scene.add(campRim);
 const CAMP_SK = new V(0.95, 0.1, -0.15).applyAxisAngle(new V(0, 1, 0), -herAz + 0.9).add(new V(GEAR.x, 0, GEAR.z));
 function campRimAt(t) { if (!campRim) return; const on = t >= T_CAMP && t < T_CAMP + CAMP_X && escapeAt === null; campRim.intensity = on ? 1.7 * Math.min(1, lampLight.intensity / 1.2) : 0; if (!on) return;
   const d = lantern.getWorldPosition(new V()).sub(CAMP_SK).setY(0); if (d.lengthSq() > 1e-6) d.normalize(); campRim.position.copy(CAMP_SK).addScaledVector(d, 0.45).setY(0.34); }
@@ -7666,6 +7672,13 @@ const DUST_N = 520, dustPos = new Float32Array(DUST_N * 3);
 const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
 const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false }));
 dust.frustumCulled = false; overlay.add(dust);
+const dustLnPos = STREAK22 ? new Float32Array(DUST_N * 12) : null, dustLnCol = STREAK22 ? new Float32Array(DUST_N * 12) : null, dustLnGeo = STREAK22 ? new THREE.BufferGeometry() : null;
+const dustLn = STREAK22 ? new THREE.Mesh(dustLnGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true })) : null;
+if (STREAK22) { const ix = []; for (let i = 0; i < DUST_N; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); dustLnGeo.setIndex(ix);
+  dustLnGeo.setAttribute("position", new THREE.BufferAttribute(dustLnPos, 3)); dustLnGeo.setAttribute("color", new THREE.BufferAttribute(dustLnCol, 3)); dustLn.frustumCulled = false; dustLn.renderOrder = 50; scene.add(dustLn); }   // (slivers with real width, facing the lens: a 1 px line 2 cm long is lost in the low-res frame. In the scene, not the overlay: the overlay is a mask the post draws cream whatever its colour; drawn over the scene as the dots were, hidden behind ground and lip by dustHidden)
+const STREAK_W = 0.006, STREAK_MIN = 0.03, STREAK_MAX = 0.07, STREAK_D = 2.2, STREAK_T0 = 0.045, _dw = new V(), _dc = new V();
+function streakPark(slot) { for (let j = 0; j < 4; j++) dustLnPos[slot * 12 + j * 3 + 1] = PARK_Y; }
+const STREAK_DIRT = [0.34, 0.25, 0.16], STREAK_SAP = [0.50, 0.27, 0.06], STREAK_LIFE = 0.3, STREAK_TAIL = 0.045, _dq = new V();
 let _bl = null, _blK = null;
 function burstList() {
   const key = escapeAt + branch; if (_blK === key) return _bl;
@@ -7675,13 +7688,13 @@ function burstList() {
     { t0: T_BURST, o: PIT.clone().setY(0.4), n: 60, up: [3, 6], out: 2.2, seed: 22 },
     { t0: T_WHIP + 0.05, o: LOG.clone().addScaledVector(side, 0.5).setY(0.4), n: 30, up: [0.5, 1.6], out: 0.9, seed: 23 },
     { t0: T_TRIP + 0.48, o: F.clone().setY(0.05), n: 45, up: [0.8, 2.0], out: 1.3, seed: 2 },
-    { t0: T_SLASH, o: slashPt(), n: 46, up: [1.2, 2.6], out: 1.0, seed: 6 },
+    { sap: 1, t0: T_SLASH, o: slashPt(), n: 46, up: [1.2, 2.6], out: 1.0, seed: 6 },
     { t0: T_EDGE + 0.6, o: PIT.clone().addScaledVector(away, RIM + 0.15).setY(0.12), n: 18, up: [0.6, 1.4], out: 0.6, seed: 7 },
-    { t0: T_ANCHOR, o: ANCHOR.clone(), n: 26, up: [0.8, 1.8], out: 0.7, seed: 9 },
-    { t0: T_POP, o: ANCHOR.clone(), n: 55, up: [1.2, 3.0], out: 1.3, seed: 10 },
+    { sap: 1, t0: T_ANCHOR, o: ANCHOR.clone(), n: 26, up: [0.8, 1.8], out: 0.7, seed: 9 },
+    { sap: 1, t0: T_POP, o: ANCHOR.clone(), n: 55, up: [1.2, 3.0], out: 1.3, seed: 10 },
     { t0: T_YANK, o: PIT.clone().addScaledVector(away, RIM + 0.05).setY(0.1), n: 30, up: [0.8, 2.0], out: 0.9, seed: 11 },
-    { t0: T_TOOTH, o: TOOTH_PT.clone(), n: 40, up: [0.6, 2.4], out: 1.1, seed: 12 },
-    { t0: T_BITEHIT + 0.03, o: BITE_PT.clone().add(new V(0, 0.1, 0)), n: 50, up: [0.8, 2.2], out: 1.2, seed: 13 },
+    { sap: 1, t0: T_TOOTH, o: TOOTH_PT.clone(), n: 40, up: [0.6, 2.4], out: 1.1, seed: 12 },
+    { sap: 1, t0: T_BITEHIT + 0.03, o: BITE_PT.clone().add(new V(0, 0.1, 0)), n: 50, up: [0.8, 2.2], out: 1.2, seed: 13 },
     { t0: T_LUNGE + 0.1, o: PIT.clone().addScaledVector(away, RIM).setY(0.14), n: 24, up: [0.5, 1.3], out: 0.7, seed: 14 },
   ];
   // footfalls in the run kick up dirt; each clawed hold in the drag throws a spray out of the furrow
@@ -7690,7 +7703,7 @@ function burstList() {
   if (escapeAt === null) L.push({ t0: T_SNAP, o: PIT.clone().setY(0.3), n: 120, up: [1.5, 4.2], out: 2.4, seed: 3 });
   else {
     for (let i = L.length - 1; i >= 0; i--) if (L[i].t0 > escapeAt) L.splice(i, 1);
-    L.push({ t0: escapeAt, o: herAtEscape || PIT.clone().addScaledVector(away, RIM), n: 60, up: [1.5, 3.5], out: 1.8, seed: 4 }); L.push({ t0: snapT(), o: PIT.clone().setY(0.3), n: 90, up: [1.5, 4.2], out: 2.4, seed: 5 });
+    L.push({ sap: 1, t0: escapeAt, o: herAtEscape || PIT.clone().addScaledVector(away, RIM), n: 60, up: [1.5, 3.5], out: 1.8, seed: 4 }); L.push({ t0: snapT(), o: PIT.clone().setY(0.3), n: 90, up: [1.5, 4.2], out: 2.4, seed: 5 });
     if (branch === "escaped") for (let k = 0; k < 8; k++) { const ts = escapeAt + 1.4 + k * RUN_TC / 2; L.push({ t0: ts, o: gaitFoot(escGait(), k % 2, ts + 0.01).p.setY(0.04), n: 5, up: [0.3, 0.9], out: 0.5, seed: 60 + k }); }
   }
   _blK = key; _bl = L; return L;
@@ -7705,16 +7718,28 @@ function updateDust(t) {
   let slot = 0;
   const lean = S.clutter === "lean" ? 0.5 : 1;
   for (const b of burstList()) for (let i = 0; i < Math.ceil(b.n * lean) && slot < DUST_N; i++, slot++) {
-    const tau = t - b.t0, life = 1.4 + 0.9 * hash(i, b.seed + 31);
+    const tau = t - b.t0, life = STREAK22 ? STREAK_LIFE * (0.7 + 0.3 * hash(i, b.seed + 31)) : 1.4 + 0.9 * hash(i, b.seed + 31);
+    if (STREAK22) { streakPark(slot); dustPos[slot * 3 + 1] = PARK_Y; }
     if (tau < 0 || tau > life) { dustPos[slot * 3 + 1] = PARK_Y; continue; }
     const a = hash(i, b.seed) * Math.PI * 2, sp = b.out * (0.3 + hash(i, b.seed + 9) * 0.7) * 1.6, vy = lerp(b.up[0], b.up[1], hash(i, b.seed + 17)) * 1.15;
     _dv.set(Math.cos(a) * sp, vy, Math.sin(a) * sp); if (b.back) _dv.addScaledVector(away, -0.8);
     const rest = flight(b.o, _dv, tau, 2.4, 9.81, 0.28, 0.45, 2, 0.02, _dp);
+    if (STREAK22) {   // (open22: a streak from where the grain is back along its flight, shortening to nothing at the end of its life; never a point)
+      if (rest || tau < STREAK_T0) continue; flight(b.o, _dv, Math.max(STREAK_T0 * 0.6, tau - STREAK_TAIL * (1 - sm(life * 0.55, life, tau))), 2.4, 9.81, 0.28, 0.45, 2, 0.02, _dq);   // (not in the first instant, and the tail never reaches back to the burst point: no fan from one spot)
+      dustPos[slot * 3] = _dp.x; dustPos[slot * 3 + 1] = _dp.y; dustPos[slot * 3 + 2] = _dp.z; const hid = dustHidden(dustPos, slot); dustPos[slot * 3 + 1] = PARK_Y; if (hid) continue;
+      const fade = 1 - sm(life * 0.55, life, tau); _dq.sub(_dp); const ln = _dq.length(); if (ln < 1e-5) continue; const dc = _dc.copy(cam.position).sub(_dp).length(), near = Math.min(1, dc / STREAK_D); _dq.multiplyScalar(clamp(ln, STREAK_MIN * fade, STREAK_MAX) * near / ln);   // (near the lens they shrink: same size on screen as at STREAK_D, never fat wedges)
+      _dw.crossVectors(_dq, _dc); if (_dw.lengthSq() < 1e-12) continue; _dw.setLength(STREAK_W * (0.7 + 0.6 * hash(i, b.seed + 71)) * (0.35 + 0.65 * fade) * near);
+      const c = b.sap ? STREAK_SAP : STREAK_DIRT, k = 0.8 + 0.4 * hash(i, b.seed + 53), o = slot * 12;
+      for (let j = 0; j < 4; j++) { const e = j >> 1, sg = j & 1 ? -1 : 1, w = e ? 0.25 : 1;   // (head two corners, then the tail two, narrowing)
+        dustLnPos[o + j * 3] = _dp.x + _dq.x * e + _dw.x * sg * w; dustLnPos[o + j * 3 + 1] = _dp.y + _dq.y * e + _dw.y * sg * w; dustLnPos[o + j * 3 + 2] = _dp.z + _dq.z * e + _dw.z * sg * w;
+        for (let m = 0; m < 3; m++) dustLnCol[o + j * 3 + m] = c[m] * k * (e ? 0.6 : 1); }
+      continue; }
     if (FIX18 && rest) { dustPos[slot * 3 + 1] = PARK_Y; continue; }   // (fix18 r20, banned-things sweep: a grain at rest lay on the dirt as a still white dot for up to 2 s, 11.6-13.4: it is gone once it lands)
     dustPos[slot * 3] = _dp.x; dustPos[slot * 3 + 1] = _dp.y - 0.05 * sm(life - 0.35, life, tau); dustPos[slot * 3 + 2] = _dp.z;   // settles into the dirt
     if (FIX18 && dustHidden(dustPos, slot)) dustPos[slot * 3 + 1] = PARK_Y;   // (fix18: the overlay has no depth: a grain behind the lip or the ground showed through it as a still white dot, 14.7-14.9)
   }
-  for (; slot < DUST_N; slot++) dustPos[slot * 3 + 1] = PARK_Y;
+  for (; slot < DUST_N; slot++) { dustPos[slot * 3 + 1] = PARK_Y; if (STREAK22) streakPark(slot); }
+  if (STREAK22) { dustLnGeo.attributes.position.needsUpdate = true; dustLnGeo.attributes.color.needsUpdate = true; }
   dustGeo.attributes.position.needsUpdate = true;
   updateLeaves(t);
 }
@@ -26587,6 +26612,7 @@ const SETUP_LIST = [
   ["snaptrap-open-phase", "Her struggle keeps its timing when shots are inserted (round 21)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-ease", "Opening: joint pops eased", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-esc", "Escape endings: blended from her live pose", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-streaks", "Bursts: short dirt and amber streaks, no white dots (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-r22", "Opening shot fixes (round 22): the face shot in the taunt 0.8 s, she is in frame from the first frame over the lip", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-gulp", "The gulp look (a held second in the throat's mouth)", [["on", "On: 1 s longer; the funnel's gulp seen from above"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],

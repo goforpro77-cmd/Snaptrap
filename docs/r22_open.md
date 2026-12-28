@@ -58,3 +58,12 @@ Stills: `b2_taunt_please_ps1.jpg`, `b2_taunt_please_det.jpg`, `b2_camp_det.jpg`.
   "Stuck in the throat" as above; "Hanging on (her face)" 19.0-20.25 with the lip and petals over 40% of the frame; "The bite"; "The last camp"
   4.5-5.5 is her legs and back from behind.
 - The burst particles (the escape, the lip at 22.8) are white floating dots; film-wide, not touched.
+
+## Batch 3: burst dots become streaks (`snaptrap-open-streaks`, default on)
+
+- Every burst in the film (ground burst, footfalls, claw scrapes, slash, anchor, lip pop, tooth, bite, lunge, and the escape burst) used white 2 px round dots on the overlay. With the toggle on the dots are parked and each grain is a small sliver in the main scene: dirt brown for earth bursts, dark amber for sap bursts (`sap: 1` on the burst). Life at most 0.3 s (was 1.4 to 2.3 s), narrowing and shortening to nothing; nothing drawn in the first 0.045 s so they never fan from one point; near the lens they shrink so they are never fat wedges. Hidden behind ground and lip by the same test the dots used.
+- Why not lines, why not the overlay: the overlay is a mask (the post draws anything on it cream, whatever its colour), and a 1 px line 2 cm long is lost in the low-res frame.
+- Camp light: `campRim` is not made when ev19's `snaptrap-open-skull` is on (no double warmth). With the skull toggle off the batch 2 light is back, pixel-identical.
+- Gates on dev head merged in: seek test OK ps1 and detailed. still_ab with `snaptrap-open-streaks=off` vs dev head: 0.000% at 3, 10.56, 13.5, 15.7, 22.86, 30, 60 (ps1) and 3, 10.56, 22.86 (detailed). 6.5 differs only because the light is dropped under the skull; with the skull off on both sides 6.5 and 7.0 are 0.000%.
+- Stills: `img/r22/open/b3_streaks_ps1.jpg`, `b3_streaks_escape_detailed.jpg`, `b3_camp_skull_both.jpg`.
+- Still wrong: the streaks are subtle, in most bursts you barely see them at film size. The radial white dashes in the mouth at 22.8 are wall dressing, not particles, and not touched.
