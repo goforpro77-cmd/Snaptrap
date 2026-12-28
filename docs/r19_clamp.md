@@ -352,3 +352,29 @@ Off path: still_ab default vs dev 6/6 0.000 %, classic vs dev 8/8 0.000 %.
 **Parent, after the stills: on by default for PS1** (row value `auto`), where the rim moves with her skin. Detailed stays classic until its rim p99 is <= 5 mm a frame. Checked: detailed default vs dev 3/3 0.000 %, PS1 classic vs dev 3/3 0.000 %; seek OK on both models.
 Clips: `img/r19/clamp/b16_cardia_60.8-66.4_{ps1,detailed}_classic_left_on_right.mp4`, `img/r19/clamp/b16_throat_29.3-31.2_{ps1,detailed}_classic_left_on_right.mp4`;
 stills `img/r19/clamp/b16_rings_classic_left_on_right_ps1_top4_detailed_bottom4.png`.
+
+### Batch 16b: on for detailed too (the rim's shake found)
+
+The extra shake on detailed was in the ring's lower rows, and its wall-edge row moved 11 mm a frame against 3.7 classic. Damping the outline or
+the radii changed nothing. The cause was the ring's **centre line**: per band row, the centroid of her outline, which moved as drawn points crossed
+the bands, and the whole lower half moved with it. That centre line is now critically damped (~0.1 s) on detailed. The outline mean and the radius
+damping stay (cheap, harmless).
+
+Rim velocity reversal p99, mm/frame (classic → on):
+- detailed cardia 58-66.4: 5.1 → **0.4**
+- detailed throat 29-31.2: 18 → **0.5**
+- detailed 61-64: 4.2 → 1.3
+
+Lip to her drawn body, median, detailed 62-64 s: 7-14 mm.
+
+PS1 is unchanged: its p99 is 7.8, the same as her skin. The same damping on PS1 halves it (4.3) but loosens the lip (median 13-35 mm vs 10-31),
+so I left it out. It's available if wanted.
+
+Default now on for both models. Gates:
+- PS1 default vs the b16 PS1 build: 3/3 0.000 %
+- classic vs dev, both models: 3/3 0.000 %
+- clip_check 30-68 identical to dev on both models
+- wrack identical (5 bins, p99 3.03 / 3.08)
+- seek OK on both models
+
+Clips: `img/r19/clamp/b16b_{cardia_60.8-66.4,throat_29.3-31.2}_detailed_classic_left_on_right.mp4`.
