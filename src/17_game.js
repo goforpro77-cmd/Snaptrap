@@ -488,6 +488,17 @@ if (PERF_HID) { const u0 = THREE.Object3D.prototype.updateMatrixWorld; let depth
     if (depth > 0 && this.visible === false) { this._hidSkip = true; return; }
     if (this._hidSkip) { this._hidSkip = false; force = true; }
     depth++; try { u0.call(this, force); } finally { depth--; } }; }
+/* round 22 (ev19), "snaptrap-leadin" (default on, "off": as before): the lead-in. After a jump in time (the scrub bar, a chapter, a test) whatever is carried from frame to frame (the soft
+   walls, her braids and tail, the lens's eases, the eased lights) came from wherever the film stood before, so one time gave a different picture after every jump. On a jump the frame
+   is first run at 0.6 and at 0.3 s before (after, at the very start), undrawn and unheard: what is carried then comes from that place. Playing never jumps, and is untouched */
+const LEADIN = (() => { try { return localStorage.getItem("snaptrap-leadin") !== "off"; } catch (e) { return true; } })(), LEAD = { on: false, t: null, k: "" };
+function leadIn(now) {
+  const k = String(escapeAt) + branch, jump = LEAD.t === null || t < LEAD.t || t - LEAD.t > 0.25 || k !== LEAD.k && t < (escapeAt === null ? 1e9 : escapeAt); LEAD.t = t; LEAD.k = k; if (!jump) return;
+  const s = { t, playing, wasPlaying, lastShot, lastT, lastReal }, lo = escapeAt !== null && t >= escapeAt ? escapeAt : 0, d = t - 0.6 >= lo ? -1 : 1;
+  LEAD.on = true; playing = wasPlaying = false; lastReal = now;
+  try { for (const h of [0.6, 0.3]) { t = clamp(s.t + d * h, 0, endT()); frameBody(now, true); } }
+  finally { LEAD.on = false; ({ t, playing, wasPlaying, lastShot, lastT, lastReal } = s); }
+}
 function frameBody(now, force) {
   FRAME_N++;
   if (bootEl) { bootEl.remove(); bootEl = null; }
@@ -523,6 +534,7 @@ function frameBody(now, force) {
   if (tqActive(t)) { const u = (t - (T_SLASH - 0.55)) / 0.53; $("tq").hidden = false; $("tq").style.setProperty("--tq", (1 + 0.9 * (1 - u)).toFixed(3)); if (u > 0.72 && !tqState) $("tq").classList.add("good"); }
   else { if (!$("tq").hidden) { $("tq").hidden = true; } if (t < T_SLASH - 0.6 || t > T_SLASH) { $("tq").classList.remove("good", "bad"); tqState = null; } }
 
+  if (LEADIN && !LEAD.on) leadIn(now);
   const P = pose(herT(t));
   if (END20) END20_SI = shotIndex(t, P);   // (the shot on screen this frame, for 11a armCalm: before her bones are set)
   if (END20) { END20_T = t; END20_HT = herT(t); }
@@ -639,6 +651,7 @@ function frameBody(now, force) {
   boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)
   sprayFrame(t, xrMode);   // (round 18, 12dz: the sprayers: spewers, drool, spits, nozzles, runs, her acid coat)
   spew21Frame(t);   // (round 21, 12dzs: the fluid of the everter sequence's three spews)
+  if (LEAD.on) return;   // (the lead-in: all but drawn)
   worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(psClearTint(clearCol, t), 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);   // (07d: the throat's opened depths read as flesh, 24.9-25.2)
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise

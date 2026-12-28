@@ -20943,6 +20943,8 @@ function sprayFrame(t, xr) {
         else { _sW.copy(_sR).sub(STO).normalize(); sprRun(_sW, f[0], t, 0.5 + 0.8 * f[2], 0.008 + 0.003 * z.sz, q * 17 + f[0], py); } }
       ni++; }
     nzMesh.instanceMatrix.needsUpdate = true; ndMesh.instanceMatrix.needsUpdate = true; }
+  if (STO22) { const o = t < T_EVS0 || t >= T_CLENCH; if (SPR_NDM.userData.o !== o) { SPR_NDM.userData.o = o;   // (ev19: the beads of acid on the wall's small mouths: their hard pale glint read as dots hanging in the dark. The wall's own wet red, outside the everter sequence)
+    SPR_NDM.color.setHex(o ? 0x2e0c0e : SPR_PS1 ? 0x4a3c16 : 0x423412); SPR_NDM.emissive.setHex(o ? 0x0a0203 : SPR_PS1 ? 0x100c03 : 0x0c0902); if (SPR_NDM.specular) { SPR_NDM.specular.setHex(o ? 0x000000 : 0xd8c890); SPR_NDM.shininess = o ? 24 : 110; } } }
   // where a gush lands on her: the crown of sheets and the steam; runs on her are the coat's (08)
   for (const [th, fl, key] of SPR_HITS) { if (t < th - 0.02 || t > th + fl + 2.5) continue; const S = SPW.find((s) => s.key === key), i = SPW.indexOf(S), st = SPW_ST[i];
     if (typeof spew21OwnsHit === "function" && spew21OwnsHit(th, key)) continue;   // (spew21: its own crown)
@@ -25451,6 +25453,9 @@ if (LOOK.ps1) {
   });
 }
 ps1Set();
+/* round 22 (ev19), STO22: the ps1 fog's 14 bands drew their own edge on the stomach's dark smooth wall (a flat purple dome behind the creature, 88-92 s): no bands in there (the everter
+   sequence keeps them) */
+if (LOOK.ps1 && STO22) envTickers.push((t) => { PS1U.uPs1Fog.value = escapeAt === null && t >= T_FALL && t < T_BONES_END && !(t >= T_EVS0 && t < T_CLENCH) ? 0 : PS1.fogBands; });
 /* round 22 (ev19), LATER22: "Aftermath: the lantern": her lantern and hat lie on the ground (their lowest points 5-8 mm over it), but the sun's shadow starts clear of them (its
    bias), and the ps1 set has none, so both looked to hang in the air. A soft dark patch where each one touches, from the aftermath's first frame */
 if (LATER22) { document.body.classList.add("later22");
@@ -26187,6 +26192,17 @@ if (PERF_HID) { const u0 = THREE.Object3D.prototype.updateMatrixWorld; let depth
     if (depth > 0 && this.visible === false) { this._hidSkip = true; return; }
     if (this._hidSkip) { this._hidSkip = false; force = true; }
     depth++; try { u0.call(this, force); } finally { depth--; } }; }
+/* round 22 (ev19), "snaptrap-leadin" (default on, "off": as before): the lead-in. After a jump in time (the scrub bar, a chapter, a test) whatever is carried from frame to frame (the soft
+   walls, her braids and tail, the lens's eases, the eased lights) came from wherever the film stood before, so one time gave a different picture after every jump. On a jump the frame
+   is first run at 0.6 and at 0.3 s before (after, at the very start), undrawn and unheard: what is carried then comes from that place. Playing never jumps, and is untouched */
+const LEADIN = (() => { try { return localStorage.getItem("snaptrap-leadin") !== "off"; } catch (e) { return true; } })(), LEAD = { on: false, t: null, k: "" };
+function leadIn(now) {
+  const k = String(escapeAt) + branch, jump = LEAD.t === null || t < LEAD.t || t - LEAD.t > 0.25 || k !== LEAD.k && t < (escapeAt === null ? 1e9 : escapeAt); LEAD.t = t; LEAD.k = k; if (!jump) return;
+  const s = { t, playing, wasPlaying, lastShot, lastT, lastReal }, lo = escapeAt !== null && t >= escapeAt ? escapeAt : 0, d = t - 0.6 >= lo ? -1 : 1;
+  LEAD.on = true; playing = wasPlaying = false; lastReal = now;
+  try { for (const h of [0.6, 0.3]) { t = clamp(s.t + d * h, 0, endT()); frameBody(now, true); } }
+  finally { LEAD.on = false; ({ t, playing, wasPlaying, lastShot, lastT, lastReal } = s); }
+}
 function frameBody(now, force) {
   FRAME_N++;
   if (bootEl) { bootEl.remove(); bootEl = null; }
@@ -26222,6 +26238,7 @@ function frameBody(now, force) {
   if (tqActive(t)) { const u = (t - (T_SLASH - 0.55)) / 0.53; $("tq").hidden = false; $("tq").style.setProperty("--tq", (1 + 0.9 * (1 - u)).toFixed(3)); if (u > 0.72 && !tqState) $("tq").classList.add("good"); }
   else { if (!$("tq").hidden) { $("tq").hidden = true; } if (t < T_SLASH - 0.6 || t > T_SLASH) { $("tq").classList.remove("good", "bad"); tqState = null; } }
 
+  if (LEADIN && !LEAD.on) leadIn(now);
   const P = pose(herT(t));
   if (END20) END20_SI = shotIndex(t, P);   // (the shot on screen this frame, for 11a armCalm: before her bones are set)
   if (END20) { END20_T = t; END20_HT = herT(t); }
@@ -26338,6 +26355,7 @@ function frameBody(now, force) {
   boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)
   sprayFrame(t, xrMode);   // (round 18, 12dz: the sprayers: spewers, drool, spits, nozzles, runs, her acid coat)
   spew21Frame(t);   // (round 21, 12dzs: the fluid of the everter sequence's three spews)
+  if (LEAD.on) return;   // (the lead-in: all but drawn)
   worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(psClearTint(clearCol, t), 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);   // (07d: the throat's opened depths read as flesh, 24.9-25.2)
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
@@ -26626,6 +26644,7 @@ const SETUP_LIST = [
   ["snaptrap-open-skull", "The camp's skull turned to the lens and held longer", [["on", "On"], ["off", "Off (v41.06)"]], "Opening"],
   ["snaptrap-later", "The ending: the flooded chamber stands clear, her lantern and hat sit on the ground, the end card fits", [["on", "On"], ["off", "Off (v41.06)"]], "Ending"],
   ["snaptrap-sto22", "The stomach's wall: ropes rooted in it, the blade keeps its shape, a solid cut edge", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
+  ["snaptrap-leadin", "Jumping in time lands on the same picture every time", [["on", "On"], ["off", "Off (v41.06)"]], "Fixes"],
   ["snaptrap-evblade", "The blade knocked from her hand: followed to the wall (0.5 s longer)", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
   ["snaptrap-seekfix", "Same picture after any jump in time", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
 ];

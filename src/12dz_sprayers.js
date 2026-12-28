@@ -1097,6 +1097,8 @@ function sprayFrame(t, xr) {
         else { _sW.copy(_sR).sub(STO).normalize(); sprRun(_sW, f[0], t, 0.5 + 0.8 * f[2], 0.008 + 0.003 * z.sz, q * 17 + f[0], py); } }
       ni++; }
     nzMesh.instanceMatrix.needsUpdate = true; ndMesh.instanceMatrix.needsUpdate = true; }
+  if (STO22) { const o = t < T_EVS0 || t >= T_CLENCH; if (SPR_NDM.userData.o !== o) { SPR_NDM.userData.o = o;   // (ev19: the beads of acid on the wall's small mouths: their hard pale glint read as dots hanging in the dark. The wall's own wet red, outside the everter sequence)
+    SPR_NDM.color.setHex(o ? 0x2e0c0e : SPR_PS1 ? 0x4a3c16 : 0x423412); SPR_NDM.emissive.setHex(o ? 0x0a0203 : SPR_PS1 ? 0x100c03 : 0x0c0902); if (SPR_NDM.specular) { SPR_NDM.specular.setHex(o ? 0x000000 : 0xd8c890); SPR_NDM.shininess = o ? 24 : 110; } } }
   // where a gush lands on her: the crown of sheets and the steam; runs on her are the coat's (08)
   for (const [th, fl, key] of SPR_HITS) { if (t < th - 0.02 || t > th + fl + 2.5) continue; const S = SPW.find((s) => s.key === key), i = SPW.indexOf(S), st = SPW_ST[i];
     if (typeof spew21OwnsHit === "function" && spew21OwnsHit(th, key)) continue;   // (spew21: its own crown)
