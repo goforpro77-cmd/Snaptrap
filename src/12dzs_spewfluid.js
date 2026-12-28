@@ -49,13 +49,15 @@ const S21 = !SPEW21 ? null : (() => {
            opaque (she is seen through it), and anything close to the lens thins away (it can never wall off the frame) */
         float tk21 = max(vR21, 0.0015) * (0.25 + 1.75 * fc21);
         float lens21 = smoothstep(0.1, 0.42, length(vViewPosition));
-        diffuseColor.a = min(1.0 - exp(-tk21 / 0.013), mix(0.92, 0.68, smoothstep(0.035, 0.11, vR21))) * (0.9 + 0.1 * sk21);
-        diffuseColor.a = max(diffuseColor.a, 0.5 * rim21) * smoothstep(0.0, 0.07, fc21) * lens21;
+        diffuseColor.a = min(1.0 - exp(-tk21 / 0.016), mix(0.88, 0.7, smoothstep(0.035, 0.11, vR21))) * (0.9 + 0.1 * sk21);
+        float edge21 = smoothstep(0.2, 0.09, fc21) * smoothstep(0.0, 0.05, fc21) * smoothstep(0.004, 0.012, vR21);   // (a thin dark line at the silhouette of anything with body: it reads against the bright wall and against her gear)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.022, 0.004), 0.85 * edge21);
+        diffuseColor.a = max(max(diffuseColor.a, 0.5 * rim21), 0.78 * edge21) * smoothstep(0.0, 0.05, fc21) * lens21;
         ${PS ? "diffuseColor.rgb = fc21 > 0.66 ? vec3(0.15, 0.065, 0.01) : fc21 > 0.26 ? vec3(0.40, 0.2, 0.035) : vec3(0.74, 0.52, 0.2); if (fc21 < 0.2 && sin(vS21.y * 11.0 + vS21.x * 37.0) > 0.25) discard;" : ""}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         vec3 n21 = normalize(vNormal), v21 = normalize(vViewPosition);
         float hl21 = pow(max(dot(n21, normalize(v21 + vec3(-0.35, 0.9, 0.2))), 0.0), 48.0) * (0.6 + 0.4 * sin(vS21.z * 11.0 + vS21.x * 5.0));
-        totalEmissiveRadiance += ${PS ? "vec3(0.0)" : "vec3(0.36, 0.2, 0.05) * (0.06 + 1.1 * rim21 * rim21) + vec3(1.0, 0.84, 0.56) * max(hl21, 0.0) * 1.5"};`)
+        totalEmissiveRadiance += ${PS ? "vec3(0.0)" : "vec3(0.36, 0.2, 0.05) * (0.06 + 1.1 * rim21 * rim21) * (1.0 - edge21) + vec3(1.0, 0.84, 0.56) * max(hl21, 0.0) * 1.5"};`)
       .replace("#include <fog_fragment>", "#include <fog_fragment>\n gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.80, 0.50, 0.13) * (0.55 + 0.45 * min(1.0, gl_FragColor.r / 0.8)));")   // (never paler than a deep amber-gold, whatever the light, the rim or the highlight add: no cream, no white)
       .replace("#include <aomap_fragment>", "reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(0.95, 0.74, 0.5) * 0.35;\n#include <aomap_fragment>"); });
   let xrDone = false;
