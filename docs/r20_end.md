@@ -553,3 +553,14 @@ Fix: 14 also records the next shot and its start (SPW_SHOT.n1, t1); from that ti
 
 Gates: seek_test OK both. bone_turn 70 .. 78: 0 frames off cuts on both models (was 2 on ps1). still_ab end20 off 0.000 % at 74.1, 74.6, 75.35.
 Hooks outside my files: 14_camera.js (two fields on SPW_SHOT), 10b_stomach_pose.js lk19Shot (lab19's).
+
+## Batch 31: the near-brush acting is on (EVS_ACT_NEAR = 1)
+
+acid18's track no longer swings with her head (B's placement, aim and the close lens follow evsHeadRef: her head with evsActYaw taken off, lagged). So the three held parts of batch 24 now play: her chin tucks, her face turns from B's mouth, and her far hand comes up between them. The face itself (revulsion: P.disgust, face20's) was already keyed to this beat.
+
+Played, ps1, acting off against on (`b31_near-brush_played_off-top_on-bottom_ps1.png`, 111.0 / 111.6 / 112.2 / 112.8): B's mouth stays in frame in all four and never comes down onto her head; her head sits a little lower and turned at 112.2. Her far hand is not seen in this lens.
+Measured in play (ps1, 107.5 .. 114.5): B's mouth to her head's centre at its nearest 0.230 m (off: 0.218); time under 0.30 m 2.16 s (off: 2.71 s): she draws away 6 .. 8 cm over 112.0 .. 112.4 and B follows; frames with B's mouth out of the close-up's frame: 0 (off: 0). acid18 measured the hold itself with qa19's tools on a scratch merge: 2.60 s on both models, least gap 5 .. 6 cm.
+qa19_jumps 104 .. 116: mouth moves over 12 cm: 0 on both models; her head over 20 cm: 0.
+
+Gates: seek_test OK both. still_ab end20 off 0.000 % at 111.0, 112.2, 113.0. bone_turn 108 .. 115: 0, both. clip_check 108 .. 115: 0 bad steps, both.
+Not looked at by eye: the detailed model in this close-up (the near-smile reported there earlier is face20's).
