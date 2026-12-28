@@ -1,5 +1,49 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 16: review of v41.06, 60 s to the end, both models.** Dev `19fac2a`, played continuously. Stills: `docs/img/r19/qa/v106/`. v41.05 was not reviewed separately.
+
+# Review of v41.06, 60 s to the end
+
+**The best build of this stretch so far.** Four of the ten problems from v41.04 are fixed, including the coil, and the glassy look is mostly gone.
+
+## Fixed
+
+| # | What | Checked how |
+|---|---|---|
+| **50** | The waist coil now sits on her bare waist, under the hem of her top, on both models | By eye from the front at 124.7-126; once it has settled (from 124.5) its highest ring is at 0.144 in her spine bone's frame, where it was 0.32 |
+| **52** | "The roof lets go": she stays in frame through the whole hit | By eye, 115.8-118.8 |
+| **53** | No jungle light in the flooded stomach | By eye, 137.3-138.1, both models |
+| **61** | The machete can be followed from her hand until it drops towards the wall | By eye, 96.3-96.7 |
+| **57, mostly** | Her shirt and fur look solid in nearly every shot. A little of the amber glass is left on her chest at 127.8-131 | By eye |
+
+"Her face: it burns" also works now: brows down, eyes shut and then wide on detailed, a clear wince on PS1. "Die, just die" shows her face.
+
+## Still wrong, worst first
+
+| # | Shot, time | What is wrong | Fix | Owner |
+|---|---|---|---|---|
+| **62 (new)** | "At the surface", "The surface closes", "Under", 128-130.5, detailed | Her open mouth is filled with the same pale yellow as her face, so her last scream looks like a beak or a plug. PS1 has a dark mouth and reads properly | Dark inside the mouth, with the tongue low and darker than her fur | face20 |
+| **59** | Arms and back, 118-131 | The acid damage is now a pale grey lace pattern. It looks like crochet or lichen, still not like a burn | Raw red centre, dark rim, soft edge; no pale lines | wear20 |
+| **54** | "Spat back (her face)", 125.0-125.08, detailed | The sprayer still crosses the lens as the shot opens and covers her face | Start it clear of the lens | acid18, cam19 |
+| **55** | "The wall has the blade", 98.0-98.8, both | Her near arm still ends in a sharp cone at the elbow, the biggest shape in frame. Only the machete's handle shows | Lower the elbow; turn the lens to show the blade | ev19, cam19 |
+| **58** | "The roof lets go", 116.8-117.9 | The streams in "It spews by her" now read as liquid. The roof's splash still breaks into stiff pointed pieces, like corn husks. You already have the deluge down as too faint | Round the ends, and join the pieces into a sheet running down her back | spew21 |
+| **60** | "It spews by her", 113.6-114.1 | Her tail still hangs in front of her, between her legs | Swing it out to one side | lab18 |
+| **63 (new, small)** | "Burns", 119-120.1, detailed | A lumpy brown shape hangs from her mouth to her chest. I cannot tell if it is a drip or her hand | If a drip, make it thinner and clearer; if her hand, show the fingers | wear20, end20 |
+| **64 (new, small)** | "Spat back (wide)", 123.4-123.7, detailed | The pale strands at top right fold into sharp zigzags, like bent wire | Smooth them, or hide them for those frames | sto19 |
+
+The bright pink mouth at 87.8 is on your list already; I see it too.
+
+## Tool checks
+
+- **Limbs:** no new jumps. The large ones are still at the cuts and in the known grab at 71.0-71.6.
+- **Her head and the creature mouths:** her head never jumps, and no mouth moves over 0.5 m between frames.
+- **Wall:** the body check flags her braid 6-9 mm into the throat wall at 64.7-64.85 on detailed. I could not see it in the film. The larger readings at 61.4-65.9 are at the hand-over into the stomach, the known misreading.
+- **Not checked:** flash_check and orbit views on this build, sound, and phones.
+
+**Content:** nothing to flag.
+
+---
+
 **Update 15: review of v41.04, 60 s to the end, both models.** Dev `005cc0e`, played continuously. Stills: `docs/img/r19/qa/v104/`.
 
 # Review of v41.04, 60 s to the end
