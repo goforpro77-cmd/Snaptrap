@@ -475,7 +475,7 @@ function herContain(tt) {
         if (!(LAB19 && LEGHOLD19 && SECG.on && tt < T_SPHINCTER - 1.4)) footReachIn(L, tt, BP.r[ci("foot" + s)[0]] + 0.012);   // (lab19, under clamp18's leg hold: her legs are held tucked (10 gulLegHold) and the wall holds them; reached in every frame against the moving wall they reversed 6 mm a frame, p99, which the held wall copied)
         if (q0) { L.hp.quaternion.copy(qs.slerp(L.hp.quaternion, fr)); L.kn.rotation.x = lerp(ks, L.kn.rotation.x, fr); L.hp.updateMatrixWorld(true); } }
       sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
-  GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2(tt);
+  GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; if (END20) end20TailSide(tt); tailCalm2(tt);
   /* end20: in the stomach the wall has the last word. The calm above eases the tail towards this frame's swing-in, so when her body is thrown it lagged
      and stayed out through the wall (ps1: up to 336 mm at 106.3 .. 106.7). Swing it in once more from the calmed pose (near last frame's, so the same one
      of the wall's two answers), and the calm remembers the contained pose */

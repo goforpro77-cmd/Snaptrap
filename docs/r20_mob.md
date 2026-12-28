@@ -424,3 +424,19 @@ went up to 22 mm through at 29.9-30.2 s. seek_test OK; phone off against dev 0.0
   62-122, end) and "Slowest second" (fps, film time, which models), from frame times gathered while playing. `window.__st.fps()`.
 
 Gates: seek_test OK both models (phone forced on); still_ab phone=off against dev 0.000% at 10, 30, 60, 100, 118 s.
+
+## After batch 16: render breakdown, a lite preset tried, the every-other-frame wall weighed (nothing built)
+
+- Render (low-poly, phone mode): one scene pass into the small target, an overlay pass of 0-1 draws, the post quad. Shadows are off in
+  this mode (shadowMap.enabled false), so there is no second pass to drop. 85-137 draws a frame, of which her character is ~44 (27
+  Phong + 9 Lambert skinned parts on one 88-bone skeleton, ~8 rigid): different materials, not mergeable without rebuilding her.
+  The scene render alone, 4x: 6-11 ms (23 ms at 52 s); the rest of the ~17 ms is uploads of the frame's rewritten geometry.
+- A "lite" preset of existing toggles (gullet squash off, classic sphincters, gullet spray, gear wear and round-21 spew fluid off),
+  whole film, low-poly, 4x: no gain (gullet 18.0 -> 17.5, cardia 18.0 -> 17.9, stomach 20.2 -> 17.3, beats 21.3 -> 14.3). Singly, on
+  26-62 s, each of squash off / "bold" gullet / classic sphincters measured +15-25% against a baseline that itself moved 12.0-14.0
+  between runs. The older paths are not cheaper; no tier was built from them.
+- The wall pass every other frame: the pass is a loop over rings; about half its cost (her fine-body distance, the ray exits, her
+  clamp) is in the rings that touch her, which must run every frame or she clips; the other half is spread over all rings at ~0.1 ms
+  a ring. Halving only the far rings is worth at most ~4 ms of an ~80 ms frame and adds a seam where fresh rings meet stale ones.
+- The bench moves with the container: after the last restart the same build measures gullet 18.0 / cardia 18.0 / stomach 20.2 /
+  whole film 21.7 (low-poly, 4x), against 14.1 / 13.4 / 16.4 / 18.6 before it. The phone's own end-card rows are the measure to trust.
