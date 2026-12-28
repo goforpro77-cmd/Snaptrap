@@ -392,3 +392,16 @@ Hooks outside end20's files: 10_pose (spsHitP, pgH), 01_core (afterOut), 12d1, 1
    tail is the simulated chain (it hangs, and the wall at her back brings it forward). It needs a side bias inside that simulation (lab18's).
 Gates: seek_test OK on both; still_ab toggle off vs dev 357be89 0.000% at 26.6, 27.2, 61.1, 103.3, 103.8, 104.5 (30 first).
 Clip: `docs/img/r20/end/b20_unroll-turn_102.6-104.4_ps1_before-after.mp4`.
+
+## Batch 21 (dev 4e5e5c1+ merged): her tail to her flank in the cower (qa19 60)
+
+In the "It spews by her" cower her tail hung in front of her, between her legs (113.6 .. 114.0). Tried first, no effect on the picture:
+P.tailSide / P.tailBase, then a pull on the simulated chain's particles (even set straight onto the target): herContain's swing-in places the
+tail's bones after the chain. So the bias is on the bones, in herContain after the first swing-in (11a end20TailSide, one call in 11b):
+each link is turned toward a line out from the tail's root to her LEFT, then forward along her flank and down by her thigh. The calm and
+the rate limit after it ease it; the wall's second swing-in keeps the last word. In over 0.6 s from EVS.aSpew - 0.95, out over 0.5 s
+at the sequence's end. Touches lab18's files only by that one call.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 113.4, 114.0, 115.2, 118.0, 120.5; bone_turn 110 .. 122: 0 mid-shot on ps1
+and detailed; clip_check 110 .. 122: ps1 0 bad steps (worst +3.2 mm), detailed 0 bad steps (worst +20.8 mm), tentacles 0 steps.
+The unroll turn at face20's cut (now at EVS.face + 1.4): head settled at +29 degrees from EVS.face + 0.75, 0.65 s before the cut.
+Clip: `docs/img/r20/end/b21_tail-to-flank_112.9-115.9_ps1_before-after.mp4`.
