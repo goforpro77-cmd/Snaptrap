@@ -347,16 +347,17 @@ function psDrawnSD(P, x, y, z) { const S = P.dsel, n = P.dseln; let m = 1e9;
    once her drawn body reaches its height (contact, not her band's reach up the tube); and the lip is dragged a few cm along with her axial
    speed and slips back (PS_MU.drag, dmax). Off: the rim as before, pixel for pixel */
 const PS_MUS = (() => { try { return localStorage.getItem("snaptrap-sphmuscle") !== "off"; } catch (e) { return true; } })();
-const PS_MU = { inc: 0.01, soft: 0.004, vo: 1.6, lz0: 0.15, lz1: 0.35, wo: 40, zo: 1, wc: 19, zc: 0.5, yb: 0.01, drag: 0.08, dmax: 0.04, dw: 12 };
+const PS_MU = { thru: 0.01, inc: 0.01, soft: 0.004, vo: 1.6, wo: 40, zo: 1, wc: 19, zc: 0.5, yb: 0.01, drag: 0.08, dmax: 0.04, dw: 12 };
 /* her drawn body by height round the rim, this frame: for 1 cm slices of the rim's height, whether she is in the slice and her outer radius
    on each of NB bearings from the rim's centre there; and the drag (her axial speed at the lip, eased) */
 function psMuPrep(P, t, lo, hi, y0, cAt, NB) { const M = P.mu || (P.mu = { has: null, rm: null, lo: 0, n: 0, dy: 0, dv: 0, t: null, prev: null }), yb = PS_MU.yb;
   const n = Math.ceil((hi - lo) / yb) + 1; if (!M.has || M.has.length < n) { M.has = new Uint8Array(n); M.rm = new Float32Array(n * NB); }
   M.has.fill(0); M.rm.fill(0); M.lo = lo; M.n = n; M.NB = NB; const lv = P.lv, dt = M.t === null ? -1 : t - M.t, fresh = !(dt > 0 && dt < 0.1);
-  let vs = 0, vn = 0;
+  let vs = 0, vn = 0; M.ytop = -1e9; M.y0 = y0;
   if (lv) { const SK = PS_DV.skip, HD = PS_DV.hid, c = [0, 0], TW = 2 * Math.PI, pv = M.prev && M.prev.length === lv.length ? M.prev : null;
     for (let i = 0, k = 0; i < lv.length; i += 3, k++) { if (SK[k] || HD[k]) continue; const y = lv[i + 1];
       if (pv && !fresh && Math.abs(y - y0) < 0.05) { vs += (y - pv[i + 1]) / dt; vn++; }
+      if (y > M.ytop) M.ytop = y;   // (her upstream end: once it is past the lip she is through)
       if (y < lo || y > hi) continue; const j = Math.min(n - 1, Math.round((y - lo) / yb)); cAt(y, c); const dx = lv[i] - c[0], dz = lv[i + 2] - c[1], r = Math.hypot(dx, dz);
       M.has[j] = 1; const an = Math.atan2(dz, dx), sp = r > PS_DVR ? Math.asin(PS_DVR / r) : Math.PI, b0 = Math.floor((an - sp) / TW * NB), b1 = Math.ceil((an + sp) / TW * NB), ro = r + 0.5 * PS_DVR;
       for (let b = b0; b <= b1; b++) { const o = j * NB + ((b % NB) + NB) % NB; if (ro > M.rm[o]) M.rm[o] = ro; } }
@@ -368,7 +369,7 @@ function psMuPrep(P, t, lo, hi, y0, cAt, NB) { const M = P.mu || (P.mu = { has: 
 function psMuStep(P, M, a, NB, NR, A, Y, R, RWk, pre, t) { const n = (NB + 1) * NR, X = P.mux && P.mux.length === n ? P.mux : (P.mux = new Float32Array(n)), V = P.muv && P.muv.length === n ? P.muv : (P.muv = new Float32Array(n)),
     T = P.mut && P.mut.length === NB + 1 ? P.mut : (P.mut = new Float64Array(NB + 1).fill(-1e9)), dt = t - T[a], fr = !(dt > 0 && dt < 0.6), hc = 0.015 + PS_DVR, TW = 2 * Math.PI, MB = M.NB;
   for (let q = 1; q < NR - 1; q++) { const i = a * NR + q; let has = 0, rh = 0; const k0 = Math.max(0, Math.floor((Y[q] - hc - M.lo) / PS_MU.yb)), k1 = Math.min(M.n - 1, Math.ceil((Y[q] + hc - M.lo) / PS_MU.yb)), b = ((Math.round(A[q] / TW * MB) % MB) + MB) % MB;
-    for (let k = k0; k <= k1; k++) if (M.has[k]) { has = 1; const v = M.rm[k * MB + b]; if (v > rh) rh = v; }
+    if (!(Y[q] < M.y0 && M.ytop < M.y0 + PS_MU.thru)) for (let k = k0; k <= k1; k++) if (M.has[k]) { has = 1; const v = M.rm[k * MB + b]; if (v > rh) rh = v; }   // (once she is through the lip, the rows past it close behind her and stay shut: her legs spreading as she drops threw the outlet 40-60 cm open, 68.6-68.85)
     const g = has ? R[q] : Math.min(R[q], pre[q]), fl = rh > 0 ? rh + PS_MG - PS_MU.soft : 0.0015, cap = Math.max(g, RWk[q]);   // (a row she has not reached stays pursed; never inside her at its height)
     if (fr) { X[i] = Math.max(g, fl); V[i] = 0; }
     else if (dt > 0) { const ns = Math.ceil(dt / 0.004), h = dt / ns;   // (substeps: an explicit spring at 40/s is unstable at the 0.1 s steps a seek or a slow frame gives)
@@ -447,7 +448,8 @@ function psBandAt(P, az, y) { if (!P.has) return 0; const BY = PS_BY, BA = PS_BA
    on the clock, so it never rides her fast-moving body out (round 17b: the rim tracking her yank out of the throat read as shards and a
    starburst at 25.07-25.20 and as jitter, acc p99 1618 / 3611 m/s2). The throat: the bold gulp drags her out of its hold over
    T_SQUEEZE - 0.6 .. - 0.25 (she is clear by T_SQUEEZE - 0.18: the rim shuts behind her feet in the last frames before the cut into the gullet); the cardia drops her at T_FALL (clear by T_FALL + 0.32) */
-function psRel(k, t) { if (SPH_SLAM && k === "thr") return 0;   // (sph18e, slam: the throat does not open off her to let her go: it stays on her, hugging her, as she is dragged through, and shuts behind her feet; the user: "it should always completely hug her body")
+function psRel(k, t) { if (SPH_SLAM && k === "thr") return 0; if (PS_MUS) return 0;   // (r22 muscle, the parent: the cardia too stays on her and shuts behind her on her passage, not on the release clock, and stays shut)
+    // (sph18e, slam: the throat does not open off her to let her go: it stays on her, hugging her, as she is dragged through, and shuts behind her feet; the user: "it should always completely hug her body")
   return k === "thr" ? sm(T_SQUEEZE - 0.66, T_SQUEEZE - 0.46, t) * (1 - sm(T_SQUEEZE - 0.26, T_SQUEEZE - 0.13, t))
   : sm(T_FALL - 0.3, T_FALL - 0.1, t) * (1 - sm(T_FALL + 0.32, T_FALL + 0.65, t)); }
 /* the grip at t, 0..1 (pure): the ring has her (chewEnv), harder on each bite */
@@ -512,7 +514,7 @@ function psUpdate(S, C, near, lensNear, open) {
   let LX = 0, LY = 0, LZ = 0, LW = 0;
   if (lensNear) { const E = _psL.copy(mesh.matrixWorld).invert().elements, x = lens.x, y = lens.y, z = lens.z;
     LX = E[0] * x + E[4] * y + E[8] * z + E[12]; LY = E[1] * x + E[5] * y + E[9] * z + E[13]; LZ = E[2] * x + E[6] * y + E[10] * z + E[14];
-    LW = PS_MUS ? 1 - sm(PS_MU.lz0, PS_MU.lz1, Math.abs(LY - y0)) : 1 - sm(0.6, 0.85, Math.hypot(LX, LY - y0, LZ)); }   // (r22 muscle: only as the lens comes within reach of the rim's plane, not 0.85 m off it: it opened 30-40 cm round nothing at 24.8-25.3 and reopened behind her at 31.2)
+    LW = PS_MUS ? 0 : 1 - sm(0.6, 0.85, Math.hypot(LX, LY - y0, LZ)); }   // (r22 muscle, the parent: the rim stays on her; no iris of the whole ring round the lens (it opened 30-40 cm round nothing at 24.8-25.3 and reopened behind her at 31.2): only the rim points near the lens give way, eased, below)
   // (perf, lab18: the wall's radius at column c, height y, worked out once in this call: the rows' heights are the same on every bearing
   //  and neighbouring bearings share columns. A slot holds the height it was asked at; any other height is worked out afresh: the same values)
   const NS = NR + 3, nC = S.colN || (S.colN = S === SPHW.thr ? funWall.colsF : gulWall.colsF), CRY = S.cry || (S.cry = new Float64Array(nC * NS)), CRV = S.crv || (S.crv = new Float64Array(nC * NS)); CRY.fill(NaN);
@@ -575,7 +577,6 @@ function psUpdate(S, C, near, lensNear, open) {
       for (let q = 1; q < NR - 1; q++) { const i = a * NR + q, g = R[q]; if (fr) { X[i] = g; V[i] = 0; continue; } const w = 2 / PS_RSM, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = X[i] - g, k = (V[i] + w * c) * dt; V[i] = (V[i] - w * k) * e; X[i] = g + (c + k) * e;   //  radius critically damped toward the guard's:
         if (PS_RAS && X[i] < g) { X[i] = g; V[i] = Math.max(0, V[i]); } R[q] = X[i]; }   //  its walk out of her sparse points stepped, the rim shook 2x her skin)
       if (dt !== 0) RT[a] = t; }
-    if (MU && LW > 0) for (let q = 1; q < NR - 1; q++) { const w = LW * W[q]; const need = Math.hypot(LX - CQ[q * 2], LZ - CQ[q * 2 + 1]) + PS_LENS; R[q] = Math.max(R[q], Math.min(RWk[q], lerp(R[q], need, w))); }
     if (MU) psMuStep(P, MU, a, NB, NR, A, Y, R, RWk, P.mpre, t);
     if (!MU && LW > 0) for (let q = 1; q < NR - 1; q++) { const w = LW * W[q];
       const need = Math.hypot(LX - CQ[q * 2], LZ - CQ[q * 2 + 1]) + PS_LENS; R[q] = Math.max(R[q], Math.min(RWk[q], lerp(R[q], need, w))); }
