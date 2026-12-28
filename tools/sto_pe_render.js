@@ -1,5 +1,5 @@
-// (sto19) tools/page_eval.js without its stubbed renderer.render: for probes that render (tools/sto_sil_probe.js). Usage: node tools/sto_pe_render.js --html <html> <probe.js>
 #!/usr/bin/env node
+// (sto19) tools/page_eval.js without its stubbed renderer.render: for probes that render (tools/sto_sil_probe.js). Usage: node tools/sto_pe_render.js --html <html> <probe.js>
 /* Run page-side JS against the built page: loads it (three.js from the vendored copy), starts play paused, then evaluates each file given
    (its value is printed as JSON). usage: node tools/page_eval.js --html snaptrap.html [--models ps1] a.js [b.js ...] */
 const { chromium } = require('playwright');
