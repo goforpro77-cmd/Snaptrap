@@ -257,12 +257,13 @@ function vbDrive(v, t, T) {
    Slow sines only (0.3-0.4 Hz): a weave, never a tremble */
 const HACK_F = side.clone().multiplyScalar(-0.756).addScaledVector(away, -0.655), HACK_L = side.clone().multiplyScalar(-0.655).addScaledVector(away, 0.756);   // (open21: from her head to the feeler, and square to that)
 function vbTauntPt(v, t, A, dir, lat) {
-  const w = t - T_TAUNT, hd = wp(R.head), fw = t - TAUNT_FEINT, p = new V();
+  const w = t - T_TAUNT, hd = wp(R.head), fw = tauntW(t) - TAUNT_FEINT, p = new V(), mb = missBeat(t);   // (open22: the feint and the whip on the taunt's clock; the slow weave stays on the scene's)
   if (v.i === 2 && HACK21) {   // (open21: it comes at her face from her left, the side she is turned to; after the feint it hangs just inside her reach, and whips back as the blade comes)
     const creep = sm(0.7, 2.0, w), ant = sm(-0.32, -0.06, fw) * (1 - sm(-0.04, 0.05, fw)), dart = sm(-0.03, 0.1, fw) * (1 - sm(0.16, 0.34, fw)), hov = sm(0.16, 0.34, fw), whip = sm(0.37, 0.52, fw), calm = 1 - Math.max(dart, ant, whip);
     const gap = lerp(1.25, 0.6, creep) + 0.16 * ant - 0.38 * dart + 0.35 * hov + 0.4 * whip;
     p.copy(hd).addScaledVector(HACK_F, gap - 0.15 * whip).addScaledVector(HACK_L, 0.18 * Math.sin(w * 2.1 + 0.6) * calm - 0.42 * whip);   // (it whips ASIDE, just ahead of the edge, and stays in the frame: the gap is seen)
     p.y = hd.y + lerp(1.2, 0.3, creep) + 0.1 * ant - 0.22 * dart + 0.22 * whip + 0.05 * Math.sin(w * 2.6) * calm;
+    if (mb > 0) { p.addScaledVector(HACK_F, 0.1 * mb).addScaledVector(HACK_L, 0.07 * Math.sin((t - T_MISS) * 5.2) * mb); p.y += 0.16 * mb; }   // (open22, the miss beat: untouched, it rears back up over her in a slow sway while her blade is down)
   } else if (v.i === 2) {
     const creep = sm(0.7, 2.0, w), ant = sm(-0.32, -0.06, fw) * (1 - sm(-0.04, 0.05, fw)), dart = sm(-0.03, 0.1, fw) * (1 - sm(0.3, 0.62, fw)), away2 = sm(0.3, 0.8, fw);
     const gap = lerp(1.25, 0.5, creep) + 0.16 * ant - 0.3 * dart + 0.34 * away2, calm = 1 - Math.max(dart, ant);
