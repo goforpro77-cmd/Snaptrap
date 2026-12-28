@@ -249,3 +249,11 @@ Gates: still_ab off vs a v41.07-head build (off) at 74.4 74.9: 0.000%. seek_test
 face20's table: her whole figure at 1.7 m. The shot's own line, in to 0.95 m from her head, aimed at her face (eased 0.25 s; the 0.45 s glide from "The poke" kept): her head and shoulders, three-quarter, as she looks down at what she holds, the trees behind, both models; < 0.02 m, 0.8 deg a frame. Clips `55_it_twitches_her_face_{detailed,ps1}_before_after.mp4`.
 
 Gates: still_ab off vs a v41.07-head build (off) at 9.9 10.3: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 21 (v41.08: the throat ring's lip: the lens never passes through it)
+
+Measured every frame 23.1-32.2 against throatRing's plane: "Dragged down (one take)" stays 1.6-1.9 m above the ring at 24.8-25.3 (the "follow 25.07-25.30" in sph18's note is the free follow camera, not the film). The film lens passed the lip only in "The squeeze (behind her)" (2-13 cm over the plane, 10 cm off its axis, crossing at 31.533) and "Her face: the ring closes" (crossing at 31.567 and 31.617). Both now keep the lens 0.22 m below the plane: the lens reaches the far side only on the cuts at 30.733 and 31.133, never through the lip, so sph18's ring can stay shut on her. "The squeeze" still shows her below the ring (a little nearer). Clips `56_throat_ring_lens_stays_off_the_lip_{detailed,ps1}_before_after.mp4`.
+
+Tried and left out: a waterline cutaway in "The acid rises (cross-section)". Neither a level lens at the waterline (the surface edge-on is a line) nor one 0.35 m over it near her (her body over a dark pool) shows a climbing waterline: the pool surface has no line where it meets the wall or her yet. It wants spew21's wet band (not built yet); the lens will be made when it lands.
+
+Gates: still_ab off vs a v41.08-head build (off) at 31.3 31.9: 0.000%. seek_test ps1 and detailed: OK.
