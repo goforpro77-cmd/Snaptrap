@@ -10089,7 +10089,8 @@ function stoAlive(P, t) {
   /* cam19: "Die, just die (her face)" and "Bones (her face)" saw only the back of her head (she faces the wall from 0.5 m, and the lens is
      clamped in behind her). She looks back over her shoulder into the room in each: her shoulders come round, then her head */
   const d0 = tsto(T_STAB, 0.22), b0 = tsto(T_STAB, 1.4);   // (the two shots' starts, as 14 has them; tsto runs on the chamber's stretched clock, not seconds)
-  const l1 = sst(sm(d0 - 0.05, d0 + 0.3, t)) * (1 - sst(sm(b0 - 0.3, b0, t))), l2 = sst(sm(b0, b0 + 0.35, t)) * (1 - sst(sm(b0 + 1.6, b0 + 2.1, t)));
+  let l1 = sst(sm(d0 - 0.05, d0 + 0.3, t)) * (1 - sst(sm(b0 - 0.3, b0, t))), l2 = sst(sm(b0, b0 + 0.35, t)) * (1 - sst(sm(b0 + 1.6, b0 + 2.1, t)));
+  if (LAB19) { const q = lk19Shot(t); l1 = q.d; l2 = q.b; }   // (lab19, r21: keyed to the shots on screen, lk19Shot)
   const lb = Math.max(l1, l2) * w;
   if (lb > 0) { const L = _alF.copy(STO).addScaledVector(away, l1 >= l2 ? -1.14 : -0.7).addScaledVector(side, l1 >= l2 ? -0.42 : -0.9); L.y = P.hip.y + 0.7;   // (toward each shot's lens (14: stoCam), over her shoulder)
     const head = tnBodyPt(P, 0, 0.7, 0, _alR), q = bodyQ(P, _tfq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = L.sub(head).applyQuaternion(q);
@@ -10100,12 +10101,20 @@ const _alF = new V(), _alR = new V();
 /* lab19 (r20, parent / ev19 #47): in "Die, just die (her face)" and "Bones (her face)" her right arm, flung up over her head by the stab
    (10_pose: rSh -1.7), lay across her face as she looked round (stoAlive's look-backs l1, l2). Through each look it comes down, the fist drawn
    in to her chest; her left hand stays on the machete's grip. Called after 10_pose's stab block */
+/* lab19 (r21): "Die, just die (her face)" and "Bones (her face)" as they are on screen (12dz SPW_SHOT, set by 14 each frame: last frame's
+   shot). Their starts as 14's list has them (tsto(T_STAB, 0.22 / 1.4)) no longer match the cuts in play (v41.06: 72.6 / 74.1 against
+   76.9 / 77.7 on screen), so the looks keyed to them came before either shot. d, b: 0..1, eased in over 0.3 s from each cut */
+const _lkH = new V();
+function lk19Shot(t) { const S2 = typeof SPW_SHOT !== "undefined" ? SPW_SHOT : null, n = S2 && S2.name, u = S2 ? t - S2.t0 : 0;
+  return { d: n === "Die, just die (her face)" ? sst(clamp((u + 0.1) / 0.4, 0, 1)) : 0, b: n === "Bones (her face)" ? sst(clamp((u + 0.05) / 0.35, 0, 1)) : 0 }; }
 function stoLookArm(P, t) {
   if (!LAB19) return; const B = TNB, d0 = tsto(T_STAB, 0.22), b0 = tsto(T_STAB, 1.4);
   let ins = 0; for (const r of INS_C) ins = Math.max(ins, sm(r.at - 0.3, r.at + 0.3, t) * (1 - sm(r.at + r.len - 0.3, r.at + r.len + 0.3, t)));
   const w = sst(sm(B.emerge - 0.3, B.emerge + 0.5, t)) * (1 - sst(sm(T_CLENCH - 0.45, T_CLENCH - 0.05, t))) * (1 - ins);
-  const k = sst(sm(d0 - 0.1, d0 + 0.3, t)) * (1 - sst(sm(b0 + 1.6, b0 + 2.1, t))) * w; if (k <= 0) return;
-  P.rSh = [lerp(P.rSh[0], -0.55, k), lerp(P.rSh[1], -0.25, k)]; P.rEl = lerp(P.rEl, -1.6, k); P.clawR = Math.max(P.clawR || 0, 0.7 * k);
+  const q = lk19Shot(t), k = Math.max(q.d, q.b) * w; if (k <= 0) return;
+  const kb = q.b / Math.max(q.d + q.b, 1e-6);   // (r21 parent: in "Bones" the fist drawn to her chest still crossed her jaw for that lens: there it goes low and out to her side)
+  P.rSh = [lerp(P.rSh[0], lerp(-0.55, -0.15, kb), k), lerp(P.rSh[1], lerp(-0.25, -0.75, kb), k)]; P.rEl = lerp(P.rEl, lerp(-1.6, -0.75, kb), k); P.clawR = Math.max(P.clawR || 0, 0.7 * k);
+  if (P.ikL && kb > 0) P.ikL.hint = P.ikL.hint.clone().lerp(_lkH.set(0, -1, 0).addScaledVector(away, 0.35).addScaledVector(side, -0.3), kb * k);   // (in "Bones" her left forearm, up to the grip, lay level across her jaw (elbow up and over): elbow down, it rises beside her face)
 }
 /* end20: once she is still under the acid she is not a statue. From T_STILL - 0.2 her pose was held to the frame for the rest of "Under"
    and "Under (section)" (1.8 s, the film's last sight of her). Limp, the coils draw her slowly down and she turns in them: her head
