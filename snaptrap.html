@@ -604,6 +604,8 @@ const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") 
    short streak along its own flight (where it is now back to where it was 0.045 s ago), dirt-coloured, or amber where the creature is what was hit,
    gone 0.3 s after the blow (09_props). */
 const STREAK22 = (() => { try { return localStorage.getItem("snaptrap-open-streaks") !== "off"; } catch (e) { return true; } })();
+const STUCK22 = (() => { try { return localStorage.getItem("snaptrap-open-stuck") !== "off"; } catch (e) { return true; } })();   // (open22: in "Stuck in the throat (her face)" her head comes up and back for the whole shot, 10_pose bgStruggle)
+const HANG22 = (() => { try { return localStorage.getItem("snaptrap-open-hang") !== "off"; } catch (e) { return true; } })();   // (open22: "Hanging on (her face)" from nearer and a little higher: her face a third of the frame or more, the lip only a foreground edge, 14_camera)
 const OPEN22 = (() => { try { return localStorage.getItem("snaptrap-open-r22") !== "off"; } catch (e) { return true; } })(), TAUNT_FACE = OPEN22 ? 0.9 : 1.3;
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
@@ -8618,7 +8620,7 @@ const BG_BEATS = [[-2.45, 0.8, -1.55, -2.45, -0.8, -1.55, 0.2, 0.3, 0.12, 0.3], 
   [-2.35, 0.75, -1.65, -3.0, -0.3, -0.15, -0.95, 0.9, -0.05, 0.7],                    // right hand high
   [-2.6, 0.95, -0.9, -2.6, -0.95, -0.9, -1.0, 1.0, -0.15, 1.0]];                      // kick and gasp: arms thrown wide up the funnel
 // (her arms stay in the cone over her head: herContain swings anything held out to the sides back in, against the collar and the funnel)
-const _bgB = new Array(10);
+const _bgB = new Array(10), STUCK_HEAD = -0.9, STUCK_LEN = 0.6;
 function bgStruggle(P, t, w, bite, biteH = bite) {
   if (!(w > 0)) return; const tq = openPh(t);   // (open21: her idle motion on the film's clock without the opening's inserts, 01_core)
   const ph = (t - T_THROAT) / 0.34 + 0.6 * afbm(tq * 0.45, 141), k = Math.floor(ph), f = ph - k, e = f * f * (3 - 2 * f), n = BG_BEATS.length;
@@ -8628,6 +8630,8 @@ function bgStruggle(P, t, w, bite, biteH = bite) {
   P.lSh = [lerp(P.lSh[0], _bgB[0] + tr, w), lerp(P.lSh[1], _bgB[1], w)]; P.rSh = [lerp(P.rSh[0], _bgB[3] + tr2, w), lerp(P.rSh[1], _bgB[4], w)];
   P.lEl = lerp(P.lEl, _bgB[2] - 0.08 * Math.abs(tr2), w); P.rEl = lerp(P.rEl, _bgB[5] - 0.08 * Math.abs(tr), w);
   P.headX = lerp(P.headX, _bgB[6], w); P.mouth = lerp(P.mouth, _bgB[7], w); P.spine = lerp(P.spine, _bgB[8], w); P.headY += 0.25 * afbm(tq * 1.6, 142) * w;
+  if (STUCK22) { const a0 = T_THROAT + 0.5 + THR_P - 0.02, hw = sm(a0 - 0.16, a0 + 0.02, t) * (1 - sm(a0 + STUCK_LEN, a0 + STUCK_LEN + 0.2, t)) * w;   // (open22, "Stuck in the throat (her face)": for that shot her head is up and back, face strained to the lens, mouth wide; the brace beat and the bite no longer drop her chin in it)
+    P.headX = lerp(P.headX, STUCK_HEAD - 0.06 * Math.sin((t - a0) / STUCK_LEN * Math.PI), hw); P.headY *= 1 - 0.6 * hw; P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.85), hw); }
   const kk = Math.sin(tq * 15 + 2 * afbm(tq, 143)), ka = 0.5 * _bgB[9] * w;                   // the kick beat throws her legs hardest
   P.lHip += ka * kk; P.rHip -= ka * kk; P.lKnee += 0.6 * ka * Math.max(0, kk); P.rKnee += 0.6 * ka * Math.max(0, -kk);
 }
@@ -23422,7 +23426,8 @@ function shotList(t, P) {
     OPEN20 ? ["Wide: toward the lip", T_WAIST + 0.2, () => { const g = sm(T_WAIST + 0.2, T_EDGE + 0.46, t); if (EASE21) return [pitPt(WIDE_LIP[0] - 0.3 * g, WIDE_LIP[1], WIDE_LIP[2]), her.clone().add(up(0.25)).lerp(PIT.clone().setY(0.3), 0.1)];   // (open21: from 3.6 m she was a sixth of the frame's width, half of it bare ground, and she went behind a tooth as she reached the lip: nearer and lower, the maw she is going to kept in the frame beyond her)
       return [pitPt(4.3 - 0.4 * g, -2.4, 0.62), her.clone().add(up(0.25))]; }, 0] :
     ["Wide: toward the lip", T_WAIST + 0.2, () => [pitPt(4.9, -0.6, 0.55), her.clone().add(up(0.25))], 0],
-    ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
+    ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); if (HANG22) return [pitPt(Math.max(1.78, h.clone().sub(PIT).dot(away) + 0.52), 0, 0.28), h];   // (open22, parent: nearer, her face >= 1/3 of the frame, the lip a foreground edge. Not lower: from lower the lip hides her whole face)
+      return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
     ["The anchor (close)", T_ANCHOR + 0.1, () => [ANCHOR.clone().addScaledVector(away, 0.6).addScaledVector(side, -0.55).add(up(0.45)), ANCHOR.clone().add(up(0.05)).lerp(her.clone().add(up(0.5)), 0.4)], 0],
     ["Shadow play: the fight at the lip", T_POP - 0.03, () => shadowTake(t, P.hip.clone()), 0],   // the pop and the haul as one silhouette across the hole
     ["POP: top-down into the maw", T_POP + 0.02, () => [PIT.clone().addScaledVector(away, -0.2).addScaledVector(side, 0.6).add(up(2.75)), her.clone().add(up(0.35))], 0],
@@ -26731,6 +26736,8 @@ const SETUP_LIST = [
   ["snaptrap-open-ease", "Opening: joint pops eased", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-esc", "Escape endings: blended from her live pose", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-streaks", "Bursts: short dirt and amber streaks, no white dots (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-stuck", "Stuck in the throat: her head up and back, face to the lens (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-hang", "Hanging on: nearer lens, her face fills a third of the frame (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-r22", "Opening shot fixes (round 22): the face shot in the taunt 0.8 s, she is in frame from the first frame over the lip", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-gulp", "The gulp look (a held second in the throat's mouth)", [["on", "On: 1 s longer; the funnel's gulp seen from above"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],
