@@ -405,3 +405,33 @@ Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 113.4, 114.0, 115
 and detailed; clip_check 110 .. 122: ps1 0 bad steps (worst +3.2 mm), detailed 0 bad steps (worst +20.8 mm), tentacles 0 steps.
 The unroll turn at face20's cut (now at EVS.face + 1.4): head settled at +29 degrees from EVS.face + 0.75, 0.65 s before the cut.
 Clip: `docs/img/r20/end/b21_tail-to-flank_112.9-115.9_ps1_before-after.mp4`.
+
+## Batch 22: the by-eye pass, 98 .. 138 (ps1 sheets at 5 fps + a 60 fps motion measure): she breathes between her reactions
+
+No pop or wrong-way move found in the pass (bone_turn 102 .. 122: 0 mid-shot on both models). The five worst body-motion moments are all
+the same fault: she is a statue between her reactions (mean joint speed, degrees a second, over 10 joints; her reactions run 50 .. 190):
+1. 107.0 .. 109.4 (10 .. 17, 4 at 109.0): under the rearing everter.
+2. 110.0 .. 112.4 (11 .. 15): the close-up while B's head goes by, 2.5 s.
+3. 113.5 and 114.5 (7, 13): the cower's holds.
+4. 117.0 .. 117.9 (9, 19): crouched under the deluge.
+5. 119.0 .. 119.9 (11, 13): the burn's stare.
+Fix (12dz evsBreathe, one call in the sequence's pose wrapper): a breath, 1.4 a second, sharp in and slower out: her chest heaves forward
+from the wall 0.07 rad and her head rides it (about 2 cm), with a slow shift of her weight. A heave, not a tremble; pure in t; from
+EVS.face + 1.0 to the sequence's end. It is SUBTLE: on the stills it is only just visible; not judged in motion by a person.
+Looked at and NOT a fault: her arms in the burn after the clench (122.6 .. 131: forearms 25 .. 38 degrees a frame): by eye the elbow folds
+in over 0.3 s, smooth. Not done: the 1.5 s she stands with one arm out at 120.3 .. 121.8, and the still drift under the flood 130 .. 131.4.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 105, 108.5, 111, 114.3, 117.5, 119.4; clip_check 103 .. 122 0 bad steps on
+ps1 and detailed (tentacles 0). Clip: `docs/img/r20/end/b22_breathing_109.9-112.5_ps1_before-after.mp4`.
+
+## Batch 23 (dev merged again): the burnt forearm against the dark wall; the root step at 98.9
+
+1. **The burn pose's forearm** (wear20 / the parent): from the burn's lens her left forearm lay low across her chest, on the bandana, so
+   the damage on its sleeve did not read. The 7 cm left / 4 cm up asked for did not clear her body (the lens sits to that side of her, so
+   her chest stays behind the arm); the hand is now raised beside her left cheek (body point -0.31, 0.66, 0.2; was -0.17, 0.5, 0.36): the
+   whole forearm stands against the dark wall, her face clear, the hand not across it. A bigger move than asked: 14 cm left, 16 cm up.
+2. **The 35.5 cm root step at 98.9** (acid18's root_jump): it is ON THE CUT (shot 85 -> 86 at 98.888, 35.2 cm in that one frame; the
+   frames either side move under 2.2 cm). Nothing to ease.
+3. The forearm "rolls" at 122.6 .. 130.6: confirmed by eye in batch 22 as the elbow folding in, smooth; no change.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 118.9, 119.4, 120.0; bone_turn 116 .. 122: 0 on ps1 and detailed;
+clip_check 116 .. 122: 0 bad steps on ps1 and detailed, tentacles 0.
+Clip: `docs/img/r20/end/b23_burn-forearm_118.6-120.3_ps1_before-after.mp4`.
