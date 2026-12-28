@@ -542,3 +542,10 @@ Already done in batch 14 (the cue is `cardT() - escapeAt`, the same `cardT()` th
 rendered samples: escaped (press 15.0, card 19.2): -28 .. -30 dBFS up to 30 ms before the card, -18 at +10 ms, -14 at +50 ms, held
 at -14 .. -17 for the next half second. Clawed (press 20.5, card 24.7): -29 before, -23 at 0 ms, -15 at +40 ms, -13 held. The
 1.8 s lateness qa20 heard was the old sound's 0.9 s swell; it is not in this build.
+
+### Pool beat lengthened by ev19 (EVB_X 17, not in dev yet)
+
+Her three late breaths in the beat were literal beat seconds (15.27, 15.62, 15.97); they are now EVB.look + 0.55, EVB.haul and
+EVB.haul + 0.35 (the same times today; they move with the beat). The earlier literal ones (0.82 .. 10.77) lie before the change at
+13.86. Nothing of mine after the beat is on a literal film time: the everter sequence's cues are on T_EVS0 / T_EVS1, the rest on
+named anchors. seek_test ps1 OK, detailed OK; 95-100 s: doubles 0.
