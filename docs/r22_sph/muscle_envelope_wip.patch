@@ -1,0 +1,96 @@
+diff --git a/src/07d_sphincters.js b/src/07d_sphincters.js
+index a76b356..4ce8c2f 100644
+--- a/src/07d_sphincters.js
++++ b/src/07d_sphincters.js
+@@ -319,11 +319,11 @@ const PS_SKIN = (() => { try { const v = localStorage.getItem("snaptrap-sph-skin
+ const PS_DVN = LOOK.ps1 ? 2400 : 3200, PS_DVR = LOOK.ps1 ? 0.02 : 0.012, PS_DV = { L: null, F: null, skip: null, t: null };
+ function psDrawn(t) { const D = PS_DV; try { char; } catch (e) { return null; }   // (sphUpdate runs once while the scene is built, before her)
+   if (!D.L) { D.L = []; let tot = 0; char.traverse((m) => { if (m.isSkinnedMesh) tot += m.geometry.attributes.position.count; });
+-    const st = Math.max(1, Math.ceil(tot / PS_DVN)), sk = [];
++    const st = Math.max(1, Math.ceil(tot / PS_DVN)), sk = [], cl = [];
+     char.traverse((m) => { if (!m.isSkinnedMesh) return; const P = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight, B = m.skeleton.bones;
+       for (let i = 0; i < P.count; i += st) { let bi = 0, bw = -1; if (SI && SW) { const ws = [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)], is = [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)]; for (let c = 0; c < 4; c++) if (ws[c] > bw) { bw = ws[c]; bi = is[c]; } }
+-        D.L.push([m, i]); sk.push(B[bi] && /tail[5-9]/i.test(B[bi].name) ? 1 : 0); } });
+-    D.F = new Float32Array(D.L.length * 3); D.skip = Uint8Array.from(sk); D.hid = new Uint8Array(D.L.length); }
++        D.L.push([m, i]); sk.push(B[bi] && /tail[5-9]/i.test(B[bi].name) ? 1 : 0); cl.push(B[bi] && /^(el|hand|kn|ft|f1|f2|claw|t1|t2|tail|braid|lockL|lockR|bandanaTail|knot)$/.test(B[bi].name) ? 1 : 0); } });   // (cl, r22 sph18: her limbs, tail and braid, which the muscle presses in rather than chases)
++    D.F = new Float32Array(D.L.length * 3); D.skip = Uint8Array.from(sk); D.cls = Uint8Array.from(cl); D.hid = new Uint8Array(D.L.length); }
+   if (D.t === t) return D; D.t = t; const v = _psDv, F = D.F;   // (her matrices as 11's applyPose left them: a fresh updateMatrixWorld here, mid-frame, threw a line up out of the ring, 63.6)
+   for (let k = 0; k < D.L.length; k++) { const [m, i] = D.L[k]; let vis = m.visible; for (let q = m.parent; vis && q; q = q.parent) vis = q.visible;
+     D.hid[k] = vis ? 0 : 1; if (!vis) { F[k * 3] = F[k * 3 + 1] = F[k * 3 + 2] = 0; continue; }
+@@ -347,30 +347,52 @@ function psDrawnSD(P, x, y, z) { const S = P.dsel, n = P.dseln; let m = 1e9;
+    once her drawn body reaches its height (contact, not her band's reach up the tube); and the lip is dragged a few cm along with her axial
+    speed and slips back (PS_MU.drag, dmax). Off: the rim as before, pixel for pixel */
+ const PS_MUS = (() => { try { return localStorage.getItem("snaptrap-sphmuscle") !== "off"; } catch (e) { return true; } })();
+-const PS_MU = { thru: 0.01, inc: 0.01, soft: 0.004, vo: 1.6, wo: 40, zo: 1, wc: 19, zc: 0.5, yb: 0.01, drag: 0.08, dmax: 0.04, dw: 12 };
++const PS_MU = { tap: 4, reach: 0.04, dec: 0.5, dil: 4, lcap: 0.03, band: 0.02, thru: 0.01, inc: 0.01, soft: 0.004, vo: 1.6, wo: 40, zo: 1, wc: 19, zc: 0.5, yb: 0.01, drag: 0.08, dmax: 0.04, dw: 12 };
+ /* her drawn body by height round the rim, this frame: for 1 cm slices of the rim's height, whether she is in the slice and her outer radius
+    on each of NB bearings from the rim's centre there; and the drag (her axial speed at the lip, eased) */
+-function psMuPrep(P, t, lo, hi, y0, cAt, NB) { const M = P.mu || (P.mu = { has: null, rm: null, lo: 0, n: 0, dy: 0, dv: 0, t: null, prev: null }), yb = PS_MU.yb;
+-  const n = Math.ceil((hi - lo) / yb) + 1; if (!M.has || M.has.length < n) { M.has = new Uint8Array(n); M.rm = new Float32Array(n * NB); }
+-  M.has.fill(0); M.rm.fill(0); M.lo = lo; M.n = n; M.NB = NB; const lv = P.lv, dt = M.t === null ? -1 : t - M.t, fresh = !(dt > 0 && dt < 0.1);
+-  let vs = 0, vn = 0; M.ytop = -1e9; M.y0 = y0;
+-  if (lv) { const SK = PS_DV.skip, HD = PS_DV.hid, c = [0, 0], TW = 2 * Math.PI, pv = M.prev && M.prev.length === lv.length ? M.prev : null;
+-    for (let i = 0, k = 0; i < lv.length; i += 3, k++) { if (SK[k] || HD[k]) continue; const y = lv[i + 1];
++function psMuPrep(P, t, lo, hi, y0, cAt, NB) { const M = P.mu || (P.mu = { n: 0, dy: 0, dv: 0, t: null, prev: null, lat: false, H: [] }), yb = PS_MU.yb;
++  const n = Math.ceil((hi - lo) / yb) + 1, nn = n * NB; if (!M.rmT || M.rmT.length < nn) { M.rmT = new Float32Array(nn); M.rmL = new Float32Array(nn); M.cur = new Float32Array(nn); M.rm = new Float32Array(nn); M.tmp = new Float32Array(NB);
++    M.TM = new Float32Array(n); M.TD = new Float32Array(n); M.hT = new Uint8Array(n); M.hL = new Uint8Array(n); M.hc = new Uint8Array(n); M.has = new Uint8Array(n); M.H = []; }
++  const rmT = M.rmT, rmL = M.rmL, cur = M.cur, TM = M.TM, TD = M.TD, hT = M.hT, hL = M.hL, hc = M.hc;
++  rmT.fill(0); rmL.fill(0); TM.fill(0); hT.fill(0); hL.fill(0); M.lo = lo; M.n = n; M.NB = NB; const lv = P.lv, dt = M.t === null ? -1 : t - M.t, fresh = !(dt > 0 && dt < 0.1);
++  let vs = 0, vn = 0; M.ytop = -1e9; M.ytopT = -1e9; M.yminT = 1e9; M.y0 = y0;
++  if (lv) { const SK = PS_DV.skip, HD = PS_DV.hid, CL = PS_DV.cls, c = [0, 0], TW = 2 * Math.PI, pv = M.prev && M.prev.length === lv.length ? M.prev : null;
++    for (let i = 0, k = 0; i < lv.length; i += 3, k++) { if (SK[k] || HD[k]) continue; const y = lv[i + 1], lb = CL ? CL[k] : 0;
+       if (pv && !fresh && Math.abs(y - y0) < 0.05) { vs += (y - pv[i + 1]) / dt; vn++; }
+-      if (y > M.ytop) M.ytop = y;   // (her upstream end: once it is past the lip she is through)
++      if (y > M.ytop) M.ytop = y; if (!lb) { if (y > M.ytopT) M.ytopT = y; if (y < M.yminT) M.yminT = y; }   // (her upstream end, her trunk's: once it is past the lip she is through)
+       if (y < lo || y > hi) continue; const j = Math.min(n - 1, Math.round((y - lo) / yb)); cAt(y, c); const dx = lv[i] - c[0], dz = lv[i + 2] - c[1], r = Math.hypot(dx, dz);
+-      M.has[j] = 1; const an = Math.atan2(dz, dx), sp = r > PS_DVR ? Math.asin(PS_DVR / r) : Math.PI, b0 = Math.floor((an - sp) / TW * NB), b1 = Math.ceil((an + sp) / TW * NB), ro = r + 0.5 * PS_DVR;
+-      for (let b = b0; b <= b1; b++) { const o = j * NB + ((b % NB) + NB) % NB; if (ro > M.rm[o]) M.rm[o] = ro; } }
++      const an = Math.atan2(dz, dx), sp = r > PS_DVR ? Math.asin(PS_DVR / r) : Math.PI, b0 = Math.floor((an - sp) / TW * NB), b1 = Math.ceil((an + sp) / TW * NB), ro = r + 0.5 * PS_DVR, A = lb ? rmL : rmT;
++      if (lb) hL[j] = 1; else { hT[j] = 1; if (ro > TM[j]) TM[j] = ro; }
++      for (let b = b0; b <= b1; b++) { const o = j * NB + ((b % NB) + NB) % NB; if (ro > A[o]) A[o] = ro; } }
+     M.prev = Float32Array.from(lv); } else M.prev = null;
++  // latched: once her trunk is past the lip, the limbs coming back up (her legs spread as she drops, 68.45-68.85) do not open it again
++  if (fresh) M.lat = false; if (M.ytopT > -1e8 && M.ytopT < y0 - PS_MU.thru) M.lat = true; else if (M.yminT < y0 && M.ytopT > y0 + 0.02) M.lat = false;
++  const DL = PS_MU.dil; for (let j = 0; j < n; j++) { let m = 0; for (let d = -DL; d <= DL; d++) { const jj = j + d; if (jj >= 0 && jj < n && TM[jj] > m) m = TM[jj]; } TD[j] = m; }
++  for (let j = 0; j < n; j++) { const cap = TD[j] > 0 ? TD[j] + PS_MU.lcap : 1e9, ul = !M.lat && hL[j]; hc[j] = hT[j] || ul ? 1 : 0;   // (her limbs, tail and braid count only up to her trunk there + lcap: the lip presses them in, it does not chase them)
++    for (let b = 0; b < NB; b++) { const o = j * NB + b; cur[o] = Math.max(rmT[o], ul ? Math.min(rmL[o], cap) : 0); } }
++  // the envelope: her outline held at its widest and let go no faster than PS_MU.dec m/s (her limbs' and tail's flicker frame to frame ignored;
++  //  a max over a fixed window let go in a step), smoothed round the ring, never inside her now
++  const rm = M.rm, has = M.has, E0 = M.E0 && M.E0.length >= nn ? M.E0 : (M.E0 = new Float32Array(nn)), sh = M.elo === undefined || fresh ? null : Math.round((M.elo - lo) / yb), en = M.en || 0, dd = fresh ? 0 : PS_MU.dec * dt;
++  for (let j = 0; j < n; j++) { const jj = sh === null ? -1 : j - sh, ok = jj >= 0 && jj < en; has[j] = hc[j] || (ok && M.ehc && M.ehc[jj] && E0[jj * NB] >= 0 && (() => { for (let b = 0; b < NB; b++) if (E0[jj * NB + b] - dd > 0.002) return true; return false; })()) ? 1 : 0;
++    for (let b = 0; b < NB; b++) { const o = j * NB + b; rm[o] = Math.max(cur[o], ok ? E0[jj * NB + b] - dd : 0); if (rm[o] < 0.002) rm[o] = 0; } }
++  E0.set(rm.subarray(0, nn)); M.elo = lo; M.en = n; M.ehc = (M.ehc && M.ehc.length >= n ? M.ehc : new Uint8Array(n)); M.ehc.set(has.subarray(0, n));
++  const tmp = M.tmp; for (let j = 0; j < n; j++) { if (!has[j]) continue; const o = j * NB;
++    for (let b = 0; b < NB; b++) tmp[b] = Math.max(rm[o + (b + NB - 1) % NB], rm[o + b], rm[o + (b + 1) % NB]);
++    for (let b = 0; b < NB; b++) { const s = (tmp[(b + NB - 2) % NB] + 2 * tmp[(b + NB - 1) % NB] + 3 * tmp[b] + 2 * tmp[(b + 1) % NB] + tmp[(b + 2) % NB]) / 9; rm[o + b] = Math.max(s, cur[o + b]); } }
+   const tg = vn ? clamp(vs / vn * PS_MU.drag, -PS_MU.dmax, PS_MU.dmax) : 0;   // (her axial speed at the lip: the lip carried along with her, slipping back as she slows)
+-  if (fresh) { M.dy = 0; M.dv = 0; } else { const w = PS_MU.dw, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), cc = M.dy - tg, q = (M.dv + w * cc) * dt; M.dv = (M.dv - w * q) * e; M.dy = tg + (cc + q) * e; }
++  if (fresh) { M.dy = 0; M.dv = 0; } else { const w = PS_MU.dw, x = w * dt, e2 = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), cc = M.dy - tg, q = (M.dv + w * cc) * dt; M.dv = (M.dv - w * q) * e2; M.dy = tg + (cc + q) * e2; }
+   M.t = t; return M; }
+ /* one bearing's rim radii through the muscle (after the guard): g = what the rim would draw; pre = the pucker before her band */
+-function psMuStep(P, M, a, NB, NR, A, Y, R, RWk, pre, t) { const n = (NB + 1) * NR, X = P.mux && P.mux.length === n ? P.mux : (P.mux = new Float32Array(n)), V = P.muv && P.muv.length === n ? P.muv : (P.muv = new Float32Array(n)),
++function psMuStep(P, M, a, NB, NR, A, Y, R, RWk, pre, t, W) { const n = (NB + 1) * NR, X = P.mux && P.mux.length === n ? P.mux : (P.mux = new Float32Array(n)), V = P.muv && P.muv.length === n ? P.muv : (P.muv = new Float32Array(n)),
+     T = P.mut && P.mut.length === NB + 1 ? P.mut : (P.mut = new Float64Array(NB + 1).fill(-1e9)), dt = t - T[a], fr = !(dt > 0 && dt < 0.6), hc = 0.015 + PS_DVR, TW = 2 * Math.PI, MB = M.NB;
+-  for (let q = 1; q < NR - 1; q++) { const i = a * NR + q; let has = 0, rh = 0; const k0 = Math.max(0, Math.floor((Y[q] - hc - M.lo) / PS_MU.yb)), k1 = Math.min(M.n - 1, Math.ceil((Y[q] + hc - M.lo) / PS_MU.yb)), b = ((Math.round(A[q] / TW * MB) % MB) + MB) % MB;
+-    if (!(Y[q] < M.y0 && M.ytop < M.y0 + PS_MU.thru)) for (let k = k0; k <= k1; k++) if (M.has[k]) { has = 1; const v = M.rm[k * MB + b]; if (v > rh) rh = v; }   // (once she is through the lip, the rows past it close behind her and stay shut: her legs spreading as she drops threw the outlet 40-60 cm open, 68.6-68.85)
+-    const g = has ? R[q] : Math.min(R[q], pre[q]), fl = rh > 0 ? rh + PS_MG - PS_MU.soft : 0.0015, cap = Math.max(g, RWk[q]);   // (a row she has not reached stays pursed; never inside her at its height)
++  const TP = PS_MU.tap, RE = PS_MU.reach;
++  for (let q = 1; q < NR - 1; q++) { const i = a * NR + q; let has = 0, rh = 0, rf = 0; const k0 = Math.max(0, Math.floor((Y[q] - hc - RE - M.lo) / PS_MU.yb)), k1 = Math.min(M.n - 1, Math.ceil((Y[q] + hc + RE - M.lo) / PS_MU.yb)), b = ((Math.round(A[q] / TW * MB) % MB) + MB) % MB;
++    // (her body near the row's height: within hc it is the floor (never inside her); past it the row sees her end as a cone (TP m of radius per m),
++    //  so a row the chew carries past her head or feet eases shut instead of dropping from 10 cm to nothing in a frame, 61.575)
++    if (!(Y[q] < M.y0 && (M.lat || (M.ytopT > -1e8 ? M.ytopT : M.ytop) < M.y0 + PS_MU.thru))) for (let k = k0; k <= k1; k++) if (M.has[k]) { const v = M.rm[k * MB + b], dy = Math.abs(M.lo + k * PS_MU.yb - Y[q]), c = v - Math.max(0, dy - hc) * TP;
++      if (c > 0) { has = 1; if (c > rh) rh = c; } if (dy <= hc && v > rf) rf = v; }   // (once she is through the lip, the rows past it close behind her and stay shut: her legs spreading as she drops threw the outlet 40-60 cm open, 68.6-68.85)
++    const g = has ? Math.max(rh + PS_MG, R[q] + (Math.min(R[q], rh + PS_MG + PS_MU.band) - R[q]) * W[q]) : Math.min(R[q], pre[q]),   // (W: the rows near the wall stay with it: hugging her there flicked them 10 cm as her end came and went)   // (on her: the rim's own shape, held within PS_MU.band of her envelope: it does not chase her band's flicker)
++     _g0 = 0, fl = rf > 0 ? rf + PS_MG - PS_MU.soft : 0.0015, cap = Math.max(g, RWk[q]);   // (a row she has not reached stays pursed; never inside her at its height)
+     if (fr) { X[i] = Math.max(g, fl); V[i] = 0; }
+     else if (dt > 0) { const ns = Math.ceil(dt / 0.004), h = dt / ns;   // (substeps: an explicit spring at 40/s is unstable at the 0.1 s steps a seek or a slow frame gives)
+       for (let k = 0; k < ns; k++) { const up = g > X[i], w = up ? PS_MU.wo : PS_MU.wc, z = up ? PS_MU.zo : PS_MU.zc; V[i] += (w * w * (g - X[i]) - 2 * z * w * V[i]) * h; if (V[i] > PS_MU.vo) V[i] = PS_MU.vo; X[i] += V[i] * h; } }
+@@ -577,7 +599,7 @@ function psUpdate(S, C, near, lensNear, open) {
+       for (let q = 1; q < NR - 1; q++) { const i = a * NR + q, g = R[q]; if (fr) { X[i] = g; V[i] = 0; continue; } const w = 2 / PS_RSM, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = X[i] - g, k = (V[i] + w * c) * dt; V[i] = (V[i] - w * k) * e; X[i] = g + (c + k) * e;   //  radius critically damped toward the guard's:
+         if (PS_RAS && X[i] < g) { X[i] = g; V[i] = Math.max(0, V[i]); } R[q] = X[i]; }   //  its walk out of her sparse points stepped, the rim shook 2x her skin)
+       if (dt !== 0) RT[a] = t; }
+-    if (MU) psMuStep(P, MU, a, NB, NR, A, Y, R, RWk, P.mpre, t);
++    if (MU) psMuStep(P, MU, a, NB, NR, A, Y, R, RWk, P.mpre, t, W);
+     if (!MU && LW > 0) for (let q = 1; q < NR - 1; q++) { const w = LW * W[q];
+       const need = Math.hypot(LX - CQ[q * 2], LZ - CQ[q * 2 + 1]) + PS_LENS; R[q] = Math.max(R[q], Math.min(RWk[q], lerp(R[q], need, w))); }
+     for (let q = 0; q < NR; q++) { let r = Math.max(R[q], 0.0015); const ca = Math.cos(A[q]), sa = Math.sin(A[q]), y = Y[q];

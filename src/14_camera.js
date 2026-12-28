@@ -335,7 +335,14 @@ function c19Twitch(list) { const i = list.findIndex((s) => s[0] === "It twitches
   const lens = () => { const r = s[2](); if (!r[0]) return r; const T = headW().add(up(-0.04)), d = r[0].clone().sub(T); if (d.lengthSq() < 1e-4) return r; const L = T.clone().addScaledVector(d.normalize(), 0.95); bodyPushOut(L, 0.3);
     c19Ease("c19twL", L, t, 0.25); c19Ease("c19twT", T, t, 0.25); return [L, T]; };
   const out = list.slice(); out[i] = [s[0], s[1], lens, ...s.slice(3)]; return out; }
-function c19FaceSects(list) { if (CAM19) list = c19Twitch(c19Bones(c19Legs(c19RingHit(c19Spew(list))))); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] && !CAM19_FSECT_OVR.has(s[0]) ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
+// (sph18, parent: the throat ring is to stay on her, opening only a local notch where a lens passes its lip: "The squeeze (behind her)" came
+// down onto the ring's plane 12 cm off its axis (31.45-31.55) and "Her face: the ring closes" sat in it (31.52-31.62, crossing it three
+// times): both kept 0.22 m below the plane (the first had sat in the lip, 2-13 cm over the plane, looking down at her through it): the lens reaches the far side only on the cut from "Dragged under (held)", never through the lip)
+const C19_RINGSIDE = { "The squeeze (behind her)": -0.22, "Her face: the ring closes": -0.22 };
+function c19RingSide(list) { return list.map((s) => { const k = C19_RINGSIDE[s[0]]; if (k === undefined) return s;
+  return [s[0], s[1], () => { const r = s[2](); if (!r[0]) return r; const rp = throatRing.getWorldPosition(new V()), n = up(1).applyQuaternion(throatRing.getWorldQuaternion(new THREE.Quaternion())), h = r[0].clone().sub(rp).dot(n);
+    if (k > 0 ? h >= k : h <= k) return r; const L = r[0].clone().addScaledVector(n, k - h); c19Ease("c19rsL" + s[0], L, t, 0.2); return [L, ...r.slice(1)]; }, ...s.slice(3)]; }); }
+function c19FaceSects(list) { if (CAM19) list = c19RingSide(c19Twitch(c19Bones(c19Legs(c19RingHit(c19Spew(list)))))); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] && !CAM19_FSECT_OVR.has(s[0]) ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
 // ("Her face: it is choosing": she faces the near wall, so every face lens was clamped round behind her (her hand and the machete's handle over
 // her face): the X-ray face lens of "Her face, under it" (c19FaceXr, beyond the wall, three-quarter on her face, through a plane cut of it)
 const C19_XR_SLOW = { "Die, just die (her face)": [1.2, 0.45] };
