@@ -278,7 +278,7 @@ function c19FaceSect(s) { const o = CAM19_FSECT[s[0]], nm = s[0];
    30 deg off the frame's middle), (2) an ADDED cut-in "It eats at her (close)" 0.5 s after the gout lands, 0.9 s: close on her left shoulder
    and upper arm from behind-left, her face at the frame's edge, (3) the shot itself again, on its own lens, for B's spew. Nothing re-timed */
 const C19_SPEW_CLOSE = "It eats at her (close)";
-const C19_EAT = (() => { try { return localStorage.getItem("snaptrap-cam19-eat") === "on"; } catch (e) { return false; } })();
+const C19_EAT = (() => { try { return localStorage.getItem("snaptrap-cam19-eat") !== "off"; } catch (e) { return true; } })();
 function c19Spew(list) { let on = false; try { on = SPEW21 && EVS_ON; } catch (e) {} if (!on) return list; const i = list.findIndex((s) => s[0] === "It spews by her"); if (i < 0) return list;
   const s = list[i], ta = T_EVS0 + EVS.aSpew, tc0 = ta + 0.75, tc1 = ta + 1.4; if (!(s[1] < tc0) || (list[i + 1] && list[i + 1][1] <= tc1)) return list;
   const fire = () => { const r = s[2](), m = spwMouth(0, t), hd = headW(); if (!m || !r[0]) return r; const M = m.p.clone().lerp(hd, 0.66).add(up(-0.1)), L = r[0].clone(); L.addScaledVector(L.clone().sub(M).normalize(), 0.35).add(up(0.05)); gutSafe(L, t);
