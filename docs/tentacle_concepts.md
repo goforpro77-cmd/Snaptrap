@@ -170,6 +170,8 @@ Test pieces for choosing from; none of it is in the film. Source: `tools/tentacl
 
 Her hips and shoulders are two weights on a rod; the wall is a lattice of springy muscle that presses on her, and that pressure holds, pushes and turns her. Her hands and boots really grip the wall and tire. How far she gets is not on a timer. The wall is wrapped on her actual outline and cut open on the camera's side. She has no hat in the tubes, so her face can be seen from above.
 
+**Wall stiffness** and **Her weight** are sliders too: a heavier her goes further down, a lighter one can mostly hold on near the top, except where the wall itself carries her (Hand over hand, Feeler carpet).
+
 **Empty** runs a design without her. **Inside** puts the lens in there with her. **Copy settings** gives one line that says exactly what is on screen.
 
 In a tube, **squeezing harder holds her where she is**; it does not push her down faster. What sends her down is slime, a wider opening, or her getting tired. The acid never comes above her shins.
@@ -273,3 +275,147 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 **For the film:** the best lining. It could be used on either of the other two.
 
 **Cost:** about 11.3 ms of CPU a frame for physics and mesh, 114k triangles, 30 draws, explorer included (cloud machine, not a phone).
+
+### Hand over hand
+
+**What makes it read:** clamps take turns like two hands on a rope. One shuts, carries her down about a hand's length, lets go and goes back for more. She is at the bottom by about 9 s.
+
+**What moves her:** the wall itself travels while it grips, so her handholds go down with it. Climbing hard barely helps.
+
+**Try:** tempo 0.5: slow and very deliberate. Slime makes almost no difference here, unlike the others.
+
+**For the film:** the most purposeful swallow of them all. It looks like something that has done this before.
+
+**Cost:** about 11.5 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+
+### Feeler carpet
+
+**What makes it read:** the whole lining is soft feelers that stroke down fast and bend back slowly, row after row. She rides down on them at a steady pace, at the bottom by about 9 s.
+
+**What moves her:** a constant drift of the wall under her, with very little squeeze.
+
+**Try:** folds 2 for long feelers, 0 for stubble. Inside is the view for this one.
+
+**For the film:** good for a slow scene: no crush, just no way to stay put. It is the heaviest to draw.
+
+**Cost:** about 12.1 ms of CPU a frame for physics and mesh, 195k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Suction
+
+**What makes it read:** nothing pushes. The tube snaps thin and pleats around her, and she is yanked down in gasps about every two seconds. About 1.7 m.
+
+**What moves her:** a pull that only works while her body seals the tube, so a tighter fit pulls harder and also holds harder.
+
+**Try:** squeeze 0.6 and she drops to the bottom; 1.5 and the pleats hold her halfway.
+
+**For the film:** jerks make strong cuts, and it needs a sound: a wet gulp of air.
+
+**Cost:** about 12.1 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+
+### Stretch sock
+
+**What makes it read:** thin wet skin far too small for her, stretched so tight you can read her outline, elbows and knees through it. Slowest of the set, about 1.0 m.
+
+**What moves her:** the skin is weak but always stretched, so pressure is the same everywhere. Nothing to push off.
+
+**Try:** wall stiffness 0.4 and 2.2: one lets her slide 2 m, the other stops her at 0.4 m.
+
+**For the film:** the best outside view. Seen from outside the creature this is the bulge travelling down its neck.
+
+**Cost:** about 13 ms of CPU a frame for physics and mesh, 109k triangles, 28 draws, explorer included (cloud machine, not a phone).
+
+### Gristle hoops
+
+**What makes it read:** stiff rings every 27 cm with soft wall between. She stops on each one and then pops through to the next. About 1.4 m.
+
+**What moves her:** the rings are hard edges she can hold on to, so she keeps a real grip, then loses it all at once.
+
+**Try:** squeeze 1.5: stuck in the first few. Weight 1.7: she bangs through all of them.
+
+**For the film:** a ladder she could plausibly climb. Good if you want her to nearly get out.
+
+**Cost:** about 12 ms of CPU a frame for physics and mesh, 109k triangles, 28 draws, explorer included (cloud machine, not a phone).
+
+### Slime chute
+
+**What makes it read:** a slick tube with gentle bulges and no swallowing at all. She holds and slithers for three or four seconds, then loses it and falls about a metre and a half in one go.
+
+**What moves her:** only gravity against her grip.
+
+**Try:** slime 0.5 and she can nearly hold; her strength 1.7 stops her a metre short.
+
+**For the film:** the sudden drop. It would work as the moment the film's own gullet lets go of her.
+
+**Cost:** about 12.4 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Pouches
+
+**What makes it read:** a string of chambers with a tight neck between each. She has room to move, then the neck below opens and she is fed into the next. About 1.5 m.
+
+**What moves her:** necks opening on their own clocks; she waits in the pouch until one lets her through.
+
+**Try:** opening 0.8 for tighter necks, tempo 0.5 for longer waits.
+
+**For the film:** gives you pauses for acting. The pouch closing over her head is a shot.
+
+**Cost:** about 11.3 ms of CPU a frame for physics and mesh, 109k triangles, 28 draws, explorer included (cloud machine, not a phone).
+
+### Flat press
+
+**What makes it read:** the tube is a flat slit that slowly twists on the way down and presses from two sides only. It turns her to fit. About 2.0 m.
+
+**What moves her:** front-and-back pressure with open space at the sides, plus the twist.
+
+**Try:** squeeze 1.5: pinned at 0.7 m.
+
+**For the film:** reads as claustrophobic straight away, and the wide side leaves her face and hands clear to the camera.
+
+**Cost:** about 12.3 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Knuckles
+
+**What makes it read:** blunt lumps of muscle punch in and out all over, each on its own clock, so she is knocked side to side on the way. About 1.9 m.
+
+**What moves her:** many small uneven shoves instead of rings.
+
+**Try:** tempo 1.7 for a beating; wall stiffness 2.2 to make each knock land.
+
+**For the film:** the roughest ride. Good for a creature that is angry, or chewing with its throat.
+
+**Cost:** about 16.7 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Gag reflex
+
+**What makes it read:** it swallows her, chokes on her, and heaves her back up, over and over. Each heave throws her up as much as a metre; she still ends about 1.4 m down.
+
+**What moves her:** the swallow runs backwards for about a second and a half in every five and a half.
+
+**Try:** slime 0.5: it brings her up higher than she started. That is your spit-out.
+
+**For the film:** the only one where she can win. It pairs with her fighting, or jamming something in it.
+
+**Cost:** about 12.5 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Wringer
+
+**What makes it read:** spiral folds twist one way and then the other like a wrung cloth, tightening at each end of the twist. About 2.0 m.
+
+**What moves her:** the twist grips and turns her, then lets go in the middle, and that is when she drops.
+
+**Try:** squeeze 1.5: held at 0.6 m and wrung.
+
+**For the film:** an ugly, muscular motion nobody will have seen. Better in short shots.
+
+**Cost:** about 12.5 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Writhing gullet
+
+**What makes it read:** the whole tube snakes from side to side and she is bent along with it. About 1.5 m.
+
+**What moves her:** the middle of the tube moves, so her hips and shoulders are shoved in different directions.
+
+**Try:** tempo 0.5 for a heavy creature, 1.6 for a panicking one.
+
+**For the film:** says the creature is moving too. Match it to a shot of the outside thrashing.
+
+**Cost:** about 12.5 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
