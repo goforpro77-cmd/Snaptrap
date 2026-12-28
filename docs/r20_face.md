@@ -413,3 +413,22 @@ Gates: seek_test ps1 OK, detailed OK (detailed again after merging dev); still_a
   slow-motion sampling) and "Her face, under it" (shut 0.5 s under the gush, then wide).
 
 Gates: seek_test ps1 OK, detailed OK; still_ab face20 off vs dev 0.000 % at 3 times; key off vs the build before it 0.000 % at 5 times (ps1).
+
+## Batch 18: the open mouth reads dark on the detailed head; the guard on spoken lines
+
+- **Cause of the bright pink open mouth** (parent, "it is in here with her" 87.8): not the tongue. The mouth's lining material (0x2a0a08,
+  no vertex colours) lit up to a saturated pink-red under a key. With my toggle on it is near black (0x0d0405; one gated token in
+  08_character's material table). The tongue is now in that same dark material, smaller, lower and further back.
+- **Seeing it in the pool with her** (EVB.seen to EVB.come + 1.3): mouth corners pulled down and back, upper teeth showing, brows up in the
+  middle, so the open mouth does not read as a pant.
+- **Guard on spoken or gasped lines**: there the mouth keeps the word's shape and her lids open instead ("A breath" was open mouth under
+  half lids on a gasped line). Re-sweep, detailed, from the splash on: 5 of 588 samples still meet the test, all on a spoken line in wide
+  or section shots (Spat back (wide), The acid rises, Under). Open scream with wide eyes is kept: 50 samples.
+- Sheets (detailed, looked at): `b18_mouths_her_face_shots_detailed.jpg` (each of the 30 face shots at its widest jaw),
+  `b18_guard_shots_detailed.jpg` (the swept shots), `b18_screams_detailed.jpg` (21-23, 48-51, 91, 123).
+  **Still there:** in open cries seen from the front or above (Hanging on, Clawing back up, Forced through, The last squeeze, The second
+  one (close), At the surface) a pale ivory shape sits in the dark mouth. I believe it is her lower teeth row; I did not confirm it.
+- NOT done: the X-ray light path for the lens-side key; the key was looked at on detailed at 87.8 and 128.3 only.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (detailed) and 2 (ps1).
+Hooks outside my files: 08_character (mouth material colour, gated), 08b is mine.
