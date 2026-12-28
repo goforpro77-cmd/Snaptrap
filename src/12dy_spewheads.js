@@ -38,7 +38,7 @@ vec3 spwLabOut(vec3 c) {
   c = clamp(AO * spwRRT(AI * (c * (uLab.x / 0.6))), 0.0, 1.0); c = pow(c, vec3(uLab.y)) * (1.0 + uLab.z);   // (y > 1: the darks deepened against the VHS lift, no clipping; z: a gain)
   return mix(c * 12.92, 1.055 * pow(c, vec3(0.41667)) - 0.055, step(0.0031308, c)); }
 `;
-const U = { uLab: { value: new THREE.Vector3(PS ? 0.32 : 0.5, 1.2, 0.0) }, uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 }, uAcidK: { value: 0 } };   // (uAcidK: r18d batch 9, 12dz SPW_LIT: the acid's own amber glow, for the everter's spit; 0 = as before)   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
+const U = { uLab: { value: new THREE.Vector3(PS ? 0.34 : 0.5, PS ? 1.4 : 1.2, 0.0) }, uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 }, uAcidK: { value: 0 } };   // (uAcidK: r18d batch 9, 12dz SPW_LIT: the acid's own amber glow, for the everter's spit; 0 = as before)   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
 const NOISE = `
 float h3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -127,6 +127,20 @@ const ACID_COLOR = `{
   diffuseColor.rgb = col; diffuseColor.a = mix(0.97, 0.62, pow(edge, 1.5));
 }`;
 
+/* fix18 r21 (spwlab, PS1): the lab's detail in the console's terms. At its low resolution the flesh's fine detail faded out (its AA) and
+   the heads read as smooth dark blobs: here the features are 2.4x larger, the tone painted in 7 steps, creases and veins drawn as hard
+   lines, the stalk and the everted neck in ribbed bands, the mouth and throat lit enough to read; the wet highlight is a painted band
+   (patchCommon), not a specular glint, so it cannot shimmer */
+const FLESH_P1 = FLESH_COLOR.replace('? 170.0 : 62.0', '? 90.0 : 26.0').replace('vSt.x * 370.0', 'vSt.x * 150.0')
+  .replace('col *= 1.0 - 0.9 * vX.y;', 'col *= 1.0 - 0.6 * vX.y;')
+  .replace('  gH = h; gRough', `  { col = mix(col, col * vec3(1.0, 0.85, 0.9), thin * 0.6); float L = max(dot(col, vec3(0.3, 0.59, 0.11)), 1e-4), Lq = max(floor(pow(L, 0.4545) * 7.0) / 7.0 + 0.04, 0.03);
+    col *= pow(Lq, 2.2) / L;
+    if (reg < 1.5 || reg > 3.5) col = mix(col, col * 0.4, step(0.25, crease));
+    if (reg < 1.5 || reg > 3.5) col = mix(col, s2l(vec3(0.22, 0.07, 0.26)), step(0.25, vein) * 0.85);
+    if (reg < 0.5) col *= 0.72 + 0.28 * step(0.5, fract(vSt.x * 20.0));
+    if (reg > 3.5) col *= 0.7 + 0.45 * step(0.5, fract(vSt.x * 150.0 / 6.2832 + 0.25));
+    if (reg > 1.5 && reg < 2.5) col = max(col, s2l(vec3(0.36, 0.09, 0.08)) * (1.0 - 0.55 * vX.y)); }
+  gH = h; gRough`);
 /* the film's version of the concept's shader patch: Phong (its lights), the gloss set per fragment (specularStrength from the shader's
    roughness), the bump (not on ps1), a warm rim off the dark roof, and the highlight kept warm whatever gel lights it (12dz SPR_GLINT) */
 function patchCommon(sh, pars, color, tube, rim, lab) {
@@ -139,16 +153,17 @@ function patchCommon(sh, pars, color, tube, rim, lab) {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (PS ? '' : 'normal = perturbN(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)) * gBump, faceDirection);'))
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gSSS;' + (rim ? '\ntotalEmissiveRadiance += ' + (lab ? 'vec3(0.62, 0.16, 0.2) * 1.3' : 'vec3(0.5, 0.2, 0.13)') + ' * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6) * 0.5 * uRimK * diffuseColor.rgb;' : ''))
     .replace('#include <aomap_fragment>', 'reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(0.95, 0.76, 0.55);\n#include <aomap_fragment>');
+  if (lab && PS && rim) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float hb = smoothstep(0.9, 0.95, dot(normalize(vNormal), normalize(vec3(-0.35, 0.75, 0.55)))); totalEmissiveRadiance += vec3(0.30, 0.19, 0.13) * hb * 0.3 * (0.5 + 0.5 * (1.0 - gRough)); }');   // (ps1: the wet highlight painted, a soft band fixed to the lens side, warm)
   if (lab) sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = spwLabOut(gl_FragColor.rgb);\n#include <tonemapping_fragment>')
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = gRough;')
-    .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\nmaterial.specularShininess = 14.0; material.specularColor = vec3(0.3, 0.24, 0.21);')   // (ps1: the lab's broad sheen, whatever 16a/16b set)
+    .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\nmaterial.specularShininess = 14.0; material.specularColor = vec3(0.16, 0.12, 0.1);')   // (ps1: the lab's broad sheen, whatever 16a/16b set)
     .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef CLEARCOAT\nclearcoatNormal = normalize(mix(clearcoatNormal, normal, 0.85));\n#endif');
 }
 const phong = (o) => new THREE.MeshPhongMaterial(Object.assign({ color: 0xffffff, specular: 0x8c6e6e, shininess: PS ? 10 : 60, side: THREE.DoubleSide }, o));
 function fleshMat(fill) {
   const m = SPW_LAB && !PS ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.22, side: THREE.DoubleSide })
     : phong({}); m.extensions = { derivatives: true };
-  chainShader(m, SPW_LAB ? 'sphfleshL' : 'sphflesh', (sh) => { sh.uniforms.uFill = fill; patchCommon(sh, 'uniform float uFill; float gH, gRough, gBump; vec3 gSSS;\n', FLESH_COLOR, false, true, SPW_LAB); });
+  chainShader(m, SPW_LAB ? 'sphfleshL' : 'sphflesh', (sh) => { sh.uniforms.uFill = fill; patchCommon(sh, 'uniform float uFill; float gH, gRough, gBump; vec3 gSSS;\n', SPW_LAB && PS ? FLESH_P1 : FLESH_COLOR, false, true, SPW_LAB); });
   return m;
 }
 const acidMk = (tube, film) => { const m = phong({ specular: 0xb09070, shininess: PS ? 10 : 90, transparent: true, side: THREE.FrontSide }); m.extensions = { derivatives: true }; m.depthWrite = !film;
