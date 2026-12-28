@@ -25766,6 +25766,7 @@ const SCENE_DT_MAX = 0.2; let wasPlaying = false;
 /* (mob20 batch 16, phone mode) what this phone really played at: frame time gathered per film second while playing; the run report shows
    the mean by part of the film and the slowest second, so a real phone's numbers can be read off its end card (window.__st.fps() too) */
 const PFS = { ms: [], n: [] };
+const PH_HALF = PHONE.on && (() => { try { return localStorage.getItem("snaptrap-phone-half") === "on"; } catch (e) { return false; } })(), PH_HALF_ST = { t: null, k: "", skipped: 0 };
 function pfsReport() { const parts = [["open", 0, 24], ["gullet", 24, 62], ["stomach", 62, 122], ["end", 122, 1e9]], out = []; let worst = null;
   for (const [nm, a, b] of parts) { let ms = 0, n = 0; for (let k = a; k < Math.min(b, PFS.ms.length); k++) if (PFS.n[k]) { ms += PFS.ms[k]; n += PFS.n[k]; } if (n >= 5) out.push([nm, Math.round(1000 * n / ms)]); }
   for (let k = 0; k < PFS.ms.length; k++) if (PFS.n[k] >= 2) { const f = 1000 * PFS.n[k] / PFS.ms[k]; if (!worst || f < worst[0]) worst = [f, k]; }
@@ -25824,7 +25825,12 @@ function frameBody(now, force) {
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
   //  and in real-time play a wall stood in front of it, 60.42 / 60.45)
   flyCam(dt); if (orbit.follow && S.cam === "free") followTrial(dt); else placeCam(P);
-  pitAnim(t); if (END20) armCalm(t, true); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
+  pitAnim(t); if (END20) armCalm(t, true);
+  /* (mob20 batch 17, EXPERIMENT, phone mode, "snaptrap-phone-half" = "on", default off: the whole gut pass (walls, tentacles, ropes) on every
+     other rendered frame while playing; on the frames between, last frame's buffers stand: she is drawn against a wall one frame old) */
+  if (PH_HALF && playing && !force && (FRAME_N & 1) && PH_HALF_ST.t !== null && t > PH_HALF_ST.t && t - PH_HALF_ST.t < 0.12 && PH_HALF_ST.k === String(escapeAt) + branch) PH_HALF_ST.skipped++;
+  else { gutAnim(t, real); PH_HALF_ST.t = t; PH_HALF_ST.k = String(escapeAt) + branch; }
+  dreadLight(t); hzFrame(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
   // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
@@ -26111,6 +26117,7 @@ const SETUP_LIST = [
   ["snaptrap-phone-automodels", "Phone mode: load the PS1 models after a slow run", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lod", "Phone mode: coarser gullet wall (PS1 models)", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-hair", "Phone mode: hair and tail in longer steps", [["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-half", "Phone mode: half-rate simulation (experimental)", [["off", "Off"], ["on", "On"]], "Look"],
   ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
