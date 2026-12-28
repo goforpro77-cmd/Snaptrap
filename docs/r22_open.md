@@ -83,3 +83,11 @@ Stills: `b2_taunt_please_ps1.jpg`, `b2_taunt_please_det.jpg`, `b2_camp_det.jpg`.
 - Gates: seek test OK both models. still_ab `snaptrap-open-hang=off` vs batch 4: 0.000% at 3, 18.9, 19.1, 19.6, 20.2, 20.4, 60 (ps1), 19.1, 19.6 (detailed). With it on, 18.9 and 20.6 onward are 0.000% (shots either side untouched).
 - Still: `img/r22/open/b5_hang_both.jpg` (ps1 top, detailed bottom).
 - Still wrong: at 19.6 a feeler's mouth crosses the lower left of the frame in front of her shoulder; at 19.9 her head dips and you see hair, not face, for about 0.15 s (her pose, as before).
+
+## Batch 6: "The bite" through a section cut of the funnel wall (`snaptrap-open-bite`, default on, X-ray on only)
+
+- Shot 22.25 to 22.69. Before: the lens was inside the funnel beside her and the feeler on her wrist swept across it (22.42: feeler fills the frame, she is hidden). Now the lens is out in the earth on the same side (her wrist's side), 0.95 m from the point between her head and her wrist, level; the funnel wall on the lens's side of a plane 0.3 m short of her is cut away with 15b's section (mode 2, the funnel's own cap as the cut face, dark earth round it). The cut rides in the shot's slot 5 (no longer hold either side). `biteSect` / `biteSectOn` in 14_camera.
+- With X-ray off, or the toggle off, the old lens plays.
+- Gates: seek test OK both models. still_ab `snaptrap-open-bite=off` vs batch 5: 0.000% at 3, 22.2, 22.3, 22.5, 22.66, 22.75, 60 (ps1), 22.3, 22.5 (detailed). Toggle on: 22.2, 22.72, 23.0 at 0.000% (neighbours untouched). X-ray off both sides: 22.3, 22.5 at 0.000%.
+- Still: `img/r22/open/b6_bite_section_both.jpg` (ps1 top, detailed bottom).
+- Still wrong: the cut face is the funnel's pink-red cap, not dark; only the earth outside it is dark. The frame is pink on pink and busy. At 22.45 the feeler still crosses her chest and her face is turned from the lens for ~0.1 s. She is about a third of the frame height, not more.

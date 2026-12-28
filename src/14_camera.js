@@ -80,11 +80,11 @@ function shotList(t, P) {
     ["Under the lip (her face)", T_YANK + 0.08, () => { const h = headW(), p = h.clone().addScaledVector(side, 0.72).addScaledVector(away, -0.12).add(up(0.12)), dx = p.x - PIT.x, dz = p.z - PIT.z, r = Math.hypot(dx, dz), rm = funnelR(clamp(p.y, -3.6, 0)) - 0.24;
       if (r > rm) { p.x = PIT.x + dx * rm / r; p.z = PIT.z + dz * rm / r; } return [p, h]; }, 0],   // beside her in the throat, against the wall she is clinging to
     ["The fang (close profile)", T_YANK + 0.25, () => [PIT.clone().addScaledVector(away, 0.5).addScaledVector(side, 0.6).add(up(-0.12)), hd().clone().add(up(0.5))], 0],
-    ["The bite", T_BITE + 0.05, () => { if (!EASE21) return [PIT.clone().addScaledVector(away, 0.35).addScaledVector(side, -0.7).add(up(-0.55)), her.clone().add(up(0.55))];
+    ["The bite", T_BITE + 0.05, () => { if (biteSectOn()) { const b = biteSect(); return [b.L, b.T, up(1)]; } if (!EASE21) return [PIT.clone().addScaledVector(away, 0.35).addScaledVector(side, -0.7).add(up(-0.55)), her.clone().add(up(0.55))];
       // (open21: SHE bites the feeler on her wrist here (jaws wide, head down on it, shaking it like prey) and the lens was above and behind her: the back of her hat for 0.44 s.
       //  It is beside her now, on the side her wrist comes up, a little below her face, against the wall like "Under the lip": her jaws and the feeler in profile.)
       const h = headW(), wr = wp(R.armL.hand), p = h.clone().addScaledVector(side, BITE_CAM[0]).addScaledVector(away, BITE_CAM[1]).add(up(BITE_CAM[2])), dx = p.x - PIT.x, dz = p.z - PIT.z, r = Math.hypot(dx, dz), rm = funnelR(clamp(p.y, -3.6, 0)) - 0.24;
-      if (r > rm) { p.x = PIT.x + dx * rm / r; p.z = PIT.z + dz * rm / r; } return [p, h.clone().lerp(wr, 0.35)]; }, 0],
+      if (r > rm) { p.x = PIT.x + dx * rm / r; p.z = PIT.z + dz * rm / r; } return [p, h.clone().lerp(wr, 0.35)]; }, 0, undefined, () => (biteSectOn() ? biteSect().cut : null)],
     ["The lunge (over the lip)", T_LUNGE - 0.02, () => [PIT.clone().addScaledVector(away, 0.7).addScaledVector(side, 0.95).add(up(1.25)), GRIP_R.clone().lerp(her.clone().add(up(0.5)), 0.45)], 0],
     ["Please (over the lip)", T_LUNGE - 0.01, () => { const h = headW(); if (OPEN22) return [pitPt(1.85, 0.25, 0.9).lerp(h, 0.4), h];   // (open22: from higher and 40% of the way in, held: she fills the gap between the petals from the first frame; from 0.62 m up and outside, the lip was most of the frame for the first 0.1 s)
       return [pitPt(1.85, 0.25, 0.62).lerp(h, 0.18 * sm(T_LUNGE + 0.02, T_LUNGE + 0.24, t)), h]; }, 0],   // her hand out at us through the gap, then in a little (it came in half the way, down to the lip's edge: the lip and her face swapped frame to frame as she was yanked), so her face is not lost behind the arm   // her hand out at us through the gap
@@ -372,6 +372,15 @@ function roomySide(m, reach = 1.6) {
 const CAMP_SKQ = 0.16;
 const WIDE_LIP = [3.5, -1.5, 0.38];
 const BITE_CAM = [0.8, 0.1, -0.12];
+/* open22 (parent): "The bite" as a section. Inside the funnel there is no room for a lens: the feeler on her wrist crossed it and hid her
+   (22.42). The lens goes out into the earth on the same side (her jaws and the feeler in profile), BITE_SECT[0] m from her, and the funnel's
+   wall on the lens's side of a plane just short of her is cut away (15b mode 2: the cut face is the funnel's own dark cap). X-ray on only;
+   with it off, or snaptrap-open-bite off, the shot is as it was. [distance, height over her head, plane's distance short of her, look: head -> wrist] */
+const BITE_SECT = [0.95, 0.05, 0.3, 0.4];
+function biteSectOn() { let xr = false; try { xr = XRAY_ON; } catch (e) {} return BITE22 && xr && EASE21; }
+function biteSect() { const h = headW(), wr = wp(R.armL.hand), c = h.clone().lerp(wr, BITE_SECT[3]);
+  const d = side.clone().multiplyScalar(BITE_CAM[0]).addScaledVector(away, BITE_CAM[1]).setY(0).normalize(); c19Ease("o22biteC", c, t, 0.06);
+  return { L: c.clone().addScaledVector(d, BITE_SECT[0]).add(up(BITE_SECT[1])), T: c, cut: { mode: 2, p: c.clone().addScaledVector(d, BITE_SECT[2]), n: d, axis: up(1), len: 1.3, rad: 2.6, open: 1 } }; }
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
