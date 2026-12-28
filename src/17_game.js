@@ -294,7 +294,7 @@ function evCues20() { const C = [];
     Q(E.seen, "sting", 43); Q(E.seen + 0.05, "g_catch", 1, "her"); Q(E.come + 0.5, "ev_breath", 0.75, "sto"); Q(E.pull + 0.12, "cry", 3, "her"); Q(E.wall + 0.04, "thud", 0.45, "her"); Q(E.wall + 0.4, "ev_lips", 0.6, "sto");
     Q(E.lunge - 0.02, "ev_lunge", 1, "sto"); Q(E.cut + 0.35, "sap", 0, "sto"); Q(E.under, "ev_lunge", 0.7, "sto"); Q(E.under + 0.6, "bubbles", 6, "sto"); Q(E.under + 1.3, "bubbles", 3, "sto"); Q(E.breath + 1.0, "g_gasp", 0.6, "her");
     Q(E.turn - 0.05, "sting", 38); Q(E.turn + 0.1, "ringroll", 0.8, "sto"); Q(E.turn + 0.72, "ev_deluge", 0.75, "sto"); Q(E.turn + 0.75, "cry", 1, "her"); Q(E.slip + 0.45, "splash", 0, "her"); Q(E.stab + 0.75, "g_gasp", 0.8, "her"); Q(E.stab + 1.4, "creak", 0.6, "sto");
-    for (const u of [5.77, 7.22, 8.07, 10.77, 15.27, 15.97]) Q(u, "g_gasp", 0.4, "her");
+    for (const u of [5.77, 7.22, 8.07, 10.77, E.look !== undefined ? E.look + 0.55 : 15.27, E.haul !== undefined ? E.haul + 0.35 : 15.97]) Q(u, "g_gasp", 0.4, "her");
     if (E.hit !== undefined) { Q(E.hit - 0.52, "ev_lunge", 0.45, "sto"); Q(E.hit, "ev_whack", 1, "her"); Q(E.hit + 0.04, "cry", 3, "her"); Q(E.hit + 0.05, "ev_whoosh", [Math.max(0.15, E.land - E.hit - 0.08) * 1.4, 1], "sto"); Q(E.land, "ev_thunk", 1, "sto"); Q(E.cut + 0.1, "drag", 0.4, "sto"); if (E.look !== undefined) Q(E.look + 1.15, "splash", 0.5, "sto"); Q(E.hit + 0.72, "ev_lunge", 0.4, "sto"); } }   // (ev19: the tail knocks the machete from her hand; it sticks in the wall)   // (her mouth opens on a breath with no sound: tools/voice_sync.js lists them)
   if (EVS_ON) { const Q = (u, ...c) => C.push([T_EVS0 + u, ...c]), E = EVS;
     Q(E.unroll + 0.05, "ev_unroll", 3.4, "sto"); for (let k = 0; k < 9; k++) Q(E.unroll + 0.2 + k * 3.1 / 9, "ev_ratchet", k, "sto");
@@ -304,7 +304,7 @@ function evCues20() { const C = [];
     Q(E.brush + 0.85, "ev_drool", 0.9, "her"); Q(E.brush + 1.05, "ev_lips", 0.7, "her"); Q(E.brush + 1.0, "ev_ugh", 0.8, "her"); Q(E.brush + 2.05, "ev_ugh", 0.9, "her");   /* (the two retches in her face keys) */ Q(E.brush + 1.5, "ev_breath", 0.8, "her"); Q(E.bOut + 0.5, "g_gasp", 0.7, "her");
     Q(E.aSpew - 0.02, "ev_spew", 1, "sto"); Q(E.aSpew + 0.14, "cry", 0, "her"); Q(E.aSpew + 0.2, "hiss", 0.9, "her"); Q(E.aSpew + 0.5, "fizz", 0.8, "her"); Q(E.aSpew + 1.1, "g_gasp", 0.7, "her");   /* (the direct hit: her cry, the sizzle on cloth) */ Q(E.bSpew - 0.02, "ev_spew", 0.9, "her"); Q(E.bSpew + 0.14, "gasp", 0.8, "her"); Q(E.deluge - 0.6, "sting", 35); Q(E.deluge - 0.02, "ev_deluge", 1, "sto"); Q(E.deluge + 0.06, "thud", 1, "her"); Q(E.deluge + 0.12, "cry", 2, "her");
     Q(E.deluge + 1.35, "g_gasp", 0.8, "her"); Q(E.deluge + 1.9, "gasp", 0.6, "her");
-    for (const u of [4.82, 5.52, 6.22, 10.67, 15.62]) Q(u, "g_gasp", 0.4, "her"); Q(E.wall + 0.68, "cry", 1, "her"); }   // (her panting as it comes; the whimper as she slides down the wall, mouth wide)
+    for (const u of [4.82, 5.52, 6.22, 10.67, E.haul !== undefined ? E.haul : 15.62]) Q(u, "g_gasp", 0.4, "her"); Q(E.wall + 0.68, "cry", 1, "her"); }   // (her panting as it comes; the whimper as she slides down the wall, mouth wide)
   return C; }
 if (SND20 && OPEN_X > 0) {   // (open20's taunt: its three placeholder cues give way to the beat's own sound)
   for (let i = CUES.length - 1; i >= 0; i--) if (CUES[i][0] > T_TAUNT && CUES[i][0] < T_TAUNT1 && CUES[i][1] === "coil") CUES.splice(i, 1);
@@ -473,7 +473,7 @@ const SCENE_DT_MAX = 0.2; let wasPlaying = false;
 /* (mob20 batch 16, phone mode) what this phone really played at: frame time gathered per film second while playing; the run report shows
    the mean by part of the film and the slowest second, so a real phone's numbers can be read off its end card (window.__st.fps() too) */
 const PFS = { ms: [], n: [] };
-const PH_HALF = PHONE.on && (() => { try { return localStorage.getItem("snaptrap-phone-half") === "on"; } catch (e) { return false; } })(), PH_HALF_ST = { t: null, k: "", skipped: 0 };
+const PH_HALF = PHONE.on && (() => { try { return localStorage.getItem("snaptrap-phone-half") === "on"; } catch (e) { return false; } })(), PH_HALF_ST = { t: null, k: "", skipped: 0, car: [], lights: null };
 function pfsReport() { const parts = [["open", 0, 24], ["gullet", 24, 62], ["stomach", 62, 122], ["end", 122, 1e9]], out = []; let worst = null;
   for (const [nm, a, b] of parts) { let ms = 0, n = 0; for (let k = a; k < Math.min(b, PFS.ms.length); k++) if (PFS.n[k]) { ms += PFS.ms[k]; n += PFS.n[k]; } if (n >= 5) out.push([nm, Math.round(1000 * n / ms)]); }
   for (let k = 0; k < PFS.ms.length; k++) if (PFS.n[k] >= 2) { const f = 1000 * PFS.n[k] / PFS.ms[k]; if (!worst || f < worst[0]) worst = [f, k]; }
@@ -535,8 +535,12 @@ function frameBody(now, force) {
   pitAnim(t); if (END20) armCalm(t, true);
   /* (mob20 batch 17, EXPERIMENT, phone mode, "snaptrap-phone-half" = "on", default off: the whole gut pass (walls, tentacles, ropes) on every
      other rendered frame while playing; on the frames between, last frame's buffers stand: she is drawn against a wall one frame old) */
-  if (PH_HALF && playing && (FRAME_N & 1) && PH_HALF_ST.t !== null && t > PH_HALF_ST.t && t - PH_HALF_ST.t < 0.12 && PH_HALF_ST.k === String(escapeAt) + branch) PH_HALF_ST.skipped++;
-  else { gutAnim(t, real); PH_HALF_ST.t = t; PH_HALF_ST.k = String(escapeAt) + branch; }
+  if (PH_HALF && playing && (FRAME_N & 1) && PH_HALF_ST.t !== null && t > PH_HALF_ST.t && t - PH_HALF_ST.t < 0.12 && PH_HALF_ST.k === String(escapeAt) + branch) { PH_HALF_ST.skipped++;
+    for (const c of PH_HALF_ST.car) { c.L.intensity = c.i; c.L.visible = c.v; c.L.color.setHex(c.c); c.L.position.fromArray(c.p); } }   // (qa20: the lights the gut pass sets over what the pit pass left (the lens light: reset to its base before it every frame) keep what it last gave them: without this the inner wall was 25-45% darker on every skipped frame)
+  else if (PH_HALF) { const LS = PH_HALF_ST.lights || (PH_HALF_ST.lights = (() => { const a = []; scene.traverse((o) => { if (o.isLight) a.push(o); }); return a; })()), B = LS.map((L) => [L.intensity, L.visible, L.color.getHex(), L.position.x, L.position.y, L.position.z]);
+    gutAnim(t, real); PH_HALF_ST.t = t; PH_HALF_ST.k = String(escapeAt) + branch; PH_HALF_ST.car.length = 0;
+    LS.forEach((L, i) => { const b = B[i]; if (L.intensity !== b[0] || L.visible !== b[1] || L.color.getHex() !== b[2] || L.position.x !== b[3] || L.position.y !== b[4] || L.position.z !== b[5]) PH_HALF_ST.car.push({ L, i: L.intensity, v: L.visible, c: L.color.getHex(), p: L.position.toArray() }); }); }
+  else gutAnim(t, real);
   dreadLight(t); hzFrame(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
