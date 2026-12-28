@@ -378,3 +378,5 @@ Default now on for both models. Gates:
 - seek OK on both models
 
 Clips: `img/r19/clamp/b16b_{cardia_60.8-66.4,throat_29.3-31.2}_detailed_classic_left_on_right.mp4`.
+
+**PS1 damped too (parent's call):** the centre-line damping now runs on PS1 as well, p99 7.8 → 4.3 mm/frame, for 3-4 mm of hug. PS1 classic vs dev 3/3 0.000 %, detailed unchanged 3/3 0.000 %, clip / wrack identical to dev, seek OK on both models.

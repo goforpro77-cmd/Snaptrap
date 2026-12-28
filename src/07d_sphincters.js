@@ -312,7 +312,7 @@ const _psL = new THREE.Matrix4();
    her drawn body (58-65.5 s, PS1): her hips capsules are round (r 165-190 mm) where her drawn waist is flatter (100-130 mm off their axis, front and
    back). With it on, the hull is cut from her drawn points in each band row instead (psDrawn)) */
 const PS_BSM = 0.1, PS_RSM = 0.1, PS_RAS = false;
-const PS_SKIN = (() => { try { const v = localStorage.getItem("snaptrap-sph-skin"); return v !== "classic"; } catch (e) { return true; } })();   // (parent, b16: on by default. PS1: the rim moves with her skin (p99 7.8 vs 8.0); detailed, its centre line damped: p99 0.4 mm a frame, classic 5.1)
+const PS_SKIN = (() => { try { const v = localStorage.getItem("snaptrap-sph-skin"); return v !== "classic"; } catch (e) { return true; } })();   // (parent, b16: on by default. PS1: the rim moves with her skin (p99 7.8 vs 8.0); detailed, its centre line damped: p99 0.4 mm a frame, classic 5.1; PS1 damped too, parent: 7.8 -> 4.3 for 3-4 mm of hug)
 /* her drawn body for the rim: a fixed subsample of her skinned vertices (at most PS_DVN), skinned on the CPU as the GPU does and put through 12a6's
    squash (window.__clip.squash's path), once a frame and only while a ring is near her. Each is a small disc (PS_DVR: about half the mesh's spacing,
    so the band never falls between two of them into her); her tail's free end is left out as before */
@@ -449,7 +449,7 @@ function psUpdate(S, C, near, lensNear, open) {
   let rMean = 0; if (rel > 0) { for (let b = 0; b < 24; b++) rMean += sphWallR(S, b / 24 * 2 * Math.PI, y0); rMean /= 24; }
   if (P.has) { for (let j = 0; j < PS_BY; j++) { const rw = P.rows[j]; if (!rw.H) continue; const w = (1 - rel) * sm(0.003, 0.03, rw.area); let x = rw.cx * w, z = rw.cz * w; const l = Math.hypot(x, z), lim = PS_CMAX * sphWallR(S, Math.atan2(z, x), P.by[j]); if (l > lim) { x *= lim / l; z *= lim / l; } CX[j] = x; CZ[j] = z; }
     for (let it = 0; it < 3; it++) { for (let j = 0; j < PS_BY; j++) { const a0 = Math.max(0, j - 1), a1 = Math.min(PS_BY - 1, j + 1); TX[j] = 0.25 * CX[a0] + 0.5 * CX[j] + 0.25 * CX[a1]; TZ[j] = 0.25 * CZ[a0] + 0.5 * CZ[j] + 0.25 * CZ[a1]; } CX.set(TX); CZ.set(TZ); }
-    if (PS_SKIN && P.lv && !LOOK.ps1) { const X = P.cdx || (P.cdx = new Float32Array(PS_BY * 2)), V = P.cdv || (P.cdv = new Float32Array(PS_BY * 2)), dt = t - (P.cdt === undefined ? -1e9 : P.cdt), fr = !(dt >= 0 && dt < 0.1);   // (r20 clamp18, detailed
+    if (PS_SKIN && P.lv) { const X = P.cdx || (P.cdx = new Float32Array(PS_BY * 2)), V = P.cdv || (P.cdv = new Float32Array(PS_BY * 2)), dt = t - (P.cdt === undefined ? -1e9 : P.cdt), fr = !(dt >= 0 && dt < 0.1);   // (r20 clamp18, detailed
       for (let i = 0; i < PS_BY * 2; i++) { const C_ = i < PS_BY ? CX : CZ, j = i % PS_BY, g = C_[j]; if (fr) { X[i] = g; V[i] = 0; continue; } if (dt > 0) { const w = 2 / PS_RSM, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = X[i] - g, k = (V[i] + w * c) * dt; V[i] = (V[i] - w * k) * e; X[i] = g + (c + k) * e; } C_[j] = X[i]; }   //  sph-skin: the ring's centre line,
       P.cdt = t; }   //  her drawn outline's centroid per row, critically damped ~0.1 s: points crossing the bands moved it, and the whole lower half with it)
     for (let j = 0; j < PS_BY; j++) psRadii(P, j, CX[j], CZ[j]);
