@@ -346,3 +346,25 @@ It never goes past her outline target, her drawn surface (the ears' and tail's p
 **Files:**
 - Strips: `docs/r20_sto_waves/strip_<model>_<70|100|123>.jpg` (6 fps, OFF row over ON row) and `strip6fps_*.mp4`.
 - Real-speed clip: `realspeed_ps1_100-106.mp4`.
+
+## Batch 14 (r20): section fill, part 1 (the user: "the fill in the cross sections didn't really work … the gullet sections are still visible as multiple discrete sections")
+
+The toggle is `snaptrap-sec-fill` = on (default) | off. With it off, the build is pixel-identical (still_ab 0.000% at 39.5, 64 and 105).
+
+**BEFORE sheet:** `docs/r20_sec/before_ps1_marked.jpg` (faults circled), plus `before_*_all_sections.jpg` with every section shot.
+
+**Cause of (B), the pale sleeves at 39.5 and 47.0:** the gullet's cap (15b `xrCapMatW`) drew both sides of its shell within 30 cm of the cut. That test includes the section bound's ends, so at each end of the slab 30 cm of the shell's lit outside wrapped the uncut tube: a smooth pale sleeve with a rounded end.
+
+**Cause of (A), the thin ribbon:** the "fill" was the inside of a shell only 4.5 cm out, shaded at its own slant.
+
+**Now:**
+- The cap shows only where the section's plane itself cuts, inside its bound, so there are no sleeves.
+- The shell stands 10 cm out.
+- Its inside is shaded as the flat cut face. The shading is computed at the point where the view ray crosses the plane: a pale coat deepening to a dark core with depth into the cut, with circular muscle rings.
+- The outer skin by the cut is shaded as the slab's outer coat.
+- The gullet's and stomach's lining is shaded the same way on its outside within the band.
+- Only what wins the depth test is filled, so nothing new is covered.
+
+**Not done yet:** where the slab is seen edge-on, the cut shows as two bands with a dark gap between them (47.0). A ray that crosses the cut inside the wall and runs toward the cavity meets the lining's outside, which is drawn as the veined exterior. Next: a closed outer skin over the section, drawn with the gullet's own material and tapering into the wall at the bound's ends, so the lining's outside there is only ever seen through the cut.
+
+**After:** `docs/r20_sec/after_batch1.jpg` (before | after, both models).

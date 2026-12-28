@@ -24782,6 +24782,7 @@ const normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, skinnin
    > 0.9 m from the tube's axis and outside the chamber, where 12a's lens terms are zero). Pure in scene time: xrayFrame(t) sets uniforms.
    Toggle: the page's "X-ray" button (localStorage snaptrap-xray = "off", then a reload; on by default). */
 const XRAY_ON = (() => { try { return localStorage.getItem("snaptrap-xray") !== "off"; } catch (e) { return true; } })();
+const SEC_FILL = (() => { try { return localStorage.getItem("snaptrap-sec-fill") !== "off"; } catch (e) { return true; } })() && XRAY_ON;   // (r20 sto19: the section's cut face filled, see XR_SECFILL_FRAG)
 const XRU = { uXMode: { value: 0 }, uXA: { value: new V() }, uXB: { value: new V() }, uXR: { value: new THREE.Vector3(0.1, 0.45, 1) },   // cone: lens, target, (r at lens, r at target, open 0..1)
   uXP: { value: new V() }, uXN: { value: new V(1, 0, 0) }, uXT: { value: new V(0, 1, 0) }, uXL: { value: new THREE.Vector3(1, 1, 0.8) },   // section: point, normal (to the lens), axis, (half-length along it, radius off it, open 0..1)
   uXW: { value: 0.05 }, uXCap: { value: new THREE.Color(0x6e1818) } };
@@ -24800,6 +24801,17 @@ float xrCut(vec3 p, out float xu) {
 float xrBayer(vec2 f) { vec2 q = mod(floor(f), 4.0); float i = q.x + q.y * 4.0;
   return (i < 0.5 ? 0.0 : i < 1.5 ? 8.0 : i < 2.5 ? 2.0 : i < 3.5 ? 10.0 : i < 4.5 ? 12.0 : i < 5.5 ? 4.0 : i < 6.5 ? 14.0 : i < 7.5 ? 6.0 : i < 8.5 ? 3.0 : i < 9.5 ? 11.0 : i < 10.5 ? 1.0 : i < 11.5 ? 9.0 : i < 12.5 ? 15.0 : i < 13.5 ? 7.0 : i < 14.5 ? 13.0 : 5.0) / 16.0 + 1.0 / 32.0; }
 `;
+/* (r20 sto19, snaptrap-sec-fill) the section's plane where it cuts inside its bound (else -1e3), and the cut face's flesh at the point the view
+   ray from the lens crosses it, by how far behind the face the ray meets the surface p: from the outer skin (lining = false) a pale outer coat
+   deepening into a dark core; from the lining (true) a pale wet lining edge deepening the same way. Circular muscle in fine rings round the tube */
+const XR_SECPL = `float xrSecPl(vec3 p) { vec3 q = p - uXP; float a = dot(q, uXT), off = length(q - uXT * a);
+      if (uXL.x - abs(a) < 0.0 || uXL.y - off < 0.0) return -1e3; return dot(q, uXN) + 0.5 * (1.0 - uXL.z); }
+    vec3 xrSlab(vec3 p, bool lining) { vec3 dir = normalize(p - cameraPosition); float dn = dot(dir, uXN), c0 = -0.5 * (1.0 - uXL.z);
+      float tt = abs(dn) > 1e-4 ? (c0 - dot(cameraPosition - uXP, uXN)) / dn : 0.0; vec3 X = cameraPosition + dir * max(tt, 0.0); float dd = length(p - X);
+      vec3 q = X - uXP; float a = dot(q, uXT), off = length(q - uXT * a), core = smoothstep(0.015, 0.11, dd);
+      vec3 edge = lining ? vec3(1.12, 0.98, 0.98) : vec3(1.05, 0.92, 0.92);
+      return uXCap * mix(edge, vec3(0.62, 0.36, 0.38), core) * (0.92 + 0.08 * sin(off * 260.0)) * (0.94 + 0.06 * sin(a * 41.0)); }
+`;
 /* the wall materials: discard inside the cut (a dithered band uXW wide on its edge in a cutaway, so the window is soft), darken toward it */
 function xrPatch(sh, hard, mat) {
   if (!sh.fragmentShader.includes("void main() {")) return;
@@ -24810,18 +24822,23 @@ function xrPatch(sh, hard, mat) {
     .replace("void main() {", hard ? "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && uXOff < 0.5 && xrS > -(uXMode < 1.5 ? 0.5 * uXW : 0.0)) discard;"   // (gul18 r2: the wrack gullet's window: a clean edge, no Bayer comb)
       : "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && uXOff < 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
     .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5 && uXOff < 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = uXMode < 1.5 ? mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE) : mix(gl_FragColor.rgb, uXCap * 0.8, 0.95 * xrE); }");
+  if (mat && mat.userData.xrFill && SEC_FILL) {   // (r20 sto19, snaptrap-sec-fill: the lining's outside by the section's cut is cut flesh too, see XR_SECFILL_FRAG)
+    sh.vertexShader = sh.vertexShader.replace("varying vec3 vXrW;", "varying vec3 vXrW; varying vec3 vXrN;").replace(/}\s*$/, "  vXrN = normalize(mat3(modelMatrix) * objectNormal);\n}");
+    sh.fragmentShader = sh.fragmentShader.replace("varying vec3 vXrW;", "varying vec3 vXrW; varying vec3 vXrN;").replace("void main() {", XR_SECPL + "\nvoid main() {")
+      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 1.5 && uXOff < 0.5) { float xsp = xrSecPl(vXrW); if (xsp <= 0.0 && xsp > -0.35 && dot(vXrN, cameraPosition - vXrW) > 0.0) gl_FragColor.rgb = xrSlab(vXrW, true); }"); }
 }
 const XR_OFF0 = { value: 0 };
 function xrHook(mat, hard) {
-  if (!mat || mat.userData.xr) return; mat.userData.xr = true; const P = (sh) => xrPatch(sh, !!hard, mat), key = hard ? "|xrw" : "|xr";
+  if (!mat || mat.userData.xr) return; mat.userData.xr = true; const P = (sh) => xrPatch(sh, !!hard, mat), key = (hard ? "|xrw" : "|xr") + (mat.userData.xrFill && SEC_FILL ? "f" : "");
   const d = Object.getOwnPropertyDescriptor(mat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(mat, "customProgramCacheKey");
   if (d && d.get && k && k.get) {                                       // a chainShader material (07 fleshify): wrap its composed hook, keep its setter (ps1, 15_post)
     Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); P(sh); }; }, set: d.set });
     Object.defineProperty(mat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + key; }, set: k.set });
-  } else chainShader(mat, hard ? "xrw" : "xr", P);
+  } else chainShader(mat, (hard ? "xrw" : "xr") + (mat.userData.xrFill && SEC_FILL ? "f" : ""), P);
   mat.needsUpdate = true;
 }
 bulbMat.userData.xrOff = { value: 0 };
+gutMat.userData.xrFill = true; stomachMat.userData.xrFill = true;   // (r20 sto19: snaptrap-sec-fill, xrPatch)
 xrHook(gutMat, GUL_WRACK);   // (gul18 r2: under wrack the gullet's cutaway window gets a clean edge; see xrCapMatW)
 [stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach((m) => xrHook(m));   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
 if (GPW.mat) xrHook(GPW.mat, GUL_WRACK);
@@ -24896,7 +24913,42 @@ const xrCapMatF = SPH_SLAM ? new THREE.ShaderMaterial({ uniforms: Object.assign(
 const xrCapMatFJ = FIX18 && xrCapMatF ? new THREE.ShaderMaterial({ uniforms: {}, side: THREE.DoubleSide, fog: false, fragmentShader: xrCapMatF.fragmentShader,
   vertexShader: "uniform float uYJ;\n" + xrCapMatF.vertexShader.replace("vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * (normal * uNs)); w.xyz += n * uTh;", "vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * (normal * uNs)); w.xyz += n * uTh; if ((modelMatrix * vec4(position, 1.0)).y < uYJ + 0.004) w.y -= 0.045;") }) : null;
 if (xrCapMatFJ && !xrCapMatFJ.vertexShader.includes("uYJ + 0.004")) console.warn("fix18: funnel cap patch missed");
-const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? (xrCapMatFJ || xrCapMatF || xrCapMat.clone()) : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
+/* (r20 sto19, the user: "the 'fill' in the cross sections didn't really work, the gullet sections are still visible as multiple discrete
+   sections"; localStorage snaptrap-sec-fill = on (default) | off (the caps above, exactly)) the section's cut face as a solid slab of flesh:
+   (A) the cap's shell stands XRAY_THS out (the wall drawn 10 cm thick, not 4.5), and its inside, where it shows through the cut, is shaded
+   as the flat cut face it stands for: from the point where the view ray crosses the plane (not from the shell itself, whose slant made a
+   thin ribbon with the dark tube showing past it), in layers by how far the ray runs through the flesh behind the cut: a pale outer coat,
+   the circular muscle in fine rings round the tube, a darker core; a crisp pale line at the outer edge. Only what the shell's inside wins
+   the depth test for is cut flesh (the plane inside the wall): the far lining and her stay in front of it, so nothing new is covered.
+   (B) only where the plane itself cuts, inside the section's bound: at the bound's ends the old caps drew 30 cm of the shell's lit outside
+   round the uncut tube, a pale smooth sleeve with a rounded end (39.5, 47.0) butting against the veined gullet */
+const XRAY_THS = 0.1;
+const XR_SECFILL_FRAG = XRAY_GLSL + `varying vec3 vW; varying vec3 vN; varying float vF;
+` + XR_SECPL + `
+    void main() {
+      float xu, s = xrCut(vW, xu); bool outer = dot(vN, cameraPosition - vW) > 0.0;
+      if (uXMode < 0.5) discard;
+      vec3 c;
+      if (uXMode < 1.5) { if (!outer || xu > 1.0 || s > -uXW * xrBayer(gl_FragCoord.xy) || s < -0.07) discard;
+        c = uXCap * (0.75 + 0.35 * vF); }
+      else {
+        float sp = xrSecPl(vW); if (sp > 0.0 || sp < -0.35) discard;
+        if (outer) { if (sp < -0.1) discard; c = uXCap * mix(1.08, 0.86, smoothstep(0.0, 0.1, -sp)); }   // (the outer skin by the cut, as deep as the wall: seen edge-on the slab is solid to its outer edge (a thin pale line 2 cm deep floated 10 cm off the tube, 47.0))
+        else {
+          vec3 dir = normalize(vW - cameraPosition); float dn = dot(dir, uXN), c0 = -0.5 * (1.0 - uXL.z);
+          float tt = abs(dn) > 1e-4 ? (c0 - dot(cameraPosition - uXP, uXN)) / dn : 0.0; vec3 X = cameraPosition + dir * max(tt, 0.0);
+          float dd = length(vW - X);                                   // (how far behind the cut face the ray meets the outer skin: deep = into the wall's core)
+          vec3 q = X - uXP; float a = dot(q, uXT), off = length(q - uXT * a), ph = off * 260.0, fr = 1.0 - smoothstep(0.6, 1.6, fwidth(ph));
+          float core = smoothstep(0.015, 0.11, dd);
+          c = uXCap * mix(vec3(1.05, 0.92, 0.92), vec3(0.62, 0.36, 0.38), core) * (0.9 + 0.1 * sin(ph) * fr) * (0.93 + 0.07 * sin(a * 41.0 + vF * 3.0));
+        }
+      }
+      gl_FragColor = vec4(c, 1.0); }`;
+const xrCapMatS = SEC_FILL ? new THREE.ShaderMaterial({ uniforms: Object.assign({ uTh: { value: XRAY_THS }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMat.vertexShader, fragmentShader: XR_SECFILL_FRAG, extensions: { derivatives: true } }) : null;
+const xrCapMatSW = SEC_FILL && xrCapMatW ? new THREE.ShaderMaterial({ uniforms: Object.assign({ uTh: { value: XRAY_THS }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMatW.vertexShader, fragmentShader: (GUL_MUSCLE ? "varying vec2 vUV;\n" : "") + "varying float vTk;\n" + XR_SECFILL_FRAG, extensions: { derivatives: true } }) : null;
+const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? (xrCapMatFJ || xrCapMatF || xrCapMat.clone()) : m === gullet && xrCapMatW ? (xrCapMatSW || xrCapMatW) : (m === stomach && xrCapMatS) || xrCapMat);
   if (m === xrFunnel) { c.material.uniforms = Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: m.userData.nsign || 1 }, uYJ: { value: THR_YJ } }, XRU); c.matrixAutoUpdate = false; }   // (the funnel: a child of the pit, its own normal sign)
   c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; });
 /* sph18 batch 2 (slam): the throat's purse-string band gets the same cap, so where a section slices the ring its cut shows as a thick
