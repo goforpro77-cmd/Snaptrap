@@ -522,3 +522,16 @@ Nothing here has been heard by anyone; these are where a number cannot tell me i
      rip sounded within the last 0.3 s.
 - Gates after the changes: build OK; seek_test ps1 OK, detailed OK; 117-124 s and the clawed ending re-measured, doubles 0,
   limiter-input peak -3.9 / -4.0 dBFS. The full film not re-probed after the three small changes.
+
+## Batch 19: a floor under the black; the burn sizzle's start checked
+
+- **The black** (133.15 to the bones' fade-in): `g_floor` from T_BLACK - 0.25, past the duck on the late bus as the heartbeat
+  thump is: the creature's gut far off (noise under 240 Hz, a 62 > 55 Hz tone; nothing a phone speaker cannot carry is relied
+  on). Output through the 1.3 s: -46 .. -53 dBFS (was -74 .. -86, then -50 .. -60); the thump at 133.45 unchanged (-25).
+- **The burn sizzle**: now placed on the shot's own first frame (the shot name is read forward from T_EVS1 - BURN_X). It finds the
+  shot AT T_EVS1 - BURN_X (118.89): the 0.16 s lead I reported in batch 18 was my listing's fault (its scan began at 119.05), not
+  the cue's. Nothing moved; the code now follows the shot if it ever does.
+- **Full film** (v41.06 + this branch, ps1, 149.95 s): limiter-input peak -0.4 dBFS, 0 samples over 1.0; output peak -1.9 dBFS,
+  never at full scale; sources 4286, most voices at once 29, 709 cues, doubles 0, no silences. The four: gulp -11.4, landing
+  -12.0, direct hit -12.8, deluge -13.4; loudest other second -16.2. Timeline: `docs/audio/r20/snd20_b19_timeline.txt`.
+- Gates: build OK; seek_test ps1 OK, detailed OK.
