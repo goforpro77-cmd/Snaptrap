@@ -361,7 +361,10 @@ function makeAU(opt = {}) {
       let u = 0.08; for (let i = 0; i < 8; i++) { noise(t + u, { f: 950 - 40 * i, q: 8, a: 0.002, d: 0.035, g: 0.13 * k * Math.pow(0.78, i), sweep: 700 }); u += 0.075 + 0.02 * i; } },
     settle: (t) => { for (let i = 0; i < 8; i++) noise(t + i * 0.22 + hash(i, 5) * 0.2, { f: 500 + hash(i, 6) * 600, q: 3, a: 0.01, d: 0.1, g: 0.1 }); },
     gutter: (t) => { noise(t, { f: 2000, q: 1, a: 0.1, d: 0.6, g: 0.1, sweep: 300 }); },
-    gameover: (t) => { [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
+    gameover: (t) => { if (SND20) {   // (snd20) the card in the film's own voice, no arcade notes: one deep tone struck and left to die, a dull thump under it, and the thing below, once, satisfied
+        tone(t, { f: 55, a: 0.03, d: 4.5, g: 0.3, type: "triangle" }); tone(t, { f: 82.4, f1: 80, a: 0.05, d: 3.5, g: 0.12 }); tone(t, { f: 110, f1: 104, a: 0.02, d: 1.6, g: 0.07 }); noise(t, { f: 160, q: 0.8, type: "lowpass", a: 0.01, d: 0.4, g: 0.22, sweep: 60 });
+        noise(t + 1.7, { f: 170, q: 3, a: 0.3, d: 1.1, g: 0.09, sweep: 90, rate: 0.5 }); bloop(t + 2.3, 0.05, 90); return; }
+      [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
     win: (t) => { if (SND20) {   // (snd20) the release, on the card: a warm chord struck and held (G: root, octave, third, fifth), the roar far under it, a bird, then her breath breaking into a shaky laugh and slowing
         for (const [f, g] of [[98, 0.13], [196, 0.16], [246.9, 0.09], [293.7, 0.1], [392, 0.05]]) { tone(t, { f, a: 0.05, d: 6, g: g * 1.6 }); tone(t + 0.05, { f: f * 1.004, type: "triangle", a: 0.35, d: 6, g: g * 0.6 }); tone(t + 0.6, { f: f * 0.997, a: 1.2, d: 5, g: g * 0.45 }); }   /* (struck, then held: the envelopes only decay, so the hold is two slower layers) */
         noise(t, { f: 900, q: 0.7, a: 0.02, d: 0.5, g: 0.06, sweep: 300 }); noise(t + 0.25, { f: 150, q: 1.2, type: "lowpass", a: 0.4, d: 1.6, g: 0.07, sweep: 70 });   // (the strike's air; the thing below, far off and falling away)

@@ -275,3 +275,19 @@ as splash more than as a pour. Several thrown sheets are flat angular plates, cl
 edge line is hard to make out at film size. Meniscus still unverified; flood rise and gulp strings not started.
 
 Stills: `img/r21/spew/b14_deluge_detailed.jpg`, `b14_deluge_ps1.jpg` (116.4 .. 117.4 every 0.2 s).
+
+## Batch 15: thrown sheets rounded; the meniscus removed
+
+- Crown sheets: slow round lobes (2, 3 and 5 around, no fingers), a thick rounded rim at the lip instead of a knife edge, they thin less
+  as they age, droop and sag less (no bell falling over her), fewer and larger round holes, and a sheet is a film: alpha 0.62 falling to
+  0.3 at its lip, so she is seen through it. PS1: no broken-edge cut on sheets.
+- Gobbets: round ropes (0.9 x 1.2 of their radius) instead of flat blades.
+- Meniscus removed: wear20's collar on her does that job. The pool re-tint stays.
+
+Gates on the merged build (dev 807fcff): seek_test OK both; still_ab toggle off vs dev head, 6 times 80 .. 128, 0.000% both; clip_check
+95 .. 125 both, 0 bad steps; cost detailed 0.2 .. 0.9 ms, ps1 <= 0.6.
+
+Still wrong: stills only, no real-speed clip. On ps1 a few thrown pieces are still faceted wedges (8-10 segments round). The long
+thrown teardrops read as pointed streaks in a still. Column length waits on the head rearing up. Flood rise and gulp strings not started.
+
+Stills: `img/r21/spew/b15_deluge_detailed.jpg`, `b15_deluge_ps1.jpg` (116.6 .. 117.6 every 0.2 s).
