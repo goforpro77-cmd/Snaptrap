@@ -94,10 +94,10 @@ class Inst { constructor(geo, mat, n, parent) { this.m = new THREE.InstancedMesh
 /* ================= a creature: stalk, bone, strands and drops; its head is one of the three below ================= */
 const NS_ = 20, NBN = 12, STR_N = 9, NDROP = 120;
 class Creature {
-  constructor(kind, psi, seed) {
-    this.kind = kind; this.seed = seed; this.grp = new THREE.Group(); scene.add(this.grp); this.fill = { value: 0.4 }; this.mat = fleshMat(this.fill);
+  constructor(kind, psi, seed, ext = null) {     // ext: one of a pack; whose limb it is after, and when, comes from there
+    this.kind = kind; this.ext = ext; this.seed = seed; this.grp = new THREE.Group(); scene.add(this.grp); this.fill = { value: 0.4 }; this.mat = fleshMat(this.fill);
     this.top = 0; this.buf = new Float64Array(44000); this.snaps = new Map(); this.pokes = [];
-    const dir = new V3(Math.sin(psi) * 0.976, 0.217, -Math.cos(psi) * 0.976).normalize(), s = 1 / Math.hypot(dir.x / CHR.x, dir.y / CHR.y, dir.z / CHR.z);
+    const dir = new V3(Math.sin(psi) * 0.976, ext ? ext.dy : 0.217, -Math.cos(psi) * 0.976).normalize(), s = 1 / Math.hypot(dir.x / CHR.x, dir.y / CHR.y, dir.z / CHR.z);
     this.base = CH.clone().addScaledVector(dir, s); this.nW = new V3(-dir.x / CHR.x ** 2, -dir.y / CHR.y ** 2, -dir.z / CHR.z ** 2).normalize();
     this.fw = new V3(-Math.sin(psi), 0, Math.cos(psi)); this.side = new V3(Math.cos(psi), 0, Math.sin(psi));
     this.home = this.base.clone().addScaledVector(this.fw, 0.78); this.home.y = HER ? 1.33 : 1.02;
@@ -108,7 +108,7 @@ class Creature {
     const cl = (this.hook.y - this.boneRest.y - BONE_L / 2) / (NBN - 2); this.boneRests = () => { for (let i = 0; i < NBN - 1; i++) this.bone.rest[i] = i === NBN - 2 ? BONE_L : cl; };
     this.drops = this.alloc(NDROP * 8); this.nextDrop = this.alloc(1);
     this.stalkS = new Surf(64, 30, this.mat, this.grp); this.boneS = new Surf(40, 18, this.mat, this.grp); this.cordS = new Surf(40, 7, this.mat, this.grp);
-    this.girl = HER ? new Girl(this) : null; if (HER) { this.boneS.mesh.visible = this.cordS.mesh.visible = false; } this.parts = new Parts(this.grp); this.strands = []; this.K = 1; this.cork = 0.06; this.rollT = 0; this.L = 1;
+    this.girl = HER && !ext ? new Girl(this) : null; if (HER) { this.boneS.mesh.visible = this.cordS.mesh.visible = false; } this.parts = new Parts(this.grp); this.strands = []; this.K = 1; this.cork = 0.06; this.rollT = 0; this.L = 1;
     this.head = CREATURES[kind].make(this); this.P = this.head.P; this.mem = this.buf.subarray(0, this.top); this.k = -1;
   }
   alloc(n) { const a = this.buf.subarray(this.top, this.top + n); this.top += n; if (this.top > this.buf.length) throw Error('state too small'); return a; }
@@ -129,7 +129,7 @@ class Creature {
   }
   frame() { const p = this.ch.p, F = this.F, n = NS_, st = this.st; get(p, n - 1, F.H); F.T.copy(F.H).sub(get(p, n - 3, v0_)).normalize();
     F.N.set(st[0], st[1], st[2]).lerp(UP, 0.1); F.N.addScaledVector(F.T, -F.N.dot(F.T)).normalize(); st[0] = F.N.x; st[1] = F.N.y; st[2] = F.N.z; F.B.crossVectors(F.T, F.N); F.roll = st[3]; }
-  boneAt() { const p = this.bone.p, m = NBN - 2; get(p, m, v0_); get(p, m + 1, v1_); this.bm.copy(v0_).lerp(v1_, HER ? 0.8 : 0.5); this.bax.subVectors(v0_, v1_).normalize(); if (HER) this.bax.negate(); }
+  boneAt() { if (this.ext) return this.ext.at(this); const p = this.bone.p, m = NBN - 2; get(p, m, v0_); get(p, m + 1, v1_); this.bm.copy(v0_).lerp(v1_, HER ? 0.8 : 0.5); this.bax.subVectors(v0_, v1_).normalize(); if (HER) this.bax.negate(); }
   reset(k) { this.mem.fill(0); this.k = k; this.boneRests(); const t = k * DT, b = this.bone; this.st[1] = 1;
     for (let i = 0; i < NBN; i++) { v0_.copy(this.hook); for (let j = 0; j < i; j++) v0_.y -= b.rest[j]; put(b.g, i, v0_); } b.init(); if (this.girl) { this.girl.reset(); const S = this.girl.sh; put(b.p, NBN - 2, v0_.copy(S).addScaledVector(this.fw, -0.17).addScaledVector(UP, -0.2)); put(b.p, NBN - 1, v0_.addScaledVector(this.fw, -0.13).addScaledVector(UP, 0.2)); this.girl.tie(); this.girl.limb(); b.q.set(b.p); } this.boneAt();
     const P = this.P; this.pose(((t % P) + P) % P, t, 1); this.ch.init(); this.frame(); this.head.reset(); for (const s of this.strands) s.reset(); }
@@ -137,13 +137,13 @@ class Creature {
     const k = ++this.k, t = k * DT, P = this.P, c = ((t % P) + P) % P, st = this.st, ch = this.ch, b = this.bone;
     this.boneAt(); this.pose(c, t); ch.integrate(0.5, 0.6);
     if (this.pokes.includes(k)) for (let i = 2; i < NS_; i++) { const f = i / NS_ * 3.2 * DT; ch.p[i * 3] += this.side.x * f; ch.p[i * 3 + 1] += f * 0.5; ch.p[i * 3 + 2] += this.side.z * f; }
-    if (this.girl) this.girl.step(c, t); else { b.integrate(1, 0.8); put(b.p, 0, this.hook); }
+    if (this.girl) this.girl.step(c, t); else if (!this.ext) { b.integrate(1, 0.8); put(b.p, 0, this.hook); }
     st[4] += (324 * (this.rollT - st[3]) - 2 * 0.3 * 18 * st[4]) * DT; st[3] += st[4] * DT;              // the head's roll: a sprung twist
-    ch.lengths(5); if (!this.girl) b.lengths(14); this.frame(); this.head.step(c, t); if (this.girl) this.girl.after(); else b.lengths(6);
+    ch.lengths(5); if (!this.girl && !this.ext) b.lengths(14); this.frame(); this.head.step(c, t); if (this.girl) this.girl.after(); else if (!this.ext) b.lengths(6);
     for (const s of this.strands) s.step();
     const d = this.drops; st[5] *= Math.exp(-2.2 * DT);
     for (let i = 0; i < NDROP * 8; i += 8) if (d[i + 7]) { d[i + 4] -= G * DT; d[i] += d[i + 3] * DT; d[i + 1] += d[i + 4] * DT; d[i + 2] += d[i + 5] * DT; if (d[i + 1] < POOL_Y) { d[i + 7] = 0; st[5] = Math.min(1, st[5] * 0.6 + d[i + 6] * 90); st[6] = d[i]; st[7] = d[i + 2]; } }
-    if (k % 60 === 0) { this.snaps.set(k, this.mem.slice()); if (this.snaps.size > 60) this.snaps.delete(this.snaps.keys().next().value); }
+    if (k % 60 === 0 && !this.ext) { this.snaps.set(k, this.mem.slice()); if (this.snaps.size > 60) this.snaps.delete(this.snaps.keys().next().value); }
   }
   /* go to time t: run on if it is just ahead, else from the nearest snapshot, else replay from a second before this cycle */
   seek(t) {
@@ -154,13 +154,13 @@ class Creature {
     while (this.k < K) this.step();
   }
   draw(t) {
-    const P = this.P, c = ((t % P) + P) % P, sd = this.seed; this.boneAt(); this.frame();
+    const P = this.P, c = ((t % P) + P) % P, sd = this.seed, up = this.st.slice(0, 3); this.boneAt(); this.frame(); this.st.set(up);     // drawing leaves the state as it was
     // the stalk: it thins as it stretches (constant volume), with peristalsis and whatever the head pumps up it
     resample(this.ch.p, NS_, 64); const thinK = Math.sqrt(clamp(1.02 / this.L, 0.7, 1.25)), bulge = this.head.bulge(c), r1 = this.head.neck || 0.043;
     skin(this.stalkS, 64, UP, (j) => { const s = j / 63, peri = 0.5 + 0.5 * Math.sin((s * 2.2 - t * 0.32 + sd) * TAU), b = bulge ? bulge[1] * gauss(s - bulge[0], 0.07) : 0;
       return [(r1 + 0.012 * (1 - s)) * lerp(thinK, 1, s ** 4) * (1 + 0.09 * peri * (1 - sm(0.8, 0.95, s)) + 0.8 * b * (1 - sm(0.9, 1, s))) + 0.05 * (1 - sm(0, 0.1, s)), 0, 0.7 * b, 0, s * 1.1]; },
       (j, th) => { const s = j / 63; return [1 + (0.06 * Math.sin(3 * th + s * 9 + sd) * Math.sin(s * 13 + sd) + 0.035 * Math.sin(5 * th - s * 7 + 2 * sd)) * (1 - s ** 6), 0]; });
-    if (this.girl) this.girl.draw(c, t); else {   // the bone and its sinew
+    if (this.girl) this.girl.draw(c, t); else if (!this.ext) {   // the bone and its sinew
     const p = this.bone.p, m = NBN - 2; resample(p, NBN - 1, 40); skin(this.cordS, 40, v0_.set(1, 0, 0), (j) => [0.0042 * (1 + 0.25 * Math.sin(j * 2.3)), 0, 0.3, 0, j * 0.03]);
     get(p, m, v0_); get(p, m + 1, v1_); for (let j = 0; j < 40; j++) TC[j].lerpVectors(v0_, v1_, lerp(-0.04, 1.04, j / 39));
     skin(this.boneS, 40, v2_.set(1, 0, 0), (j) => { const s = j / 39, e = Math.min(s, 1 - s); return [(0.0135 + 0.017 * gauss(e - 0.075, 0.07)) * Math.sqrt(clamp(e / 0.045, 0, 1)) + 0.0003, 3, 0, 0, s * 0.27]; },
@@ -197,7 +197,7 @@ class Strand {
 const CREATURES = {};
 /* ---- 1. SPLIT JAW: an eyeless snout, one upper jaw over a lower jaw that splits down the chin into two mandibles, webbed between. Each
    jaw is a sprung hinge with a flexing tip; fangs along every edge hook in and back. It snaps when the bone is really inside its mouth. ---- */
-const jawOf = (bare) => ({ label: bare ? 'Jaw + bare everter' : 'Jaw + filaments', make(cr) {
+const jawOf = (bare, solo) => ({ label: bare ? 'Jaw + bare everter' : 'Jaw + filaments', make(cr) {
   const P = 8, HA = 0.075, LJ = 0.25, D2R = Math.PI / 180, SEAM = 78 * D2R, GAP = 0.05, st = cr.st, F = cr.F;
   const J = [{ a: -SEAM + GAP, b: SEAM - GAP, up: 1, sg: 0 }, { a: SEAM + GAP, b: Math.PI - GAP * 0.7, up: -1, sg: 1 }, { a: Math.PI + GAP * 0.7, b: TAU - SEAM - GAP, up: -1, sg: -1 }];
   const q = cr.alloc(6 * 2 + 8), JS = J.map((_, i) => new Surf(22, 36, cr.mat, cr.grp)), skull = new Surf(14, 40, cr.mat, cr.grp), maw = new Surf(9, 30, cr.mat, cr.grp), teeth = new Inst(fangGeo, cr.mat, 240, cr.grp);
@@ -225,7 +225,7 @@ const jawOf = (bare) => ({ label: bare ? 'Jaw + bare everter' : 'Jaw + filaments
   /* the everter lives in its throat. The jaws' own 8 s clock waits, gaping, for WAIT seconds while the everter goes out, clings, spews and
      is whipped back in; then they strike at whatever is left. */
   const HOLD = 3.9, WAIT = 6, cj = (c) => (c < HOLD ? c : c < HOLD + WAIT ? HOLD : c - WAIT), ce = (c) => 2.1 + (c - 3.4) * 1.1;
-  const W = EVW(bare), E = everter(cr, { bare, SH: 0.03, REACH: 0.42, back: [8.35, 0.25, 8.65, 9.05], idleM: (v) => jawPt(1, 0.97, 0.96, false, v) });
+  const W = EVW(bare), E = solo ? null : everter(cr, { bare, SH: 0.03, REACH: 0.42, back: [8.35, 0.25, 8.65, 9.05], idleM: (v) => jawPt(1, 0.97, 0.96, false, v) });
   const jaws = { bulge: (c) => (c > 4.9 && c < 6 ? [1 - sm(4.9, 6, c), 0.5] : null),
     grip() { return q[14] && mouth(v0_).distanceTo(cr.bm) < 0.06 ? 99 : 0; },
     phase: (c) => (c < 2.5 ? 'stalking' : c < 3.1 ? 'the jaw drops' : c < 4.05 ? 'the chin splits' : c < 4.35 ? 'strike' : c < 6.05 ? (q[14] ? 'caught: shaking it' : HER ? 'the teeth clash, just short' : 'missed') : 'lets go'),
@@ -240,15 +240,15 @@ const jawOf = (bare) => ({ label: bare ? 'Jaw + bare everter' : 'Jaw + filaments
       for (let a = 0; a < 3; a++) { const v = v0_.getComponent(a), ac = clamp((v - q[10 + a]) * HZ, -60, 60); q[16 + a] += (ac - q[16 + a]) * 0.12; q[10 + a] = v; }
       const aUp = v1_.set(q[16], q[17], q[18]).dot(F.N), aF = v1_.dot(F.T);
       const D = mouth(v2_).distanceTo(cr.bm);
-      if (c < 4) { q[13] = 0; q[14] = 0; } if (c > 4.06 && c < 6.05 && !q[13] && (HER ? c > 4.3 : D < 0.05 || c > 4.45)) { q[13] = 1; q[15] = c; q[14] = !HER && D < 0.09 ? 1 : 0; for (let i = 0; i < 9; i++) cr.drip(jawPt(i % 3, 0.7, 0.5, false, v3_), v4_.copy(F.T).multiplyScalar(0.8 + hash(i, 3)).addScaledVector(F.B, 1.6 * (hash(i, 4) - 0.5)).addScaledVector(UP, 1.2 * hash(i, 5)), 0.003 + 0.004 * hash(i, 6)); }
-      if (c > 6.05) q[13] = q[14] = 0;
+      if (solo) { q[13] = cr.ext.snap; q[14] = cr.ext.on; } else if (c < 4) { q[13] = 0; q[14] = 0; } if (!solo && c > 4.06 && c < 6.05 && !q[13] && (HER ? c > 4.3 : D < 0.05 || c > 4.45)) { q[13] = 1; q[15] = c; q[14] = !HER && D < 0.09 ? 1 : 0; for (let i = 0; i < 9; i++) cr.drip(jawPt(i % 3, 0.7, 0.5, false, v3_), v4_.copy(F.T).multiplyScalar(0.8 + hash(i, 3)).addScaledVector(F.B, 1.6 * (hash(i, 4) - 0.5)).addScaledVector(UP, 1.2 * hash(i, 5)), 0.003 + 0.004 * hash(i, 6)); }
+      if (!solo && c > 6.05) q[13] = q[14] = 0;
       const op = sm(3.72, 4.02, c), snap = q[13], go = 1 - snap, after = win(c, 6.05, 6.15, 6.7, 7.3), br = 0.03 + 0.025 * Math.sin(t * 1.9), alive = c < 6.05 ? 1 : 0, gulp = snap ? 0.05 * Math.max(0, Math.sin(c * 13)) : 0;
-      const tg = [go * alive * (br + 0.22 * sm(2.55, 2.85, c) + 0.42 * op) + 0.4 * after + (c > 6.05 ? br : 0) + gulp, go * alive * (br * 1.3 + 0.36 * sm(2.5, 2.75, c) + 0.3 * op) + 0.5 * after + (c > 6.05 ? br : 0) + gulp, go * alive * (0.42 * sm(3.05, 3.3, c) + 0.1 * Math.sin(t * 9) * sm(3.2, 3.6, c) * (1 - op) + 0.36 * op) + 0.3 * after, 0, 0];
-      const w = snap ? 62 : 19, z = (snap ? 0.45 : 0.3) * TUNE.damp, ks = TUNE.stiff, floor = q[14] ? 0.1 : 0; let acc0 = 0, acc1 = 0;
+      const tg = [go * alive * (br + 0.22 * sm(2.55, 2.85, c) + 0.42 * op) + 0.4 * after + (c > 6.05 ? br : 0) + gulp, go * alive * (br * 1.3 + 0.36 * sm(2.5, 2.75, c) + 0.3 * op) + 0.5 * after + (c > 6.05 ? br : 0) + gulp, go * alive * (0.42 * sm(3.05, 3.3, c) + 0.1 * Math.sin(t * 9) * sm(3.2, 3.6, c) * (1 - op) + 0.36 * op) + 0.3 * after, 0, 0]; if (solo) { const g = cr.ext.gape, h = cr.ext.pry; tg[0] = snap ? h : br + 0.72 * g; tg[1] = snap ? h : br * 1.3 + 0.66 * g; tg[2] = snap ? 0.25 * h : 0.7 * g + 0.1 * Math.sin(t * 9) * g * (1 - g); }
+      const w = snap ? 62 : 19, z = (snap ? 0.45 : 0.3) * TUNE.damp, ks = TUNE.stiff, floor = q[14] ? (solo ? cr.ext.floor : 0.1) : 0; let acc0 = 0, acc1 = 0;
       for (let i = 0; i < 3; i++) { const thr_ = i === 0 ? -aUp * 1.6 - aF * 0.6 * q[0] : i === 1 ? (aUp + 4 * TUNE.grav) * 1.6 : aF * -0.8; const acc = w * w * ks * (tg[i] - q[i]) - 2 * z * w * q[5 + i] + thr_; if (i === 0) acc0 = acc; if (i === 1) acc1 = acc;
         q[5 + i] += acc * DT; q[i] += q[5 + i] * DT; const lo = i < 2 ? floor : 0; if (q[i] < lo) { q[i] = lo; q[5 + i] *= -0.28; } if (q[i] > 1.15) { q[i] = 1.15; q[5 + i] *= -0.2; } }   // teeth clash and bounce
       for (const [i, a] of [[3, acc0], [4, acc1]]) { q[5 + i] += (-1100 * ks * q[i] - 2 * 0.18 * 33 * q[5 + i] - 0.16 * clamp(a, -900, 900)) * DT; q[i] = clamp(q[i] + q[5 + i] * DT, -0.3, 0.3); }
-      if (q[14]) { const b = cr.bone.p, a = (NBN - 2) * 3; mouth(v2_).sub(cr.bm); const C = cr.ch, e = (NS_ - 1) * 3; for (let x = 0; x < 3; x++) { const d = v2_.getComponent(x) * 0.6; b[a + x] += d * 0.8; b[a + 3 + x] += d * 0.8; C.p[e + x] -= d * 0.2; } }   // the bite: it holds the bone, the bone tugs back
+      if (q[14] && !solo) { const b = cr.bone.p, a = (NBN - 2) * 3; mouth(v2_).sub(cr.bm); const C = cr.ch, e = (NS_ - 1) * 3; for (let x = 0; x < 3; x++) { const d = v2_.getComponent(x) * 0.6; b[a + x] += d * 0.8; b[a + 3 + x] += d * 0.8; C.p[e + x] -= d * 0.2; } }   // the bite: it holds the bone, the bone tugs back
       webs.forEach(webStep);
       if (Math.floor(t * 1.7) !== Math.floor((t - DT) * 1.7) && !snap) cr.drip(jawPt(1 + Math.floor(t * 1.7) % 2, 0.95, 0.5, false, v3_), v4_.set(0, 0, 0), 0.0045); },
     draw(c, t) { cr.fill.value = 0.4 + 0.4 * sm(2.5, 4, c) * (1 - sm(6, 7, c)); const sd = cr.seed, L = 1.1;
@@ -262,12 +262,13 @@ const jawOf = (bare) => ({ label: bare ? 'Jaw + bare everter' : 'Jaw + filaments
           const h = (0.021 + 0.027 * gauss(f - 0.78, 0.24)) * (hh < 0.14 ? 0.42 : 0.62 + 0.72 * hash(id, 66) ** 1.4) * (chin ? 0.85 : 1), s = e ? 0.985 : 0.015; fang(i, u, s, e ? 1 : -1, h); if (hash(id, 67) > 0.72) fang(i, Math.min(0.95, u + 0.022), e ? 0.955 : 0.045, e ? 1 : -1, h * (0.45 + 0.3 * hash(id, 68))); } }     // uneven: stubs, long ones, a few crowded in behind
       for (let i = 0; i < 3; i++) for (const s of i ? [0.35, 0.68] : [0.25, 0.5, 0.75]) for (let k = 0; k < 7; k++) { const u = 0.1 + 0.1 * k + 0.03 * hash(k, 9 + i), jw = J[i], th = lerp(jw.a, jw.b, s), r = rad(u) - wallK(u); swing(i, r * Math.cos(th), r * Math.sin(th), u * LJ, u, v0_); const a1 = 0.9 * (hash(k + i * 9, 71) - 0.5), a2 = 0.9 * (hash(k + i * 9, 72 + s * 10) - 0.5); swing(i, -Math.cos(th) - a1 * Math.sin(th), -Math.sin(th) + a1 * Math.cos(th), -0.25 + a2, u, v1_, true); swing(i, a2, a1, -1, u, v2_, true); teeth.put(v0_, v1_, v2_, 0.008 + 0.013 * hash(k + i * 9 + s * 100, sd)); }
       teeth.end(); webs.forEach((w) => w.S.write(w.p, clamp(0.25 + w.wide * 5, 0, 1))); } };
+  if (solo) return { P: 16, neck: 0.05, held: () => q[14] > 0, mouth, bulge: () => null, phase: () => '', drive: (c, t) => cr.ext.drive(cr, c, t), reset: jaws.reset, step: (c, t) => jaws.step(2, t), draw: (c, t) => jaws.draw(2, t) };
   return { held: () => E.latched() > 0, danger: (c) => 0.25 * sm(2.4, 2.9, c) * (1 - sm(12.6, 13.6, c)) + 0.35 * win(c, 3.6, 4.5, 11.4, 12.6) + 0.4 * win(c, 7.7, 8, 8.8, 9.3) + 0.4 * win(c, 9.8, 10.02, 10.8, 11.8), face: (c) => [['wary', 1 - win(c, 2.4, 2.8, 12, 13.2)], ['shock', win(c, 2.4, 2.7, 4, 4.8) + 1.5 * win(c, 9.85, 10, 10.7, 11.2)], ['terror', win(c, 4, 4.8, 6.1, 6.5) + win(c, 9, 9.3, 9.9, 10) + win(c, 10.7, 11.2, 12, 13)], ['strain', win(c, 6.1, 6.5, 7.8, 8)], ['pain', win(c, 7.8, 8, 9, 9.3)]], eye: (o) => o.copy(F.H).addScaledVector(F.T, 0.1), P: P + WAIT, neck: 0.05, jawGrip: jaws.grip, everGrip: E.grip, grip: () => (E.latched() ? E.grip() : jaws.grip()), bulge: (c) => jaws.bulge(cj(c)) || E.bulge(ce(c)),
     phase(c) { const e = ce(c); return c < 3.4 || c > HOLD + WAIT + 0.15 ? jaws.phase(cj(c)) : c > 9.75 ? 'rears back' : e < 3.5 ? 'the everter lurches out' : e < 4.7 ? W[0] : e < 5.8 - 0.4 * bare ? W[1] : e < 6.15 ? W[2] : e < E.S_ON ? 'the mouth clenches' : e < E.S_OFF ? 'spews' : 'whipped back in'; },
     drive(c, t) { jaws.drive(cj(c), t); const e = ce(c), w = win(e, 3.6, 4.6, 8.6, 9.2); if (w > 0) { cr.H.addScaledVector(cr.aim, 0.16 * w); cr.H.y -= 0.07 * w; E.stance(e); } },
     reset() { jaws.reset(); E.reset(); }, step(c, t) { jaws.step(cj(c), t); E.step(ce(c), t); }, draw(c, t) { jaws.draw(cj(c), t); E.draw(ce(c), t); } };
 } });
-CREATURES.jaw = jawOf(false); CREATURES.jawbare = jawOf(true);
+CREATURES.jaw = jawOf(false); CREATURES.jawbare = jawOf(true); CREATURES.biter = jawOf(false, true);
 
 /* ---- 2. CROWNED EVERTER: the everter, its proboscis ending in a puckered sphincter mouth inside a fringe of hair-thin filaments. The
    filaments pour out, feel for the bone and cling to it; the mouth oozes all the while, clenches three times, and spews acid over it. ---- */
@@ -429,14 +430,15 @@ CREATURES.snare = { label: 'Snare', make(cr) {
       cups.end(); } };
 } };
 
+/*PACKSRC*/
 /* ================= the page ================= */
-const KINDS = ['jaw', 'jawbare', 'crown', 'bare', 'snare'], TRIO = ['jaw', 'bare', 'snare'], one = {}, trio = [], $ = (id) => document.getElementById(id);
+const KINDS = ['jaw', 'jawbare', 'crown', 'bare', 'snare'], TRIO = ['jaw', 'bare', 'snare'], one = {}, trio = [], packs = [], $ = (id) => document.getElementById(id);
 const solo = (k) => { const id = k + (HER ? '+' : ''); return one[id] || (one[id] = new Creature(k, 0, 3)); }, three = () => { if (!trio.length) TRIO.forEach((k, i) => trio.push(new Creature(k, -0.62 + i * 0.62, 5 + i * 2))); return trio; };
 let design = 'jaw', light = 'stomach', t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, speed = 1, last = null, updMs = 0;
-const VIEW1 = { tx: 0, ty: 0.98, tz: -0.98, az: 0.95, el: 0.1, dist: 1.4 }, VIEWH = { tx: 0, ty: 1.1, tz: -0.8, az: 1.75, el: 0.05, dist: 2.75 }, VIEW3 = { tx: 0, ty: 0.98, tz: -1.15, az: 0.24, el: 0.2, dist: 2.8 }, view = { ...VIEW1 };
-const act = () => (design === 'all' ? three() : [solo(design)]);
-function setTarget(her) { if (her && !GIRL) return; HER = her; lamp.position.set(...(her ? [1.5, 2.2, -1.5] : [0.9, 1.9, 1.3])); lamp.intensity = her ? 2.6 : 3; BONE_L = her ? 0.25 : 0.27; BONE_R = her ? 0.036 : 0.019; if (her && design === 'all') design = 'jaw'; $('tB').classList.toggle('on', !her); $('tH').classList.toggle('on', her); $('tB').setAttribute('aria-pressed', !her); $('tH').setAttribute('aria-pressed', her); applyDesign(); }
-function applyDesign() { if (design === 'all' && HER) return setTarget(false); const on = act(); for (const s of [...Object.values(one), ...trio]) s.grp.visible = on.includes(s); Object.assign(view, design === 'all' ? VIEW3 : HER ? VIEWH : VIEW1); if (canvas.clientWidth < canvas.clientHeight) { view.dist *= HER ? 1.75 : 2.1; view.ty += HER ? 0.25 : -0.15; view.tz -= 0.15; }
+const VIEW1 = { tx: 0, ty: 0.98, tz: -0.98, az: 0.95, el: 0.1, dist: 1.4 }, VIEWH = { tx: 0, ty: 1.1, tz: -0.8, az: 1.75, el: 0.05, dist: 2.75 }, VIEWP = { tx: 0, ty: 0.95, tz: -0.75, az: 1.62, el: 0.06, dist: 3.1 }, VIEW3 = { tx: 0, ty: 0.98, tz: -1.15, az: 0.24, el: 0.2, dist: 2.8 }, view = { ...VIEW1 };
+const act = () => (design === 'pack' ? (packs[0] || packs.push(new Pack()), packs) : design === 'all' ? three() : [solo(design)]);
+function setTarget(her) { if (her && !GIRL) return; HER = her; lamp.position.set(...(her ? [1.5, 2.2, -1.5] : [0.9, 1.9, 1.3])); lamp.intensity = her ? 2.6 : 3; BONE_L = her ? 0.25 : 0.27; BONE_R = her ? 0.036 : 0.019; if ((her && design === 'all') || (!her && design === 'pack')) design = 'jaw'; $('tB').classList.toggle('on', !her); $('tH').classList.toggle('on', her); $('tB').setAttribute('aria-pressed', !her); $('tH').setAttribute('aria-pressed', her); applyDesign(); }
+function applyDesign() { if (design === 'all' && HER) return setTarget(false); if (design === 'pack' && !HER) return GIRL ? setTarget(true) : 0; const on = act(); for (const s of [...Object.values(one), ...trio, ...packs]) s.grp.visible = on.includes(s); Object.assign(view, design === 'all' ? VIEW3 : design === 'pack' ? VIEWP : HER ? VIEWH : VIEW1); if (canvas.clientWidth < canvas.clientHeight) { view.dist *= HER ? 1.75 : 2.1; view.ty += HER ? 0.25 : -0.15; view.tz -= 0.15; }
   document.querySelectorAll('#designs button').forEach((b) => { b.classList.toggle('on', b.dataset.d === design); b.setAttribute('aria-pressed', b.dataset.d === design); }); $('notes').innerHTML = NOTES[design] || ''; $('scrub').max = on[0].P; }
 function applyLight() { stomachL.visible = wall.visible = light === 'stomach'; litL.visible = light === 'lit'; scene.background = new THREE.Color(light === 'stomach' ? 0x050203 : 0x5d5f63); U.uSSS.value = light === 'stomach' ? 0.16 : 0.07; $('litS').classList.toggle('on', light === 'stomach'); $('litL').classList.toggle('on', light === 'lit'); }
 function update() { const t0 = performance.now(); U.uTime.value = t; let im = null, i2 = null; for (const s of act()) { s.seek(t); s.draw(t); if (!im || s.st[5] > im[5]) { i2 = im; im = s.st; } else i2 = s.st; }
@@ -447,14 +449,14 @@ function render() { resize(); placeCam(); renderer.render(scene, cam); }
 function tick(now) { if (last != null && playing) t += Math.min(0.1, (now - last) / 1000) * speed; last = now; update(); render(); const s = act()[0], c = t % s.P;
   $('phase').textContent = (design === 'all' ? 'all three' : s.head.phase(c)) + '  ' + c.toFixed(1) + ' s'; if (playing) $('scrub').value = c.toFixed(2); $('stats').textContent = (renderer.info.render.triangles / 1000).toFixed(0) + 'k tris · ' + renderer.info.render.calls + ' draws · physics + mesh ' + updMs.toFixed(1) + ' ms'; if (!window.TNC_HEADLESS) requestAnimationFrame(tick); }
 const NOTES = /*NOTES*/{};
-for (const [d, label] of [...KINDS.map((k) => [k, CREATURES[k].label]), ['all', 'Three at once']]) { const b = document.createElement('button'); b.textContent = label; b.dataset.d = d; b.onclick = () => { design = d; applyDesign(); }; $('designs').appendChild(b); }
+for (const [d, label] of [...KINDS.map((k) => [k, CREATURES[k].label]), ['pack', 'Three jaws bite'], ['all', 'Three at once']]) { const b = document.createElement('button'); b.textContent = label; b.dataset.d = d; b.onclick = () => { design = d; applyDesign(); }; $('designs').appendChild(b); }
 $('tB').onclick = () => setTarget(false); $('tH').onclick = () => setTarget(true);
 $('litS').onclick = () => { light = 'stomach'; applyLight(); }; $('litL').onclick = () => { light = 'lit'; applyLight(); };
 const setPlay = (p) => { playing = p; $('play').textContent = p ? 'Pause' : 'Play'; }; $('play').onclick = () => setPlay(!playing); setPlay(playing);
 $('spd').onclick = () => { speed = speed === 1 ? 0.5 : speed === 0.5 ? 0.25 : 1; $('spd').textContent = (speed === 1 ? '1' : speed === 0.5 ? '½' : '¼') + '×'; };
 $('scrub').oninput = () => { setPlay(false); const P = act()[0].P; t = Math.floor(t / P) * P + Math.min(P - 0.01, +$('scrub').value); };
 $('poke').onclick = () => { for (const s of act()) s.poke(); if (!playing) setPlay(true); };
-for (const k of ['stiff', 'grav', 'damp']) $(k).oninput = () => { TUNE[k] = +$(k).value; $(k + 'V').textContent = TUNE[k].toFixed(2) + '×'; for (const s of [...Object.values(one), ...trio]) s.forget(); };
+for (const k of ['stiff', 'grav', 'damp']) $(k).oninput = () => { TUNE[k] = +$(k).value; $(k + 'V').textContent = TUNE[k].toFixed(2) + '×'; for (const s of [...Object.values(one), ...trio, ...packs]) s.forget(); };
 $('resetT').onclick = () => { for (const k of ['stiff', 'grav', 'damp']) { $(k).value = 1; $(k).oninput(); } };
 $('noteBtn').onclick = () => $('panel').classList.toggle('hide'); if (innerWidth < 700) $('panel').classList.add('hide');
 const ptrs = new Map(); let pinch0 = 0; canvas.addEventListener('contextmenu', (e) => e.preventDefault());

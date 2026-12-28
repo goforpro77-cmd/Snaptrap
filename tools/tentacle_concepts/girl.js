@@ -82,12 +82,12 @@ class Girl {
     const g = Math.max(D * 0.7, H), wv = 0.06 * Math.sin(t * 2.4); B[4].quaternion.setFromEuler(eA.set(0.35 + 0.35 * g + wv, 0, -0.35 - 0.5 * g + wv)); B[5].quaternion.setFromEuler(eA.set(-0.9 - 0.5 * g - 0.5 * H * fr * 0.4, 0, 0)); B[6].quaternion.identity();
     const cu = [[16, -1, 0.55 + 0.6 * H], [30, 1, 0.12 + 0.9 * H * (0.35 + 0.65 * fr) * 0.8]]; for (const [i0, sg, k] of cu) for (let f = 0; f < 4; f++) { const f1 = i0 + f * 3; B[f1].quaternion.fromArray(GIRL.bones[f1].rest).multiply(qA.setFromAxisAngle(v1_.set(0, 0, 1), -sg * k * (1 + 0.12 * f))); B[f1 + 1].quaternion.setFromAxisAngle(v1_, -sg * k * 1.15); }
     for (const [i, sg, k] of [[28, -1, 0.3 + 0.4 * H], [42, 1, 0.1 + 0.4 * H * fr]]) { B[i].quaternion.fromArray(GIRL.bones[i].rest).multiply(qA.setFromAxisAngle(v1_.set(0, 0, 1), -sg * k)); B[i + 1].quaternion.setFromAxisAngle(v1_, -sg * k); }
-    for (const i of [18, 21, 24, 27, 32, 35, 38, 41]) B[i].scale.set(1, 0.4 + 0.35 * D, 1);
-    // the head: on the thing in front of her, flinching away at the worst of it
-    const look = cr.head.eye(new V3()), nk = new V3(0, 0.59, 0).applyQuaternion(this.spineQ(q)).add(this.pel), l = look.sub(nk).applyQuaternion(qC.copy(this.spineQ(q)).invert()).normalize(), fl = sm(0.55, 1, D) * (0.5 + 0.5 * H), ya = clamp(Math.atan2(l.x, l.z), -0.9, 0.9) * (1 - 0.55 * fl) + 0.28 * fl, pi = clamp(-Math.asin(clamp(l.y, -1, 1)), -0.5, 0.5) - 0.1 * fl;
-    B[2].quaternion.setFromEuler(eA.set(pi * 0.4 - s[6] * 0.3, ya * 0.4, 0)); B[3].quaternion.setFromEuler(eA.set(pi * 0.6 - s[6] * 0.3 + 0.012 * Math.sin(t * 13) * D, ya * 0.6, -0.12 * fl + 0.05 * Math.sin(t * 0.8)));
-    // face: blend between the baked expressions
-    this.faceFrom(cr.head.face(c)); const sw = (i, x, z) => B[i].quaternion.setFromEuler(eA.set(x, 0, z));
+    this.headTo(cr.head.eye(new V3()), D, H, t); this.faceFrom(cr.head.face(c)); this.loose(t, D); }
+  /* the head: on the thing in front of her, flinching away at the worst of it */
+  headTo(look, D, H, t) { const { B, s } = this, q = new THREE.Quaternion(); for (const i of [18, 21, 24, 27, 32, 35, 38, 41]) B[i].scale.set(1, 0.4 + 0.35 * D, 1);
+    const nk = new V3(0, 0.59, 0).applyQuaternion(this.spineQ(q)).add(this.pel), l = look.sub(nk).applyQuaternion(qC.copy(this.spineQ(q)).invert()).normalize(), fl = sm(0.55, 1, D) * (0.5 + 0.5 * H), ya = clamp(Math.atan2(l.x, l.z), -0.9, 0.9) * (1 - 0.55 * fl) + 0.28 * fl, pi = clamp(-Math.asin(clamp(l.y, -1, 1)), -0.5, 0.5) - 0.1 * fl;
+    B[2].quaternion.setFromEuler(eA.set(pi * 0.4 - s[6] * 0.3, ya * 0.4, 0)); B[3].quaternion.setFromEuler(eA.set(pi * 0.6 - s[6] * 0.3 + 0.012 * Math.sin(t * 13) * D, ya * 0.6, -0.12 * fl + 0.05 * Math.sin(t * 0.8))); }
+  loose(t, D) { const { B, s } = this, sw = (i, x, z) => B[i].quaternion.setFromEuler(eA.set(x, 0, z));
     sw(72, s[12] * 0.4, s[14] * 0.3); sw(73, s[12], s[14]); sw(74, s[12], s[14]); sw(75, s[12] * 0.8, s[14] * 0.7); sw(53, s[12] * 0.5, 0.03 * Math.sin(t * 2)); sw(54, s[12] * 0.5, -0.03 * Math.sin(t * 2)); sw(77, s[12], s[14]); sw(78, s[12], s[14]); for (let i = 81; i < 95; i++) sw(i, (i === 81 || i === 88 ? 1 : 0.35) * s[12] * 0.6, (i === 81 || i === 88 ? 1 : 0.35) * s[14] * 0.6);
     for (let i = 0; i < 8; i++) sw(44 + i, (i ? 0.06 + 0.05 * D : 1.05 + 0.35 * D) + s[16] * 0.25 + 0.05 * Math.sin(t * 2.6 - i * 0.7), s[18] * 0.22 + 0.09 * (1 + D) * Math.sin(t * (2.2) - i * 0.6)); }
   faceFrom(list) { const W = {}; let tot = 0; for (const [e, w] of list) if (w > 0.01) { W[e] = (W[e] || 0) + w; tot += w; } const sig = Object.entries(W).map(([k, w]) => k + Math.round(w / tot * 50)).join(); if (sig === this.mix) return; this.mix = sig; const P = this.headG.attributes.position, a = P.array; a.fill(0);

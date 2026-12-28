@@ -54,6 +54,16 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **Cost:** about 2.3 ms of CPU a frame for physics and mesh together, 62k triangles, 16 draws (measured on a cloud machine, not a phone).
 
+## Three jaws bite
+
+**What makes it read:** they circle, then take her one at a time: a wrist, a boot, the other wrist. She heaves back against all three, tears one wrist loose, turns that fist on the jaw that has the other, and kicks at the one on her boot until both are off. **Poke** loosens every grip.
+
+**What is simulated:** three whole creatures and one explorer, pulling on each other. Both arms and the bitten leg have muscle and real joint limits, and her weight goes with the pull. Her escape is not on a timer: each jaw's grip wears down by how hard she hauls and by each blow that lands. Turn the muscle down and they tire early. Turn it right up and they hang on until they let go by themselves.
+
+**In the film:** the restraint beat of the fight. Only the wrists and one ankle are ever held, and nothing else comes near the rest of her.
+
+**Cost:** about 7 ms of CPU a frame, 317k triangles, 116 draws (measured on a cloud machine, not a phone). Source: `tools/tentacle_concepts/pack.js`.
+
 ## The explorer as the target
 
 She is her film model, standing in the pool with one arm up. Her elbow is a hinge with limits, so it only bends the way an elbow can, and whatever wraps her lies on the measured surface of her arm. The solver drags that arm about, the pull goes into her chest and hips over planted feet, and her hair, braids and tail are springs. Following the rules in docs/REDESIGN.md, only her forearm, wrist or hand is ever held, nothing comes closer than 30 cm in front of her neck, the jaws clash shut short of her, and her clothes are never affected. `node tools/tentacle_clear.js` measures the clearance. Her model comes from `node tools/export_girl.js` (writes `girl.json`); her simulation is `tools/tentacle_concepts/girl.js`.
