@@ -309,3 +309,40 @@ Contact, measured as the parent asked: the gap from the wall to the union of her
 | on | 40 cm | 2% |
 
 The target is ≤ 15 cm with ≥ 40% within 10 cm. It is not met: the clip-safe press is too timid.
+
+## Batch 13 (r20): the churn that never stops (user: "the stomach doesn't seem to have waves at all"). Default on
+
+The toggle is `snaptrap-sto19-peri` = on | off. With it off, the build is pixel-identical (still_ab 0.000% vs dev v41.06).
+
+**What was there:** 5 scripted rings, at 69–72 (three) and 122–125 (two), plus a churn that ends before the clench. Between about 73 and 122 the wall stood still.
+
+**Now:** from the fall to the end, slow waves travel the wall from the cardia end to the far end:
+- **Spacing:** 0.42 in axis place apart, about 2.4 on the wall at once.
+- **Timing and depth:** a 3.6 s period, 12 cm deep at a crest, a little uneven round the wall.
+- **Squeeze underneath:** a slower whole-chamber squeeze and relax (5 cm, every 11 s).
+- **Clench:** half as strong again round it.
+- **Between crests:** the wall gives outward up to 5 cm (after the fall), so it moves even where it is clamped onto her.
+- **Crests shade darker:** the same as a ring's muscle.
+
+It never goes past her outline target, her drawn surface (the ears' and tail's pads), or a tentacle ring. It stays off below the acid, off near the lens, and fades out within 0.6–1.2 m of the cardia mouth. It is pure in t, so it's seek-safe.
+
+**Gates:**
+- clip_check 62–135: 0 stomach steps, 0 tentacle steps through the wall and 0 through her, on both detailed and ps1.
+- Faults found and fixed along the way:
+  - her ear at 124.9: fixed with the stoSDw check;
+  - tentacle C at 125.15: fixed with the ring hash;
+  - her tail in the throat at 65.85: the outward relax waits for the fall.
+- Stomach wall jitter (tools/sto_jit.js, wrack measure) p99, on vs off: 100–106 0.97 vs 0.81; 123–129 3.71 vs 3.56 (bar 5).
+- seek_test: ok on ps1 and detailed.
+
+**Measured motion** (drawn wall in view on the film lens, on vs off, ps1, median / p90): 64–66 1 / 4 cm; 70–73 1–3 / 3–10 cm; 100–106 1–5 / 6–11 cm; 115–116 1–2 / 5–9 cm; 123–125 up to 5 / 15 cm. It is about 0 in 74–76, 85–87 and 126–132. There the visible wall already hugs her or the lens is close, and the waves have no room in.
+
+**Not done yet:**
+- A stronger read in those shots.
+- The pool answering each wave (the acid is acid18's).
+- Folds deepening on the crest beyond the shading.
+- Phone cost, not measured.
+
+**Files:**
+- Strips: `docs/r20_sto_waves/strip_<model>_<70|100|123>.jpg` (6 fps, OFF row over ON row) and `strip6fps_*.mp4`.
+- Real-speed clip: `realspeed_ps1_100-106.mp4`.
