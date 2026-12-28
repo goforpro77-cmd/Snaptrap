@@ -21046,20 +21046,27 @@ function evsBreathe(P, t) {
    Cr, after the burn (the sequence's end .. the clench): the arm she held out comes in and cradles the burnt forearm. */
 const EVS_AWAY = -1, _eaO = new V(), _eaR = new V(), _eaD = new V();
 function evsHandTo(P, k, tg, wt) { const o0 = P[k]; P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(tg, wt) : tg.clone(), w: o0 ? lerp(o0.w, 1, wt) : wt, hint: o0 && o0.hint ? o0.hint : new V(0, -0.9, 0) }; }
+const EVS_ACT_NEAR = 0;   // (1 once B's track and the close lens no longer swing with her head's turn: acid18 / face20)
+const evsActN = (u) => sst((u - EVS.bIn - 0.2) / 1.4) * (1 - sst((u - EVS.bOut + 0.1) / 0.5));
+function evsActYaw(t) { if (!END20 || !EVS_ON) return 0; const u = t - T_EVS0; return EVS_ACT_NEAR * EVS_AWAY * (0.24 * evsActN(u) + 0.16 * sst((u - EVS.brush) / 0.07) * (1 - sst((u - EVS.brush - 0.08) / 0.3))); }   // (times the side B is on, +-1)
 function evsAct(P, t, pin) {
   const u = t - T_EVS0; if (u < EVS.rear - 0.1 || t > T_CLENCH + 0.1) return P;
   const R1 = sst((u - EVS.rear) / 1.6) * (1 - sst((u - EVS.bIn + 0.2) / 0.5)), creep = sst((u - EVS.rear - 0.3) / 1.8);
   if (R1 > 0) { P.hip.y -= 0.035 * R1; P.pitch -= 0.05 * R1; P.lKnee += 0.1 * R1; P.rKnee += 0.1 * R1; evsHandTo(P, "ikR", tnBodyPt(P, 0.3, 0.4 + 0.16 * creep, -0.1), 0.85 * R1); }
-  const N = 0, F = sst((u - EVS.brush) / 0.07) * (1 - sst((u - EVS.brush - 0.08) / 0.3));
+  const N = evsActN(u), F = sst((u - EVS.brush) / 0.07) * (1 - sst((u - EVS.brush - 0.08) / 0.3));
   if ((N > 0 || F > 0) && pin && pin.face) { const o = tnBodyPt(P, 0, 0.5, 0, _eaO), r = tnBodyPt(P, 1, 0.5, 0, _eaR).sub(o), s = Math.tanh(_eaD.copy(pin.face).sub(o).dot(r) / 0.12);   // (s: which side of her B's mouth is on)
     P.headX += 0.14 * F; P.spine += 0.1 * F; P.hip.y -= 0.02 * F; P.squint = Math.max(P.squint || 0, 0.8 * F);
-    /* (tried and taken out: turning her face 14 degrees further from B, the chin tuck and the far hand coming up. That close-up's lens and
-       B's mouth both follow her live head: with the turn B's mouth came down onto her head and then left the frame, and with the tuck and the
-       hand alone B's head crossed the lens at 112.9. Only the flinch stays, until the shot's owner (acid18) lets her head lead) */ }
+    /* (the near-brush: her chin tucks and her far hand comes up between them, in front of her near shoulder. The turn of her face a further
+       14 degrees from B is built too. ALL THREE are held at EVS_ACT_NEAR = 0 (only the flinch plays): with the tuck and the hand alone her head
+       sat lower and to the right in the close-up and B was out of frame 111.5 .. 111.8; with the turn as well B's mouth came down onto her head. That close-up's lens is set round to her face side and B's mouth is aimed
+       from her head to her muzzle, so both swung with the turn (B's mouth came down onto her head, then left the frame). For the trackers:
+       evsActYaw(t) is the turn she adds, radians about her head's up axis, 0 outside the beat; take it off her live head's facing) */
+    P.headX += EVS_ACT_NEAR * 0.12 * N; P.headY += EVS_ACT_NEAR * EVS_AWAY * s * (0.24 * N + 0.16 * F); P.spineZ = (P.spineZ || 0) + EVS_ACT_NEAR * EVS_AWAY * 0.07 * s * N;
+    evsHandTo(P, s > 0 ? "ikL" : "ikR", tnBodyPt(P, 0.1 * s, 0.5, 0.32), EVS_ACT_NEAR * 0.8 * N * Math.abs(s)); }
   const T = Math.max(sst((u - EVS.aSpew + 0.45) / 0.3) * (1 - sst((u - EVS.aSpew - 0.3) / 0.4)), sst((u - EVS.bSpew + 0.5) / 0.3) * (1 - sst((u - EVS.bSpew - 0.2) / 0.4)));
-  if (T > 0) { P.spine += 0.08 * T; P.headX = Math.min(0.85, P.headX + 0.06 * T); for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL"; if (P[k] && P[k].p) evsHandTo(P, k, tnBodyPt(P, 0.04 * sg, 0.61, 0.24), 0.6 * T); } }
+  if (T > 0) { P.spine += 0.13 * T; P.headX = Math.min(0.85, P.headX + 0.08 * T); P.hip.y -= 0.02 * T; for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL"; if (P[k] && P[k].p) evsHandTo(P, k, tnBodyPt(P, 0.04 * sg, 0.61, 0.22), 0.85 * T); } }
   const W = sst((u - EVS.deluge - 0.6) / 0.8) * (1 - sst((u - EVS_E + 0.5) / 0.4)), Sh = sst((u - EVS.deluge - 1.25) / 0.12) * (1 - sst((u - EVS.deluge - 1.4) / 0.36));
-  if (W > 0 || Sh > 0) { P.spine += 0.08 * W + 0.07 * Sh; P.pitch += 0.03 * W; P.hip.y -= 0.02 * W; P.headX = Math.min(0.9, P.headX + 0.05 * Sh); }
+  if (W > 0 || Sh > 0) { P.spine += 0.16 * W + 0.15 * Sh; P.pitch += 0.06 * W + 0.04 * Sh; P.hip.y -= 0.04 * W + 0.02 * Sh; P.headX = Math.min(0.9, P.headX + 0.08 * Sh); P.lKnee += 0.12 * W; P.rKnee += 0.12 * W;   /* (x 2: at the first strength neither read under the flying acid) */ }
   const Cr = sst((t - T_EVS1 + 0.15) / 0.5) * (1 - sst((t - T_CLENCH + 0.3) / 0.3));   // (let go before the clench throws her arms out)
   if (Cr > 0) { evsHandTo(P, "ikL", tnBodyPt(P, -0.07, 0.4, 0.25), Cr); evsHandTo(P, "ikR", tnBodyPt(P, -0.02, 0.37, 0.29), Cr); P.spine += 0.1 * Cr; P.headX += 0.12 * Cr; }
   return P;
