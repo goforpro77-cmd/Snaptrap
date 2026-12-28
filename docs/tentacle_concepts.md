@@ -6,13 +6,13 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 ## Jaw + filaments
 
-**What makes it read:** shut, it is a smooth eyeless snout with a grin of interlocked teeth. The jaw drops, the chin splits, and the fanged halves swing apart with wet webbing between them. Then an everter lurches out of the throat, well past the teeth. Its tip is a puckered sphincter mouth ringed by 44 hair-thin filaments. They wind on, the mouth clenches three times and spews acid, the everter is whipped back in, and the jaws strike.
+**What makes it read:** shut, it is a smooth eyeless snout with a grin of crooked, needle-tipped teeth, no two alike. The jaw drops, the chin splits, and the fanged halves swing apart with wet webbing between them. Then an everter lurches out of the throat, well past the teeth. Its tip is a puckered sphincter mouth ringed by 44 hair-thin filaments. They bind the arm turn after turn, the mouth clenches three times and spews acid, the everter is whipped back in, and the jaws strike.
 
 **What is simulated:** each jaw is a sprung hinge with a flexing tip, so it lags and the teeth clash and bounce. The webs are elastic. The everter and every filament are separate chains. A filament runs straight to where it touches, then winds on from there to its tip. The acid flies in parcels that burst on what they hit.
 
 **In the film:** this could be the main attack: chin split, everter, clench, spew, bite, each a clear tell for the next.
 
-**Cost:** about 9.6 ms of CPU a frame for physics and mesh together, 122k triangles, 45 draws (measured on a cloud machine, not a phone).
+**Cost:** about 12 ms of CPU a frame for physics and mesh together, 131k triangles, 45 draws (measured on a cloud machine, not a phone).
 
 ## Jaw + bare everter
 
@@ -22,7 +22,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** the plainer, nastier silhouette. It reads better at a distance or in a fast cut, and costs less than the filaments.
 
-**Cost:** about 5.7 ms of CPU a frame for physics and mesh together, 99k triangles, 40 draws (measured on a cloud machine, not a phone).
+**Cost:** about 6.1 ms of CPU a frame for physics and mesh together, 108k triangles, 40 draws (measured on a cloud machine, not a phone).
 
 ## Everter + filaments
 
@@ -32,7 +32,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** an upgrade for the everter pin-and-taunt: hold on the filaments feeling the air, count the clenches, then cut wide for the spew.
 
-**Cost:** about 4.5 ms of CPU a frame for physics and mesh together, 53k triangles, 21 draws (measured on a cloud machine, not a phone).
+**Cost:** about 4.4 ms of CPU a frame for physics and mesh together, 53k triangles, 21 draws (measured on a cloud machine, not a phone).
 
 ## Bare everter
 
@@ -42,18 +42,18 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** the cheapest everter here, and the clearest one to read in silhouette.
 
-**Cost:** about 3 ms of CPU a frame for physics and mesh together, 53k triangles, 20 draws (measured on a cloud machine, not a phone).
+**Cost:** about 4 ms of CPU a frame for physics and mesh together, 53k triangles, 20 draws (measured on a cloud machine, not a phone).
 
 ## Snare
 
-**What makes it read:** no mouth at all, just a long tapering whip with two rows of suckers on its inner side. It slides past, and the curl then runs down it from the point of contact, so you see the trap close before the bone moves.
+**What makes it read:** no mouth at all, just a long tapering whip with two rows of suckers on its inner side. It slides past, and the curl then runs down it from the point of contact, so you see the trap close before the bone moves. On the explorer it takes three snug turns up her forearm.
 
 **What is simulated:** one 34-link chain with contact against the bone and against itself, so the coils stack instead of passing through each other. It squeezes in pulses, wrenches, and peels off from the tip.
 
 **In the film:** good for the restraint beats, and one of the cheapest here. Keep to your rule: wrists, ankles and waist only.
 
-**Cost:** about 1.9 ms of CPU a frame for physics and mesh together, 62k triangles, 16 draws (measured on a cloud machine, not a phone).
+**Cost:** about 2.3 ms of CPU a frame for physics and mesh together, 62k triangles, 16 draws (measured on a cloud machine, not a phone).
 
 ## The explorer as the target
 
-She is her film model, standing in the pool with one arm up. The solver drags that arm about, the pull goes into her chest and hips over planted feet, and her hair, braids and tail are springs. Following the rules in docs/REDESIGN.md, only her forearm, wrist or hand is ever held, nothing comes closer than 30 cm in front of her neck, the jaws clash shut short of her, and her clothes are never affected. `node tools/tentacle_clear.js` measures the clearance. Her model comes from `node tools/export_girl.js` (writes `girl.json`); her simulation is `tools/tentacle_concepts/girl.js`.
+She is her film model, standing in the pool with one arm up. Her elbow is a hinge with limits, so it only bends the way an elbow can, and whatever wraps her lies on the measured surface of her arm. The solver drags that arm about, the pull goes into her chest and hips over planted feet, and her hair, braids and tail are springs. Following the rules in docs/REDESIGN.md, only her forearm, wrist or hand is ever held, nothing comes closer than 30 cm in front of her neck, the jaws clash shut short of her, and her clothes are never affected. `node tools/tentacle_clear.js` measures the clearance. Her model comes from `node tools/export_girl.js` (writes `girl.json`); her simulation is `tools/tentacle_concepts/girl.js`.
