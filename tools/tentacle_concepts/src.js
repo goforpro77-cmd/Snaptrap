@@ -3,7 +3,8 @@
    What is new: the motion is SIMULATED, not posed. Position-based chains at a fixed 240 Hz, pulled toward a muscle pose by damped springs
    (so they lag, overshoot and sag), sprung hinge jaws, elastic webs, mucus strands that snap when overstretched, a hung bone they
    catch, and contact. All state sits in one array per creature, so any time can be reached by replaying from a snapshot.
-   Three creatures: jaw (split mandibles with the everter in its throat), crown (an everter with a sphincter mouth in a fringe of filaments, spewing acid), snare (a constrictor). */
+   Five creatures: jaw and jawbare (split mandibles with an everter in the throat, with or without filaments), crown and bare (the everter with a sphincter mouth in a fringe of filaments, spewing acid), snare (a constrictor). */
+let HER = false, BONE_L = 0.27, BONE_R = 0.019;                                                       // the target: the hung bone, or her forearm
 const HZ = 240, DT = 1 / HZ, TUNE = { stiff: 1, grav: 1, damp: 1 };
 const mix3 = (o, a, b, f) => o.copy(a).lerp(b, f), UP = new V3(0, 1, 0);
 const win = (c, a, b, d, e) => sm(a, b, c) * (1 - sm(d, e, c));                                   // up over a..b, down over d..e
@@ -14,7 +15,7 @@ const get = (p, i, o) => o.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]), put = (p, 
 /* a chain: p now, q a step ago (velocity = p - q), g the muscle pose, gq the pose a step ago, w inverse mass (0 = pinned), k the
    muscle's pull per particle (rad/s, 0 = limp), rest the segment lengths */
 class Chain {
-  constructor(cr, n, zeta = 0.35) { this.n = n; this.p = cr.alloc(n * 3); this.q = cr.alloc(n * 3); this.g = cr.alloc(n * 3); this.gq = cr.alloc(n * 3);
+  constructor(cr, n, zeta = 0.35) { this.n = n; (cr.chains || (cr.chains = [])).push(this); this.p = cr.alloc(n * 3); this.q = cr.alloc(n * 3); this.g = cr.alloc(n * 3); this.gq = cr.alloc(n * 3);
     this.w = new Float64Array(n).fill(1); this.k = new Float64Array(n); this.rest = cr.alloc(n); this.zeta = zeta; }
   init() { this.p.set(this.g); this.q.set(this.g); this.gq.set(this.g); }
   integrate(grav, drag) {
@@ -91,23 +92,23 @@ class Inst { constructor(geo, mat, n, parent) { this.m = new THREE.InstancedMesh
   end() { this.m.count = this.k; this.k = 0; this.m.instanceMatrix.needsUpdate = true; } }
 
 /* ================= a creature: stalk, bone, strands and drops; its head is one of the three below ================= */
-const NS_ = 20, NBN = 12, BONE_L = 0.27, BONE_R = 0.019, STR_N = 9, NDROP = 120;
+const NS_ = 20, NBN = 12, STR_N = 9, NDROP = 120;
 class Creature {
   constructor(kind, psi, seed) {
     this.kind = kind; this.seed = seed; this.grp = new THREE.Group(); scene.add(this.grp); this.fill = { value: 0.4 }; this.mat = fleshMat(this.fill);
-    this.top = 0; this.buf = new Float64Array(18000); this.snaps = new Map(); this.pokes = [];
+    this.top = 0; this.buf = new Float64Array(28000); this.snaps = new Map(); this.pokes = [];
     const dir = new V3(Math.sin(psi) * 0.976, 0.217, -Math.cos(psi) * 0.976).normalize(), s = 1 / Math.hypot(dir.x / CHR.x, dir.y / CHR.y, dir.z / CHR.z);
     this.base = CH.clone().addScaledVector(dir, s); this.nW = new V3(-dir.x / CHR.x ** 2, -dir.y / CHR.y ** 2, -dir.z / CHR.z ** 2).normalize();
     this.fw = new V3(-Math.sin(psi), 0, Math.cos(psi)); this.side = new V3(Math.cos(psi), 0, Math.sin(psi));
-    this.home = this.base.clone().addScaledVector(this.fw, 0.78); this.home.y = 1.02;
-    this.hook = this.base.clone().addScaledVector(this.fw, 1.5); this.hook.y = 2.42; this.boneRest = this.hook.clone(); this.boneRest.y = 0.92;
+    this.home = this.base.clone().addScaledVector(this.fw, 0.78); this.home.y = HER ? 1.33 : 1.02;
+    this.hook = this.base.clone().addScaledVector(this.fw, 1.5); this.hook.y = 2.42; this.boneRest = this.hook.clone(); this.boneRest.y = HER ? 1.375 : 0.92;
     this.F = { H: new V3(), T: new V3(), N: new V3(), B: new V3(), roll: 0 }; this.H = new V3(); this.aim = new V3(); this.bm = new V3(); this.bax = new V3();
     this.st = this.alloc(24);                                                 // scalars: 0-2 the frame's up, 3 roll, 4 roll speed, 5 the pool's splash, 6-7 where, 8.. the head's own
-    this.ch = new Chain(this, NS_, 0.36); this.bone = new Chain(this, NBN); this.bone.w[0] = 0; this.bone.w[NBN - 1] = this.bone.w[NBN - 2] = 0.35;
+    this.ch = new Chain(this, NS_, 0.36); this.bone = new Chain(this, NBN); this.chains.length = 0; this.bone.w[0] = 0; this.bone.w[NBN - 1] = this.bone.w[NBN - 2] = 0.35;
     const cl = (this.hook.y - this.boneRest.y - BONE_L / 2) / (NBN - 2); this.boneRests = () => { for (let i = 0; i < NBN - 1; i++) this.bone.rest[i] = i === NBN - 2 ? BONE_L : cl; };
     this.drops = this.alloc(NDROP * 8); this.nextDrop = this.alloc(1);
     this.stalkS = new Surf(64, 30, this.mat, this.grp); this.boneS = new Surf(40, 18, this.mat, this.grp); this.cordS = new Surf(40, 7, this.mat, this.grp);
-    this.parts = new Parts(this.grp); this.strands = []; this.K = 1; this.cork = 0.06; this.rollT = 0; this.L = 1;
+    this.girl = HER ? new Girl(this) : null; if (HER) { this.boneS.mesh.visible = this.cordS.mesh.visible = false; } this.parts = new Parts(this.grp); this.strands = []; this.K = 1; this.cork = 0.06; this.rollT = 0; this.L = 1;
     this.head = CREATURES[kind].make(this); this.P = this.head.P; this.mem = this.buf.subarray(0, this.top); this.k = -1;
   }
   alloc(n) { const a = this.buf.subarray(this.top, this.top + n); this.top += n; if (this.top > this.buf.length) throw Error('state too small'); return a; }
@@ -128,17 +129,17 @@ class Creature {
   }
   frame() { const p = this.ch.p, F = this.F, n = NS_, st = this.st; get(p, n - 1, F.H); F.T.copy(F.H).sub(get(p, n - 3, v0_)).normalize();
     F.N.set(st[0], st[1], st[2]).lerp(UP, 0.1); F.N.addScaledVector(F.T, -F.N.dot(F.T)).normalize(); st[0] = F.N.x; st[1] = F.N.y; st[2] = F.N.z; F.B.crossVectors(F.T, F.N); F.roll = st[3]; }
-  boneAt() { const p = this.bone.p, m = NBN - 2; get(p, m, v0_); get(p, m + 1, v1_); this.bm.copy(v0_).lerp(v1_, 0.5); this.bax.subVectors(v0_, v1_).normalize(); }
+  boneAt() { const p = this.bone.p, m = NBN - 2; get(p, m, v0_); get(p, m + 1, v1_); this.bm.copy(v0_).lerp(v1_, HER ? 0.8 : 0.5); this.bax.subVectors(v0_, v1_).normalize(); if (HER) this.bax.negate(); }
   reset(k) { this.mem.fill(0); this.k = k; this.boneRests(); const t = k * DT, b = this.bone; this.st[1] = 1;
-    for (let i = 0; i < NBN; i++) { v0_.copy(this.hook); for (let j = 0; j < i; j++) v0_.y -= b.rest[j]; put(b.g, i, v0_); } b.init(); this.boneAt();
+    for (let i = 0; i < NBN; i++) { v0_.copy(this.hook); for (let j = 0; j < i; j++) v0_.y -= b.rest[j]; put(b.g, i, v0_); } b.init(); if (this.girl) { this.girl.reset(); const S = this.girl.sh; put(b.p, NBN - 2, v0_.copy(S).addScaledVector(this.fw, -0.17).addScaledVector(UP, -0.2)); put(b.p, NBN - 1, v0_.addScaledVector(this.fw, -0.13).addScaledVector(UP, 0.2)); this.girl.tie(); b.q.set(b.p); } this.boneAt();
     const P = this.P; this.pose(((t % P) + P) % P, t, 1); this.ch.init(); this.frame(); this.head.reset(); for (const s of this.strands) s.reset(); }
   step() {
     const k = ++this.k, t = k * DT, P = this.P, c = ((t % P) + P) % P, st = this.st, ch = this.ch, b = this.bone;
     this.boneAt(); this.pose(c, t); ch.integrate(0.5, 0.6);
     if (this.pokes.includes(k)) for (let i = 2; i < NS_; i++) { const f = i / NS_ * 3.2 * DT; ch.p[i * 3] += this.side.x * f; ch.p[i * 3 + 1] += f * 0.5; ch.p[i * 3 + 2] += this.side.z * f; }
-    b.integrate(1, 0.8); put(b.p, 0, this.hook);
+    if (this.girl) this.girl.step(c, t); else { b.integrate(1, 0.8); put(b.p, 0, this.hook); }
     st[4] += (324 * (this.rollT - st[3]) - 2 * 0.3 * 18 * st[4]) * DT; st[3] += st[4] * DT;              // the head's roll: a sprung twist
-    ch.lengths(5); b.lengths(14); this.frame(); this.head.step(c, t); b.lengths(6);
+    ch.lengths(5); if (!this.girl) b.lengths(14); this.frame(); this.head.step(c, t); if (this.girl) this.girl.after(); else b.lengths(6);
     for (const s of this.strands) s.step();
     const d = this.drops; st[5] *= Math.exp(-2.2 * DT);
     for (let i = 0; i < NDROP * 8; i += 8) if (d[i + 7]) { d[i + 4] -= G * DT; d[i] += d[i + 3] * DT; d[i + 1] += d[i + 4] * DT; d[i + 2] += d[i + 5] * DT; if (d[i + 1] < POOL_Y) { d[i + 7] = 0; st[5] = Math.min(1, st[5] * 0.6 + d[i + 6] * 90); st[6] = d[i]; st[7] = d[i + 2]; } }
@@ -159,11 +160,11 @@ class Creature {
     skin(this.stalkS, 64, UP, (j) => { const s = j / 63, peri = 0.5 + 0.5 * Math.sin((s * 2.2 - t * 0.32 + sd) * TAU), b = bulge ? bulge[1] * gauss(s - bulge[0], 0.07) : 0;
       return [(r1 + 0.012 * (1 - s)) * lerp(thinK, 1, s ** 4) * (1 + 0.09 * peri * (1 - sm(0.8, 0.95, s)) + 0.8 * b * (1 - sm(0.9, 1, s))) + 0.05 * (1 - sm(0, 0.1, s)), 0, 0.7 * b, 0, s * 1.1]; },
       (j, th) => { const s = j / 63; return [1 + (0.06 * Math.sin(3 * th + s * 9 + sd) * Math.sin(s * 13 + sd) + 0.035 * Math.sin(5 * th - s * 7 + 2 * sd)) * (1 - s ** 6), 0]; });
-    // the bone and its sinew
+    if (this.girl) this.girl.draw(c, t); else {   // the bone and its sinew
     const p = this.bone.p, m = NBN - 2; resample(p, NBN - 1, 40); skin(this.cordS, 40, v0_.set(1, 0, 0), (j) => [0.0042 * (1 + 0.25 * Math.sin(j * 2.3)), 0, 0.3, 0, j * 0.03]);
     get(p, m, v0_); get(p, m + 1, v1_); for (let j = 0; j < 40; j++) TC[j].lerpVectors(v0_, v1_, lerp(-0.04, 1.04, j / 39));
     skin(this.boneS, 40, v2_.set(1, 0, 0), (j) => { const s = j / 39, e = Math.min(s, 1 - s); return [(0.0135 + 0.017 * gauss(e - 0.075, 0.07)) * Math.sqrt(clamp(e / 0.045, 0, 1)) + 0.0003, 3, 0, 0, s * 0.27]; },
-      (j, th) => { const e = Math.min(j, 39 - j) / 39; return [1 + 0.3 * gauss(e - 0.06, 0.08) * Math.cos(2 * th), 0]; });
+      (j, th) => { const e = Math.min(j, 39 - j) / 39; return [1 + 0.3 * gauss(e - 0.06, 0.08) * Math.cos(2 * th), 0]; }); }
     this.head.draw(c, t); for (const s of this.strands) s.draw();
     const pr = this.parts, d = this.drops; pr.begin(); for (let i = 0; i < NDROP * 8; i += 8) if (d[i + 7]) pr.drop(d[i], d[i + 1], d[i + 2], d[i + 3], d[i + 4], d[i + 5], d[i + 6]);
     for (let i = Math.floor((t - 1.2) * 3); i <= Math.floor(t * 3); i++) { const age = t - i / 3, life = 0.7 + 0.5 * hash(i, sd + 41); if (age < 0 || age > life) continue; const an = hash(i, sd + 42) * TAU, rd = 0.05 + 0.5 * Math.sqrt(hash(i, sd + 43)); pr.bubble(this.boneRest.x + Math.cos(an) * rd, this.boneRest.z + Math.sin(an) * rd, (0.003 + 0.006 * hash(i, sd + 44)) * sst(age / 0.3) * (1 - sm(life - 0.06, life, age))); }
@@ -176,7 +177,7 @@ class Creature {
 /* a mucus strand between two moving anchors: it sags, stretches thin, and snaps in the middle past brk metres; the halves recoil and drip;
    when the anchors touch again it glues back */
 class Strand {
-  constructor(cr, a, b, r, brk) { this.cr = cr; this.a = a; this.b = b; this.r = r; this.brk = brk; this.c = new Chain(cr, STR_N); this.f = cr.alloc(2); this.S = [new Surf(12, 6, mucusMat, cr.grp), new Surf(12, 6, mucusMat, cr.grp)]; this.half = new Float64Array(15); }
+  constructor(cr, a, b, r, brk) { this.cr = cr; this.a = a; this.b = b; this.r = r; this.brk = brk; this.c = new Chain(cr, STR_N); cr.chains.pop(); this.f = cr.alloc(2); this.S = [new Surf(12, 6, mucusMat, cr.grp), new Surf(12, 6, mucusMat, cr.grp)]; this.half = new Float64Array(15); }
   reset() { this.a(v0_); this.b(v1_); for (let i = 0; i < STR_N; i++) put(this.c.g, i, v2_.lerpVectors(v0_, v1_, i / (STR_N - 1))); this.c.init(); this.f[0] = 0; }
   step() { const C = this.c, n = STR_N, f = this.f; this.a(v0_); this.b(v1_); const D = v0_.distanceTo(v1_), m = (n - 1) / 2;
     put(C.g, 0, v0_); put(C.g, n - 1, v1_); C.w[0] = C.w[n - 1] = 0; C.integrate(1, 5);
@@ -192,10 +193,11 @@ class Strand {
       resample(q, cnt, 12); const S = this.S[h], g = Math.exp(-this.f[1] * 0.35); S.hide(false); skin(S, 12, v0_.set(1, 0.1, 0.2), (j) => { const s = j / 11; return [this.r * g * (0.85 - 0.5 * s + 0.9 * gauss(s - 0.88, 0.09)) * (j === 11 ? 0.1 : 1), 5, 0, 0, s * 0.03]; }); } }
 }
 
+/*GIRLSRC*/
 const CREATURES = {};
 /* ---- 1. SPLIT JAW: an eyeless snout, one upper jaw over a lower jaw that splits down the chin into two mandibles, webbed between. Each
    jaw is a sprung hinge with a flexing tip; fangs along every edge hook in and back. It snaps when the bone is really inside its mouth. ---- */
-CREATURES.jaw = { label: 'Split jaw + everter', make(cr) {
+const jawOf = (bare) => ({ label: bare ? 'Jaw + bare everter' : 'Jaw + filaments', make(cr) {
   const P = 8, HA = 0.075, LJ = 0.25, D2R = Math.PI / 180, SEAM = 78 * D2R, GAP = 0.05, st = cr.st, F = cr.F;
   const J = [{ a: -SEAM + GAP, b: SEAM - GAP, up: 1, sg: 0 }, { a: SEAM + GAP, b: Math.PI - GAP * 0.7, up: -1, sg: 1 }, { a: Math.PI + GAP * 0.7, b: TAU - SEAM - GAP, up: -1, sg: -1 }];
   const q = cr.alloc(6 * 2 + 8), JS = J.map((_, i) => new Surf(22, 36, cr.mat, cr.grp)), skull = new Surf(14, 40, cr.mat, cr.grp), maw = new Surf(9, 30, cr.mat, cr.grp), teeth = new Inst(fangGeo, cr.mat, 170, cr.grp);
@@ -223,14 +225,14 @@ CREATURES.jaw = { label: 'Split jaw + everter', make(cr) {
   /* the everter lives in its throat. The jaws' own 8 s clock waits, gaping, for WAIT seconds while the everter goes out, clings, spews and
      is whipped back in; then they strike at whatever is left. */
   const HOLD = 3.9, WAIT = 6, cj = (c) => (c < HOLD ? c : c < HOLD + WAIT ? HOLD : c - WAIT), ce = (c) => 2.1 + (c - 3.4) * 1.1;
-  const E = everter(cr, { SH: 0.03, REACH: 0.42, back: [8.35, 0.25, 8.65, 9.05], idleM: (v) => jawPt(1, 0.97, 0.96, false, v) });
+  const W = EVW(bare), E = everter(cr, { bare, SH: 0.03, REACH: 0.42, back: [8.35, 0.25, 8.65, 9.05], idleM: (v) => jawPt(1, 0.97, 0.96, false, v) });
   const jaws = { bulge: (c) => (c > 4.9 && c < 6 ? [1 - sm(4.9, 6, c), 0.5] : null),
     grip() { return q[14] && mouth(v0_).distanceTo(cr.bm) < 0.06 ? 99 : 0; },
-    phase: (c) => (c < 2.5 ? 'stalking' : c < 3.1 ? 'the jaw drops' : c < 4.05 ? 'the chin splits' : c < 4.35 ? 'strike' : c < 6.05 ? (q[14] ? 'caught: shaking it' : 'missed') : 'lets go'),
-    drive(c, t) { const sd = cr.seed, idle = 1 - win(c, 2.2, 2.8, 6.4, 7.6), rear = win(c, 2.6, 3.9, 4.04, 4.08), hit = c > 4.04 && c < 6.05, thr = win(c, 4.55, 4.7, 5.7, 6.0), bone = hit && !q[14] ? cr.bm : cr.boneRest;
+    phase: (c) => (c < 2.5 ? 'stalking' : c < 3.1 ? 'the jaw drops' : c < 4.05 ? 'the chin splits' : c < 4.35 ? 'strike' : c < 6.05 ? (q[14] ? 'caught: shaking it' : HER ? 'the teeth clash, just short' : 'missed') : 'lets go'),
+    drive(c, t) { const sd = cr.seed, idle = 1 - win(c, 2.2, 2.8, 6.4, 7.6), rear = win(c, 2.6, 3.9, 4.04, 4.08), hit = c > 4.04 && c < 6.05, thr = win(c, 4.55, 4.7, 5.7, 6.0), bone = hit && !q[14] && !HER ? cr.bm : cr.boneRest;
       const H = cr.H.copy(cr.home).addScaledVector(cr.side, (0.13 * Math.sin(t * 0.9 + sd) + 0.05 * Math.sin(t * 2.1)) * (0.25 + 0.75 * idle)); H.y += 0.05 * Math.sin(t * 0.7 + sd) + 0.05 * Math.sin(t * 1.6) * idle + 0.07 * rear;
       cr.aim.copy(cr.boneRest).sub(H).normalize(); H.addScaledVector(cr.aim, 0.1 * gauss(c - 1.3, 0.16) - 0.16 * rear);
-      if (hit) { cr.aim.copy(bone).sub(cr.home).normalize(); H.copy(bone).addScaledVector(cr.aim, -(HA + LJ * 0.5)); if (q[14]) H.addScaledVector(cr.fw, -0.13).addScaledVector(cr.side, 0.2 * thr * Math.sin(c * TAU * 2.1)).addScaledVector(UP, 0.07 * thr * Math.sin(c * TAU * 3.1)); }
+      if (hit) { cr.aim.copy(bone).sub(cr.home).normalize(); H.copy(bone).addScaledVector(cr.aim, -(HA + LJ * 0.5) - (HER ? 0.22 : 0)); if (q[14]) H.addScaledVector(cr.fw, -0.13).addScaledVector(cr.side, 0.2 * thr * Math.sin(c * TAU * 2.1)).addScaledVector(UP, 0.07 * thr * Math.sin(c * TAU * 3.1)); }
       cr.quick = c > 4.04 && c < 4.5 ? 26 : q[14] ? 22 : 7; cr.K = c > 4.04 && c < 4.5 ? 1.9 : q[14] ? 1.7 : 1; cr.cork = 0.05 * (0.4 + 0.6 * idle); cr.rollT = 0.22 * Math.sin(t * 0.8 + sd) * idle + 0.75 * thr * Math.sin(c * TAU * 2.1 + 0.9); },
     reset() { webs.forEach(webInit); },
     step(c, t) {
@@ -238,7 +240,7 @@ CREATURES.jaw = { label: 'Split jaw + everter', make(cr) {
       for (let a = 0; a < 3; a++) { const v = v0_.getComponent(a), ac = clamp((v - q[10 + a]) * HZ, -60, 60); q[16 + a] += (ac - q[16 + a]) * 0.12; q[10 + a] = v; }
       const aUp = v1_.set(q[16], q[17], q[18]).dot(F.N), aF = v1_.dot(F.T);
       const D = mouth(v2_).distanceTo(cr.bm);
-      if (c < 4) { q[13] = 0; q[14] = 0; } if (c > 4.06 && c < 6.05 && !q[13] && (D < 0.05 || c > 4.45)) { q[13] = 1; q[15] = c; q[14] = D < 0.09 ? 1 : 0; for (let i = 0; i < 9; i++) cr.drip(jawPt(i % 3, 0.7, 0.5, false, v3_), v4_.copy(F.T).multiplyScalar(0.8 + hash(i, 3)).addScaledVector(F.B, 1.6 * (hash(i, 4) - 0.5)).addScaledVector(UP, 1.2 * hash(i, 5)), 0.003 + 0.004 * hash(i, 6)); }
+      if (c < 4) { q[13] = 0; q[14] = 0; } if (c > 4.06 && c < 6.05 && !q[13] && (HER ? c > 4.3 : D < 0.05 || c > 4.45)) { q[13] = 1; q[15] = c; q[14] = !HER && D < 0.09 ? 1 : 0; for (let i = 0; i < 9; i++) cr.drip(jawPt(i % 3, 0.7, 0.5, false, v3_), v4_.copy(F.T).multiplyScalar(0.8 + hash(i, 3)).addScaledVector(F.B, 1.6 * (hash(i, 4) - 0.5)).addScaledVector(UP, 1.2 * hash(i, 5)), 0.003 + 0.004 * hash(i, 6)); }
       if (c > 6.05) q[13] = q[14] = 0;
       const op = sm(3.72, 4.02, c), snap = q[13], go = 1 - snap, after = win(c, 6.05, 6.15, 6.7, 7.3), br = 0.03 + 0.025 * Math.sin(t * 1.9), alive = c < 6.05 ? 1 : 0, gulp = snap ? 0.05 * Math.max(0, Math.sin(c * 13)) : 0;
       const tg = [go * alive * (br + 0.22 * sm(2.55, 2.85, c) + 0.42 * op) + 0.4 * after + (c > 6.05 ? br : 0) + gulp, go * alive * (br * 1.3 + 0.36 * sm(2.5, 2.75, c) + 0.3 * op) + 0.5 * after + (c > 6.05 ? br : 0) + gulp, go * alive * (0.42 * sm(3.05, 3.3, c) + 0.1 * Math.sin(t * 9) * sm(3.2, 3.6, c) * (1 - op) + 0.36 * op) + 0.3 * after, 0, 0];
@@ -259,11 +261,12 @@ CREATURES.jaw = { label: 'Split jaw + everter', make(cr) {
       for (let i = 0; i < 3; i++) for (const e of [0, 1]) { const chin = i && (i === 1 ? e : 1 - e), n = chin ? 9 : 11; for (let k = 0; k < n; k++) { const f = (k + (i ? 0.5 : 0) * 1 + (chin && i === 2 ? 0.5 : 0)) / n, u = 0.13 + 0.8 * f, hh = hash(k + i * 20 + e * 50, sd + 3); if (u > 0.95) continue; fang(i, u, e ? 0.985 : 0.015, e ? 1 : -1, (0.022 + 0.03 * gauss(f - 0.78, 0.22) + 0.007 * hh) * (chin ? 0.85 : 1)); } }
       for (let i = 0; i < 3; i++) for (const s of i ? [0.35, 0.68] : [0.25, 0.5, 0.75]) for (let k = 0; k < 7; k++) { const u = 0.1 + 0.1 * k + 0.03 * hash(k, 9 + i), jw = J[i], th = lerp(jw.a, jw.b, s), r = rad(u) - wallK(u); swing(i, r * Math.cos(th), r * Math.sin(th), u * LJ, u, v0_); swing(i, -Math.cos(th), -Math.sin(th), -0.25, u, v1_, true); swing(i, 0, 0, -1, u, v2_, true); teeth.put(v0_, v1_, v2_, 0.012 + 0.005 * hash(k + i * 9, sd)); }
       teeth.end(); webs.forEach((w) => w.S.write(w.p, clamp(0.25 + w.wide * 5, 0, 1))); } };
-  return { P: P + WAIT, neck: 0.05, jawGrip: jaws.grip, everGrip: E.grip, grip: () => (E.latched() ? E.grip() : jaws.grip()), bulge: (c) => jaws.bulge(cj(c)) || E.bulge(ce(c)),
-    phase(c) { const e = ce(c); return c < 3.4 || c > HOLD + WAIT + 0.15 ? jaws.phase(cj(c)) : c > 9.75 ? 'rears back' : e < 3.5 ? 'the everter lurches out' : e < 4.7 ? 'the filaments pour out' : e < 5.8 ? 'feeling for it' : e < 6.15 ? 'clinging: hauls it in' : e < E.S_ON ? 'the mouth clenches' : e < E.S_OFF ? 'spews' : 'whipped back in'; },
+  return { held: () => E.latched() > 0, danger: (c) => 0.25 * sm(2.4, 2.9, c) * (1 - sm(12.6, 13.6, c)) + 0.35 * win(c, 3.6, 4.5, 11.4, 12.6) + 0.4 * win(c, 7.7, 8, 8.8, 9.3) + 0.4 * win(c, 9.8, 10.02, 10.8, 11.8), face: (c) => [['wary', 1 - win(c, 2.4, 2.8, 12, 13.2)], ['shock', win(c, 2.4, 2.7, 4, 4.8) + 1.5 * win(c, 9.85, 10, 10.7, 11.2)], ['terror', win(c, 4, 4.8, 6.1, 6.5) + win(c, 9, 9.3, 9.9, 10) + win(c, 10.7, 11.2, 12, 13)], ['strain', win(c, 6.1, 6.5, 7.8, 8)], ['pain', win(c, 7.8, 8, 9, 9.3)]], eye: (o) => o.copy(F.H).addScaledVector(F.T, 0.1), P: P + WAIT, neck: 0.05, jawGrip: jaws.grip, everGrip: E.grip, grip: () => (E.latched() ? E.grip() : jaws.grip()), bulge: (c) => jaws.bulge(cj(c)) || E.bulge(ce(c)),
+    phase(c) { const e = ce(c); return c < 3.4 || c > HOLD + WAIT + 0.15 ? jaws.phase(cj(c)) : c > 9.75 ? 'rears back' : e < 3.5 ? 'the everter lurches out' : e < 4.7 ? W[0] : e < 5.8 - 0.4 * bare ? W[1] : e < 6.15 ? W[2] : e < E.S_ON ? 'the mouth clenches' : e < E.S_OFF ? 'spews' : 'whipped back in'; },
     drive(c, t) { jaws.drive(cj(c), t); const e = ce(c), w = win(e, 3.6, 4.6, 8.6, 9.2); if (w > 0) { cr.H.addScaledVector(cr.aim, 0.16 * w); cr.H.y -= 0.07 * w; E.stance(e); } },
     reset() { jaws.reset(); E.reset(); }, step(c, t) { jaws.step(cj(c), t); E.step(ce(c), t); }, draw(c, t) { jaws.draw(cj(c), t); E.draw(ce(c), t); } };
-} };
+} });
+CREATURES.jaw = jawOf(false); CREATURES.jawbare = jawOf(true);
 
 /* ---- 2. CROWNED EVERTER: the everter, its proboscis ending in a puckered sphincter mouth inside a fringe of hair-thin filaments. The
    filaments pour out, feel for the bone and cling to it; the mouth oozes all the while, clenches three times, and spews acid over it. ---- */
@@ -278,6 +281,7 @@ class Gush {
       v0_.set(a[i], a[i + 1], a[i + 2]).sub(cr.bm); const f = v0_.dot(cr.bax); v1_.copy(v0_).addScaledVector(cr.bax, -f); const d = v1_.length();
       if (d < BONE_R + a[i + 6] * 0.4 && Math.abs(f) < BONE_L / 2) { v1_.multiplyScalar(1 / Math.max(d, 1e-6)); for (let x = 0; x < 3; x++) { const j = a[i + 3 + x] * a[i + 6] * 0.9 * DT; bq[e + x] -= j; bq[e + 3 + x] -= j; }     // it shoves the bone and bursts
         for (let q = 0; q < 2; q++) { const h1 = hash(k + q * 7, i + 1) - 0.5, h2 = hash(k + q * 5, i + 2); v2_.set(a[i + 3], a[i + 4], a[i + 5]).multiplyScalar(0.25 + 0.3 * h2).addScaledVector(v1_, 0.5 + 0.9 * h2).addScaledVector(cr.bax, 1.6 * h1).addScaledVector(cr.side, 1.4 * (hs - 0.5)); cr.drip(v3_.set(a[i], a[i + 1], a[i + 2]).addScaledVector(v1_, 0.012), v2_, a[i + 6] * (0.3 + 0.5 * h2)); } a[i + 6] = 0; continue; }
+      if (cr.girl && a[i + 6] > 0.003 && cr.girl.hit(v3_.set(a[i], a[i + 1], a[i + 2]), a[i + 6] * 0.4, v4_)) { for (let q = 0; q < 2; q++) { const h2 = hash(k + q * 5, i + 2); cr.drip(v5_.copy(v3_).addScaledVector(v4_, 0.015), v2_.set(a[i + 3], a[i + 4], a[i + 5]).multiplyScalar(0.12).addScaledVector(v4_, 0.4 + 0.7 * h2).addScaledVector(cr.side, 1.1 * (hash(k, i + q) - 0.5)), a[i + 6] * (0.3 + 0.4 * h2)); } a[i + 6] = 0; continue; }
       if (a[i + 1] < POOL_Y) { const st = cr.st; st[5] = Math.min(1, st[5] + a[i + 6] * 9); st[6] += (a[i] - st[6]) * 0.2; st[7] += (a[i + 2] - st[7]) * 0.2; if (hs < 0.55 && a[i + 6] > 0.006) cr.drip(v3_.set(a[i], POOL_Y + 0.004, a[i + 2]), v2_.set(1.3 * (hash(k, i + 3) - 0.5), 0.6 + 0.8 * hash(k, i + 4), 1.3 * (hash(k, i + 5) - 0.5)), a[i + 6] * (0.25 + 0.4 * hs)); a[i + 6] = 0; } } }
   draw(M) { const { a, n, R, E, S } = this, h = this.h[0]; let any = false; TC[0].copy(M); R[0] = 0;
     for (let j = 1; j <= n; j++) { const i = ((h - j + 1 + n) % n) * 8, em = a[i + 7], age = (this.cr.k - em) * DT, r = a[i + 6]; if (r > 0) TC[j].set(a[i], a[i + 1], a[i + 2]); else TC[j].copy(TC[j - 1]);
@@ -290,82 +294,108 @@ class Gush {
     skin(S, n + 1, v3_.set(1, 0.2, 0.1), (j) => [E[j], 5, 0, 0, j * 0.02], (j, th) => [1 + 0.11 * Math.sin(2 * th + j * 0.5) + 0.07 * Math.sin(3 * th - j * 0.8), 0]); }
 }
 /* o: where it is rooted along the head's axis (SH), how far it reaches, sheath or bare (inside a mouth), when it withdraws (back), where the
-   acid dribbles from while it is away (idleM). Its clock c runs 1.8 (stirs) .. 3.5 (out) .. 5-7.5 (clings) .. 7.12-8.35 (spews) .. back */
+   acid dribbles from while it is away (idleM), bare: no filaments, the mouth sunk in a funnel that clamps on like a lamprey. Its clock c runs 1.8 (stirs) .. 3.5 (out) .. 5-7.5 (clings) .. 7.12-8.35 (spews) .. back */
 function everter(cr, o) {
-  const NF = 44, NPc = 14, NC = 9, SH = o.SH, REACH = o.REACH, NB = Math.round(REACH / 0.0068), BK = o.back, RS = REACH / 0.31, F = cr.F, sd = cr.seed, CL = [[6.25, 0.55], [6.6, 0.8], [6.98, 1]], S_ON = 7.12, S_OFF = 8.35;
+  const bare = !!o.bare, NF = bare ? 0 : 44, NPc = 14, NC = 17, SH = o.SH, REACH = o.REACH, NB = Math.round(REACH / 0.0068), CARRY = bare ? 0.037 + BONE_R : 0.115, BK = o.back, RS = REACH / 0.31, F = cr.F, sd = cr.seed, CL = [[6.25, 0.55], [6.6, 0.8], [6.98, 1]], S_ON = 7.12, S_OFF = 8.35;
   const main = new Chain(cr, NPc, 0.3), latch = cr.alloc(1);
   const fil = Array.from({ length: NF }, (_, i) => Object.assign(new Chain(cr, NC, 0.4), { i, an: (i + 0.5 * (hash(i, sd) - 0.5)) / NF * TAU, L: (i % 2 ? 0.17 : 0.24) + 0.07 * hash(i, sd + 1), r0: i % 2 ? 0.0305 : 0.0355, a0: 3.55 + 0.75 * hash(i, sd + 2), b0: BK[0] + BK[1] * hash(i, sd + 3), grips: i % 3 !== 2, gr: 0 }));
-  const sheath = o.sheath && new Surf(34, 44, cr.mat, cr.grp), prob = new Surf(NB, 34, cr.mat, cr.grp), bud = new Surf(56, 72, cr.mat, cr.grp), FR = 20, hair = new Surf(NF * FR, 7, cr.mat, cr.grp), prS = [], prB = [], acid = new Gush(cr);
-  { const ix = hair.mesh.geometry.index.array, keep = []; for (let j = 0; j < NF * FR - 1; j++) if ((j + 1) % FR) for (let q = 0; q < 42; q++) keep.push(ix[j * 42 + q]); hair.mesh.geometry.setIndex(keep); }     // one mesh, no skin between one filament and the next
-  const ext = (c) => RS * (0.09 * sm(2.2, 2.36, c) + 0.09 * sm(2.75, 2.9, c) + 0.13 * sm(3.25, 3.5, c)) * (1 - sm(BK[2], BK[3], c)) + (o.sheath ? 0.012 : 0) * Math.max(0, Math.sin(c * 1.7)) ** 4 * (1 - sm(1.8, 2, c));
+  const sheath = o.sheath && new Surf(34, 44, cr.mat, cr.grp), prob = new Surf(NB, 34, cr.mat, cr.grp), bud = new Surf(56, 72, cr.mat, cr.grp), FR = 44, HC = 6, hair = bare ? null : new Surf(NF * FR, HC, cr.mat, cr.grp), prS = [], prB = [], acid = new Gush(cr);
+  if (!bare) { const ix = hair.mesh.geometry.index.array, keep = []; for (let j = 0; j < NF * FR - 1; j++) if ((j + 1) % FR) for (let q = 0; q < HC * 6; q++) keep.push(ix[j * HC * 6 + q]); hair.mesh.geometry.setIndex(keep); }     // one mesh, no skin between one filament and the next
+  const ext = (c) => RS * (0.09 * sm(2.2, 2.36, c) + 0.09 * sm(2.75, 2.9, c) + 0.13 * sm(3.25, 3.5, c)) * (1 - sm(BK[2], BK[3], c)) + (o.sheath ? 0.012 : 0) * Math.max(0, Math.sin(c * 1.7)) ** 4 * (1 - sm(1.8, 2, c)) + (bare ? 0.05 * win(c, 4.7, 5.15, 5.7, 6.1) : 0);
   const out = (m, c) => (0.3 * sm(m.a0, m.a0 + 0.12, c) + 0.7 * sm(m.a0 + 0.2, m.a0 + 0.6, c)) * (1 - sm(m.b0, m.b0 + 0.3, c));
   const bloom = (c) => win(c, 3.3, 3.8, BK[2] - 0.2, BK[2] + 0.2), grab = (c) => win(c, 5.0, 5.8, 7.25, 7.55), blast = (c) => win(c, S_ON, S_ON + 0.09, S_OFF - 0.3, S_OFF);
   const clench = (c) => { let v = 0; for (const [tk, s] of CL) { const x = c - tk; v = Math.max(v, s * sm(-0.09, 0, x) * (1 - sm(0.05, 0.27, x))); } return v; };
   const Tt = new V3(0, 0, 1), Nt = new V3(1, 0, 0), Bt = new V3(), tip = new V3(), M = new V3();
   const lip = (c, t) => { const op = blast(c), wind = win(c, 5.9, 6.6, 8.3, 8.9), ooze = 0.5 + 0.5 * Math.sin(t * 2.3); return { op, cl: clench(c) * (1 - op), pout: 0.007 * wind + 0.007 * clench(c) + 0.004 * op, ap: Math.max(0.0012, 0.0025 + 0.002 * ooze - 0.003 * clench(c) + op * (0.0145 + 0.002 * Math.sin(t * 17))) }; };
   const tipFrame = (c, t) => { get(main.p, NPc - 1, tip); Tt.copy(tip).sub(get(main.p, NPc - 3, v0_)); if (Tt.lengthSq() < 1e-8) Tt.copy(F.T); Tt.normalize(); Nt.copy(F.N).addScaledVector(Tt, -F.N.dot(Tt)).normalize(); Bt.crossVectors(Tt, Nt);
-    if (ext(c) > 0.03) M.copy(tip).addScaledVector(Tt, 0.04 + lip(c, t).pout); else if (o.idleM) o.idleM(M); else M.copy(F.H).addScaledVector(F.T, SH + 0.003); };
+    if (ext(c) > 0.03) M.copy(tip).addScaledVector(Tt, (bare ? 0.016 : 0.04) + lip(c, t).pout); else if (o.idleM) o.idleM(M); else M.copy(F.H).addScaledVector(F.T, SH + 0.003); };
   const pinMain = () => { for (let i = 0; i < 2; i++) { v0_.copy(F.H).addScaledVector(F.T, SH - 0.012 + main.rest[0] * i); put(main.p, i, v0_); put(main.g, i, v0_); } };
   const pose = (c, t) => { const E = Math.max(0.004, ext(c)), wr = (1 - 0.6 * grab(c)) * (1 - 0.5 * blast(c));
-    for (let j = 0; j < NPc; j++) { const s = j / (NPc - 1), v = E * s, bd = Math.pow(v / REACH, 1.5) * REACH; v0_.copy(F.H).addScaledVector(F.T, SH - 0.012 + v).addScaledVector(F.N, 0.3 * Math.sin(t * 2.0 - v * 18 + sd) * bd * wr + 0.12 * bd).addScaledVector(F.B, 0.32 * Math.cos(t * 1.5 - v * 14) * bd * wr); put(main.g, j, v0_); main.k[j] = lerp(34, 17, s); main.w[j] = j < 2 ? 0 : j === NPc - 1 ? 0.4 : 1; main.rest[j] = E / (NPc - 1); } };
+    for (let j = 0; j < NPc; j++) { const s = j / (NPc - 1), v = E * s, bd = Math.pow(v / REACH, 1.5) * REACH; v0_.copy(F.H).addScaledVector(F.T, SH - 0.012 + v).addScaledVector(F.N, 0.3 * Math.sin(t * 2.0 - v * 18 + sd) * bd * wr + 0.12 * bd).addScaledVector(F.B, 0.32 * Math.cos(t * 1.5 - v * 14) * bd * wr); put(main.g, j, v0_); main.k[j] = lerp(34, 17, s); main.w[j] = j < 2 ? 0 : j === NPc - 1 ? 0.4 : 1; main.rest[j] = E / (NPc - 1); }
+    if (bare) { const h = win(c, 4.5, 5.0, 7.0, 7.15); if (h > 0) { v0_.copy(cr.bm).addScaledVector(v1_.copy(cr.bm).sub(F.H).normalize(), -0.05).sub(get(main.g, NPc - 1, v2_)); const d = v0_.length(); v0_.multiplyScalar(h * Math.min(1, 0.26 / Math.max(d, 1e-6)));     // it homes in, and its muscle stiffens to press
+      for (let j = 2; j < NPc; j++) { const s = j / (NPc - 1); get(main.g, j, v1_).addScaledVector(v0_, Math.pow(s, 1.4)); put(main.g, j, v1_); main.k[j] *= 1 + 1.8 * h; } } } };
+  const shaft = (f) => HER ? BONE_R + 0.001 : 0.0135 + 0.017 * gauss(0.5 - Math.abs(f) / BONE_L * 0.926 - 0.075, 0.07);                   // the bone's own drawn radius, f metres from its middle
   /* a filament: rooted on the bud's rim, its first link pointing out of the skin. Free, waves run round the fringe like an anemone's; it
      jerks in at each clench and is thrown back flat when the mouth spews. Gripping, it lies along the bone in a loose turn */
   const filPose = (m, c, t) => { const e = Math.max(0.02, out(m, c)), L = m.L * e, ca = Math.cos(m.an), sa = Math.sin(m.an), op = blast(c), cl = clench(c), gr = m.gr = m.grips ? sm(0.35 * hash(m.i, 6), 0.6 + 0.4 * hash(m.i, 6), grab(c)) : 0;
     const seek_ = win(c, 4.5, 5.2, 7.0, 7.3), sp0 = lerp(0.95 - 0.55 * seek_, 1.9, op) - 0.3 * cl, L2 = L / (NC - 1); let f = 0.016, o = m.r0, w = 0; v1_.copy(cr.bax); v2_.copy(cr.fw).negate().addScaledVector(v1_, cr.fw.dot(v1_)).normalize(); v3_.crossVectors(v1_, v2_);
+    /* the wrap, laid out by length so nothing bunches: straight from the root to where it just touches the shaft, on its own side, then a
+       helix round it; it first lays itself past the bone, then winds on from the point of contact out to the tip */
+    let x0 = 0, y0 = 0, a0 = 0, xt = 0, yt = 0, at = 0, D = 0, d = 1, pd = 1, pt = 0, Rb = 0.015, wound = 0; const lay = 0.0012 + 0.0022 * hash(m.i, 21), sq = 0.13 + 0.17 * hash(m.i, 22), cq = Math.sqrt(1 - sq * sq), near = sm(0, 0.45, gr);
+    if (gr > 0) { v0_.copy(tip).addScaledVector(Tt, 0.026).addScaledVector(Nt, ca * m.r0).addScaledVector(Bt, sa * m.r0).sub(cr.bm); x0 = v0_.dot(v2_); y0 = v0_.dot(v3_); a0 = v0_.dot(v1_); d = sa * Bt.dot(v3_) >= 0 ? 1 : -1;
+      at = (0.2 * ca * Math.sign(Nt.dot(v1_)) + 0.16 * (hash(m.i, 12) - 0.5)) * BONE_L; pd = at >= 0 ? 1 : -1; Rb = shaft(at) + lay; const rho = Math.max(Math.hypot(x0, y0), Rb * 1.02); pt = Math.atan2(y0, x0) + d * Math.acos(Rb / rho);
+      xt = Math.cos(pt) * Rb; yt = Math.sin(pt) * Rb; D = Math.hypot(xt - x0, yt - y0, at - a0); wound = Math.max(0, L - D) * sm(0.3, 1, gr); }
     for (let j = 0; j < NC; j++) { const s = j / (NC - 1); if (j) { const sp = sp0 * (0.75 + 0.5 * s) + (0.45 + 0.25 * op) * Math.sin(t * (2.6 + 5 * op) - s * 5.5 + 3 * m.an + 1.5 * hash(m.i, 9)) * s + (m.i % 5 === 0 ? 0.9 * s * s : 0), sw = 0.7 * Math.sin(t * 1.9 - s * 4.5 + m.i * 1.7) * s; f += Math.cos(sp) * L2; o += Math.sin(sp) * Math.cos(sw) * L2; w += Math.sin(sw) * Math.sin(sp + 0.4) * L2; }
       v0_.copy(tip).addScaledVector(Tt, f).addScaledVector(Nt, ca * o - sa * w).addScaledVector(Bt, sa * o + ca * w);
-      if (gr > 0 && j > 1) { const hs = (j - 2) / (NC - 3), d = m.i % 2 ? 1 : -1, an = d * (0.5 + hs * L * 0.6 / BONE_R) * gr, r = BONE_R + 0.003 + 0.05 * (1 - gr), off = clamp((hash(m.i, 12) - 0.5) * BONE_L * 0.78 + (hash(m.i, 13) - 0.5) * 0.08 * hs, -BONE_L * 0.42, BONE_L * 0.42);
-        v4_.copy(cr.bm).addScaledVector(v1_, off).addScaledVector(v2_, Math.cos(an) * r).addScaledVector(v3_, Math.sin(an) * r); v0_.lerp(v4_, gr); }
-      put(m.g, j, v0_); m.k[j] = lerp(34, 13, s) * (1 + 1.6 * gr + 0.6 * op); m.w[j] = j < 2 ? 0 : 1; m.rest[j] = L2; } };
+      if (gr > 0 && j > 1) { const arc = j * L2; let X, Y, A;
+        if (arc <= D) { const h = arc / D; X = lerp(x0, xt, h); Y = lerp(y0, yt, h); A = lerp(a0, at, h); }
+        else { const e = arc - D, on = Math.min(e, wound), an = pt + d * on * cq / Rb, fr = e - on; A = at + pd * sq * e; const R = shaft(A) + lay; X = Math.cos(an) * R - d * Math.sin(an) * fr * cq; Y = Math.sin(an) * R + d * Math.cos(an) * fr * cq; }
+        v4_.copy(cr.bm).addScaledVector(v1_, A).addScaledVector(v2_, X).addScaledVector(v3_, Y); v0_.lerp(v4_, near); }
+      put(m.g, j, v0_); m.k[j] = lerp(34, 13, s) * (1 + 2.6 * gr + 0.6 * op); m.w[j] = j < 2 ? 0 : 1; m.rest[j] = L2; } };
   const pinFil = (m) => { const ca = Math.cos(m.an), sa = Math.sin(m.an); for (let j = 0; j < 2; j++) { const d = j * m.rest[0], o = m.r0 + d * 0.6; v0_.copy(tip).addScaledVector(Tt, 0.026 + d * 0.8).addScaledVector(Nt, ca * o).addScaledVector(Bt, sa * o); put(m.p, j, v0_); put(m.g, j, v0_); } };
-  for (let i = 0; i < 5; i++) { const A = fil[i * 7 % NF], B = fil[(i * 7 + 2) % NF]; cr.strand((v) => get(A.p, 5, v), (v) => get(B.p, 5, v), 0.0015, 0.05 + 0.03 * hash(i, 8)); }
+  const rimAt = (th, v) => v.copy(tip).addScaledVector(Tt, 0.04).addScaledVector(Nt, 0.041 * Math.cos(th)).addScaledVector(Bt, 0.041 * Math.sin(th));
+  if (bare) [[0.5, 3.4], [1.7, 4.3], [2.5, 5.9], [5.5, 3.9]].forEach(([a, b], i) => cr.strand((v) => rimAt(a, v), (v) => rimAt(b, v), 0.0024, 0.3));                         // slime strung across the funnel
+  else for (let i = 0; i < 5; i++) { const A = fil[i * 7 % NF], B = fil[(i * 7 + 2) % NF]; cr.strand((v) => get(A.p, 10, v), (v) => get(B.p, 10, v), 0.0015, 0.05 + 0.03 * hash(i, 8)); }
   if (o.sheath) for (let i = 0; i < 3; i++) cr.strand((v) => v.copy(F.H).addScaledVector(F.T, SH).addScaledVector(F.N, 0.03 * Math.cos(i * 2.1)).addScaledVector(F.B, 0.03 * Math.sin(i * 2.1)), (v) => get(main.p, 5 + i * 2, v), 0.0034, 0.08 + 0.04 * i);
-  return { S_ON, S_OFF, latched: () => latch[0], bulge: (c) => (c > 1.9 && c < 3.5 ? [sm(1.9, 3.4, c) * 1.05, 0.9] : c > 5.9 && c < 7.2 ? [sm(5.9, 7.1, c) * 1.08, 1.3] : c > 7.2 && c < 8.3 ? [((c - 7.2) * 2.6) % 1.05, 0.55] : null),
-    grip() { let n = 0; for (const m of fil) for (let j = 2; j < NC; j++) { get(m.p, j, v0_).sub(cr.bm); const a = clamp(v0_.dot(cr.bax), -BONE_L / 2, BONE_L / 2); if (v0_.addScaledVector(cr.bax, -a).length() < BONE_R + 0.012) n++; } return n; },
+  return { dbg: () => [latch[0], tip.distanceTo(cr.bm), F.H.distanceTo(cr.bm), F.H.distanceTo(tip), Tt.dot(F.T), v0_.copy(cr.bm).sub(tip).normalize().dot(Tt), cr.bm.distanceTo(cr.boneRest)], S_ON, S_OFF, latched: () => latch[0], bulge: (c) => (c > 1.9 && c < 3.5 ? [sm(1.9, 3.4, c) * 1.05, 0.9] : c > 5.9 && c < 7.2 ? [sm(5.9, 7.1, c) * 1.08, 1.3] : c > 7.2 && c < 8.3 ? [((c - 7.2) * 2.6) % 1.05, 0.55] : null),
+    grip() { if (bare) { if (!latch[0]) return 0; v0_.copy(cr.bm).sub(tip); const L = v0_.length(); return L < CARRY + 0.045 && v0_.dot(Tt) > 0.6 * L ? 99 : 0; } let n = 0; for (const m of fil) for (let j = 2; j < NC; j++) { get(m.p, j, v0_).sub(cr.bm); const a = clamp(v0_.dot(cr.bax), -BONE_L / 2, BONE_L / 2); if (v0_.addScaledVector(cr.bax, -a).length() < BONE_R + 0.012) n++; } return n; },
     /* the head's part in it: moves H to its stand-off, hauls back once it clings, recoils at each clench and lunges into the spew */
-    stance(c) { const H = cr.H, reach = win(c, 4.4, 5.2, 5.9, 6.2), haul = win(c, 5.9, 6.2, 8.2, 8.8), jerk = win(c, 5.9, 6.0, 6.3, 6.5); v0_.copy(cr.boneRest).addScaledVector(cr.fw, -(SH + REACH + 0.115)); v0_.y += 0.05; H.lerp(v0_, reach);
-      H.addScaledVector(cr.fw, -0.1 * haul - 0.05 * jerk - 0.05 * clench(c) + 0.07 * gauss(c - S_ON - 0.08, 0.12)); H.y += 0.04 * haul; cr.aim.copy(cr.boneRest).sub(H).normalize(); cr.quick = 9 + 8 * haul; cr.K = 1 + 0.5 * reach + 0.5 * haul; },
+    stance(c) { const H = cr.H, reach = HER ? win(c, 4.4, 5.2, 8.0, 8.8) : win(c, 4.4, 5.2, 5.9, 6.2), haul = win(c, 5.9, 6.2, 8.2, 8.8), jerk = win(c, 5.9, 6.0, 6.3, 6.5); v0_.copy(cr.boneRest).addScaledVector(cr.fw, -(SH + REACH + (bare ? 0.015 : CARRY))); v0_.y += 0.05; H.lerp(v0_, reach);
+      H.addScaledVector(cr.fw, (HER ? 0 : -0.1) * haul - (HER ? 0.03 : 0.05) * jerk - 0.05 * clench(c) + 0.07 * gauss(c - S_ON - 0.08, 0.12)); H.y += (HER ? -0.03 : 0.04) * haul; cr.aim.copy(cr.boneRest).sub(H).normalize(); cr.quick = 9 + 8 * haul; cr.K = 1 + 0.5 * reach + 0.5 * haul; },
     reset() { tip.copy(F.H); pose(0, 0); main.init(); tipFrame(0, 0); fil.forEach((m) => { filPose(m, 0, 0); m.init(); }); },
     step(c, t) { pose(c, t); main.integrate(0.7, 1); pinMain(); main.lengths(6); tipFrame(c, t);
-      let hits = 0; for (const m of fil) { filPose(m, c, t); m.integrate(0.35, 3); pinFil(m); if (out(m, c) < 0.1) { m.lengths(3); continue; } for (let it = 0; it < 3; it++) { m.lengths(2); for (let j = 2; j < NC; j++) if (hitBone(m, j, 0.0035, cr.bone, 0.012) > 0 && m.gr > 0.12) hits++; } }
-      const gp = grab(c); latch[0] = gp > 0.1 && (hits > 1 || latch[0]) && c < 7.5 ? 1 : 0;
-      if (latch[0]) { const f = 0.02 * sm(0.1, 0.3, gp) + 0.08 * sm(0.5, 1, gp), e = (NPc - 1) * 3, b = cr.bone.p, a = (NBN - 2) * 3; v1_.copy(tip).addScaledVector(Tt, 0.115).lerp(v2_.copy(F.H).addScaledVector(F.T, SH + REACH + 0.115), 0.5).sub(cr.bm); for (let x = 0; x < 3; x++) { const d = v1_.getComponent(x) * f; b[a + x] += d; b[a + 3 + x] += d; main.p[e + x] -= d * 0.1; } }   // stuck on: the bone comes with it
+      let hits = 0; if (bare && ext(c) > 0.1) { if (hitBone(main, NPc - 1, 0.055 - BONE_R, cr.bone, 0.3) > 0) hits = 9; get(main.p, NPc - 1, v0_).sub(cr.bm); v0_.addScaledVector(cr.bax, -v0_.dot(cr.bax)); if (v0_.length() < CARRY + 0.085) hits = 9;     // near enough: it sucks on
+        tipFrame(c, t); }
+      for (const m of fil) { filPose(m, c, t); m.integrate(0.35, 3); pinFil(m); if (out(m, c) < 0.1) { m.lengths(3); continue; } for (let it = 0; it < 3; it++) { m.lengths(3); for (let j = 2; j < NC; j++) hitBone(m, j, HER ? 0.0012 : -0.0045, cr.bone, 0.006); }
+        if (m.gr > 0.12) for (let j = 4; j < NC; j += 2) if (Math.hypot(m.p[j * 3] - cr.bm.x, m.p[j * 3 + 1] - cr.bm.y, m.p[j * 3 + 2] - cr.bm.z) < BONE_L / 2) { get(m.p, j, v0_).sub(cr.bm); v0_.addScaledVector(cr.bax, -v0_.dot(cr.bax)); if (v0_.length() < BONE_R + 0.006) hits++; } }
+      const gp = bare ? win(c, 4.9, 5.4, 7.0, 7.12) : grab(c); latch[0] = gp > 0.1 && (hits > 1 || latch[0]) && c < 7.5 ? 1 : 0;
+      if (latch[0]) { const f = 0.02 * sm(0.1, 0.3, gp) + 0.08 * sm(0.5, 1, gp), e = (NPc - 1) * 3, b = cr.bone.p, a = (NBN - 2) * 3; if (bare) { v1_.copy(F.H).sub(cr.bm); v1_.addScaledVector(cr.bax, -v1_.dot(cr.bax)).normalize().multiplyScalar(-CARRY).add(tip); } else v1_.copy(tip).addScaledVector(Tt, CARRY); v1_.lerp(v2_.copy(F.H).addScaledVector(F.T, SH + REACH + CARRY), bare ? 0.15 : 0.5).sub(cr.bm); for (let x = 0; x < 3; x++) { const d = v1_.getComponent(x) * f; b[a + x] += d; b[a + 3 + x] += d; main.p[e + x] -= d * 0.1; } }   // stuck on: the bone comes with it
       const op = blast(c), glug = 0.75 + 0.35 * Math.sin(t * 17) + 0.25 * n1(t * 9, sd), oo = Math.max(0, 0.55 + 0.45 * Math.sin(t * 2.3)) * (1 - clench(c)) * (c > S_OFF && c < 9.2 ? 1.7 : 1) * (c > 9.4 && c < 10.4 ? 0 : 1), sput = 0.35 * (gauss(c - 6.72, 0.03) + gauss(c - 7.04, 0.025));
-      const fl = Math.max(op * glug, sput); v5_.copy(ext(c) > 0.03 ? Tt : F.T); if (fl > 0.06) acid.step(M, v5_, fl, 1.9, 0.0155); else acid.step(v6_.copy(M).addScaledVector(UP, -0.006), v5_, oo, 0.12, 0.0052); },
+      const fl = Math.max(op * glug, sput); v5_.copy(ext(c) > 0.03 ? Tt : F.T); if (HER) v5_.addScaledVector(UP, -0.55).normalize(); if (fl > 0.06) acid.step(M, v5_, fl, 1.9, 0.0155); else acid.step(v6_.copy(M).addScaledVector(UP, -0.006), v5_, oo, 0.12, 0.0052); },
     draw(c, t) { const E = ext(c), ev = clamp(E / REACH, 0, 1), bl = bloom(c), h = 1 + 0.2 * win(c, 1.9, 3.3, 3.6, 4.6) + 0.14 * gauss(c - 7.0, 0.15) + 0.12 * win(c, 9.1, 9.6, 10, 10.7), rs = o.sheath ? 0.012 + 0.022 * sm(0, 0.25, ev) : 0.03, L = lip(c, t);
       if (o.sheath) { profile([[-0.03, 0.035, 0, 0, 0], [0, 0.0435, 0, 0, 0], [0.05, 0.053 * h, 0, 0.05, 0], [0.1, 0.069 * h, 1, 0.35, 0], [0.14, 0.064 * h, 1, 0.65, 0], [0.165, 0.05 * h, 1, 0.85, 0], [0.176, rs * 1.35, 1, 0.9, 0], [0.179, rs, 2, 0.4, 0.1], [0.17, rs * 0.92, 2, 0, 0.45], [0.13, rs * 0.7, 2, 0, 0.85], [0.09, 0, 2, 0, 1]], 34, prS);
       revolve(sheath, F, prS, 34, (j, th, pr) => { const ci = pr[6], tp = sm(5.5, 6.5, ci) * (1 - sm(8, 9, ci)); return [1 + 0.16 * (1 - ev) * Math.cos(6 * th + 0.5) * tp + 0.03 * Math.sin(2 * th + sd) * sm(2, 4, ci) * (1 - sm(5, 6, ci)), 0]; }, 1.1); }
-      tipFrame(c, t); acid.draw(M); const on = E > 0.006; prob.hide(!on); bud.hide(!on); hair.hide(!on || c < 3.5 || c > 9.6); if (!on) return;
+      tipFrame(c, t); acid.draw(M); const on = E > 0.006; prob.hide(!on); bud.hide(!on); if (hair) hair.hide(!on || c < 3.5 || c > 9.6); if (!on) return;
       // the proboscis: ribs fixed to its tip, so they roll out over the sheath's lip; the acid's bulge runs up it to the mouth
       const nb = NB, bp = sm(6.75, 7.1, c), run = c > S_ON && c < S_OFF ? ((c - S_ON) * 3.2) % 1 : -1; resample(main.p, NPc, nb);
-      skin(prob, nb, F.N, (j) => { const w = j / (nb - 1), a = E * (1 - w), rib = Math.max(0, Math.sin(a * TAU / 0.017 + 1.8 * Math.sin(a * 70 + sd))) ** 1.5 * (0.5 + 0.5 * Math.sin(a * 31 + 2 * sd)), r = lerp(0.031, 0.024, sm(0.1, 0.8, w)) * (1 + 0.26 * rib) * (1 + 0.12 * Math.sin(a * 45 + sd)) * (1 + (bp > 0 && bp < 1 ? 0.5 * gauss(w - bp, 0.13) : 0) + (run >= 0 ? 0.2 * gauss(w - run, 0.12) : 0)); return [lerp(rs * 0.92, r, sm(0, 0.12, w)), 4, 0.35 * sm(0, 0.15, w), 0, 1.4 + a]; }, (j, th) => [1 + 0.05 * Math.sin(2 * th + j * 0.4), 0]);
+      skin(prob, nb, F.N, (j) => { const w = j / (nb - 1), a = E * (1 - w), rib = Math.max(0, Math.sin(a * TAU / 0.017 + 1.8 * Math.sin(a * 70 + sd))) ** 1.5 * (0.5 + 0.5 * Math.sin(a * 31 + 2 * sd)), r = lerp(0.031, bare ? 0.029 : 0.024, sm(0.1, 0.8, w)) * (1 + 0.26 * rib) * (1 + 0.12 * Math.sin(a * 45 + sd)) * (1 + (bp > 0 && bp < 1 ? 0.5 * gauss(w - bp, 0.13) : 0) + (run >= 0 ? 0.2 * gauss(w - run, 0.12) : 0)); return [lerp(rs * 0.92, r, sm(0, 0.12, w)), 4, 0.35 * sm(0, 0.15, w), 0, 1.4 + a]; }, (j, th) => [1 + 0.05 * Math.sin(2 * th + j * 0.4), 0]);
       // the bud and its mouth: a rim that carries the filaments, a dished face, and a pursed ring of muscle in the middle, folded radially
       const g = lerp(0.62, 1, bl), ap = Math.min(L.ap, lerp(0.004, 1, bl)), po = L.pout, lo = Math.max(0.0165 + 0.002 * L.cl, ap + 0.0085), cs = Math.max(0.0085 - 0.002 * L.cl, ap + 0.0045);
+      if (bare) {   // a fat rolled collar, a ridged funnel, and the sphincter sunk at the bottom of it. Clamped on, the collar curls round the shaft
+        const hug = latch[0] * sm(5.1, 5.6, c), bx = cr.bax.dot(Nt), by = cr.bax.dot(Bt), cl = L.cl, fl = g * (1 + 0.1 * L.op - 0.07 * cl), lo2 = Math.max(0.018, ap + 0.0075), z = 0.018 + po * 1.3 - 0.006 * cl;
+        profile([[-0.02, 0.014, 4, 0, 0], [-0.004, 0.0285 * lerp(0.95, 1, bl), 4, 0.1, 0], [0.01, 0.032 * fl, 4, 0.1, 0], [0.024, 0.041 * fl, 4, 0.2, 0], [0.036, 0.0475 * fl, 4, 0.35, 0], [0.0435, 0.0455 * fl, 4, 0.4, 0], [0.0445, 0.0405 * fl, 4, 0.3, 0], [0.039, 0.036 * fl, 4, 0.1, 0.15], [0.03, 0.0325 * fl, 4, 0, 0.3], [0.022, 0.0305 * fl, 4, 0, 0.45], [0.014, 0.0275 * fl, 4, 0, 0.6],
+          [z - 0.001, lo2 * g + 0.002, 4, 0.1, 0.15], [z + 0.0045, (lo2 * 0.62 + 0.002) * g, 4, 0.3, 0.05], [z + 0.003, Math.max(0.0075 * g, ap + 0.003), 4, 0.2, 0.2], [z - 0.003, ap * 1.1 + 0.0004, 4, 0, 0.65], [z - 0.014, ap + 0.001, 4, 0, 0.95], [-0.008, ap * 0.7 + 0.002, 4, 0, 1], [-0.018, 0, 4, 0, 1]], 64, prB);
+        revolve(bud, { H: tip, T: Tt, N: Nt, B: Bt, roll: 0 }, prB, 56, (j, th, pr) => { const ci = pr[6], ring = sm(10.2, 11.3, ci) * (1 - sm(14.4, 15.6, ci)), rim = gauss(ci - 5, 1.6), fun = sm(6.5, 7.5, ci) * (1 - sm(9.6, 10.6, ci)), al = Math.cos(th) * bx + Math.sin(th) * by, fold = 0.7 * Math.cos(13 * th + 0.8 * Math.sin(3 * th + sd)) + 0.3 * Math.cos(7 * th + sd);
+          return [1 + (0.13 + 0.12 * cl) * (1 - 0.6 * L.op) * fold * ring + rim * (0.045 * Math.sin(5 * th + sd) + 0.03 * Math.cos(11 * th + t * 0.7)) + fun * (0.07 * Math.cos(9 * th + ci * 1.1) + 0.05 * Math.sin(ci * 5.5)), 0.003 * (1 - 0.5 * L.op) * fold * ring + rim * (0.003 * Math.sin(4 * th + t * 1.6 + sd) + hug * (0.018 * (1 - al * al) - 0.004))]; }, 1.4); return; }
       profile([[-0.02, 0.012, 4, 0, 0], [-0.004, 0.0235 * lerp(0.95, 1, bl), 4, 0.1, 0], [0.008, 0.029 * g, 4, 0.1, 0], [0.02, 0.0365 * g, 4, 0.2, 0], [0.03, 0.037 * g, 4, 0.3, 0], [0.0355, 0.032 * g, 4, 0.2, 0], [0.0335, 0.0255 * g, 4, 0, 0.2], [0.032, 0.0208 * g, 4, 0, 0.35], [0.037 + po, lo * g, 4, 0.1, 0.05], [0.0425 + po, (lo + cs) / 2 * g, 4, 0.25, 0], [0.0425 + po, cs * g, 4, 0.2, 0.08], [0.037 + po, ap * 1.1 + 0.0004, 4, 0, 0.55], [0.024, ap + 0.001, 4, 0, 0.9], [0.004, ap * 0.7 + 0.002, 4, 0, 1], [-0.012, 0, 4, 0, 1]], 56, prB);
       revolve(bud, { H: tip, T: Tt, N: Nt, B: Bt, roll: 0 }, prB, 56, (j, th, pr) => { const ci = pr[6], ring = sm(7, 8.4, ci) * (1 - sm(11.6, 13, ci)), rim = gauss(ci - 4, 1.1), fold = 0.72 * Math.cos(11 * th + 0.6 * Math.sin(3 * th + sd)) + 0.28 * Math.cos(6 * th + sd); return [1 + (0.09 + 0.1 * L.cl) * (1 - 0.6 * L.op) * fold * ring + 0.035 * rim * Math.cos(17 * th) + 0.03 * Math.sin(3 * th + sd) * rim, 0.0022 * (1 - 0.5 * L.op) * fold * ring]; }, 1.4);
       if (!hair.mesh.visible) return;
-      for (const m of fil) { const e = out(m, c), o = m.i * FR; resample(m.p, NC, FR); v2_.copy(Tt).multiplyScalar(0.3).addScaledVector(Nt, -Math.sin(m.an)).addScaledVector(Bt, Math.cos(m.an)); frames(TC, FR, TT, TN, TB, v2_);
+      for (const m of fil) { const e = out(m, c), o = m.i * FR; resample(m.p, NC, FR);
+        for (let j = 4; j < FR; j++) { v0_.subVectors(TC[j], cr.bm); const f = v0_.dot(cr.bax); if (Math.abs(f) > BONE_L / 2) continue; v0_.addScaledVector(cr.bax, -f); const d = v0_.length(), R = shaft(f) + 0.0012; if (d < R && d > 1e-5) TC[j].addScaledVector(v0_, R / d - 1); }     // drawn lying on the bone, never in it
+        v2_.copy(Tt).multiplyScalar(0.3).addScaledVector(Nt, -Math.sin(m.an)).addScaledVector(Bt, Math.cos(m.an)); frames(TC, FR, TT, TN, TB, v2_);
         for (let j = 0; j < FR; j++) { const w = j / (FR - 1), bead = gauss(w - 0.955, 0.035), r = e < 0.03 ? 0 : (lerp(0.0025, 0.0009, Math.pow(w, 0.6)) * (1 + 0.12 * Math.sin(w * 60 + m.i)) + 0.0013 * bead * sm(0.5, 1, e)) * (j === FR - 1 ? 0.15 : 1) * (1 + 0.5 * gauss(w, 0.06));
-          for (let k = 0; k < 7; k++) { const th = k / 7 * TAU, x = Math.cos(th) * r, y = Math.sin(th) * r, C = TC[j], N = TN[j], B = TB[j]; hair.set(o + j, k, C.x + N.x * x + B.x * y, C.y + N.y * x + B.y * y, C.z + N.z * x + B.z * y, 1.8 + w * m.L + m.i * 0.13, th, 4, 0.3 + 0.6 * w, 0, 0.005); } } }
+          for (let k = 0; k < HC; k++) { const th = k / HC * TAU, x = Math.cos(th) * r, y = Math.sin(th) * r, C = TC[j], N = TN[j], B = TB[j]; hair.set(o + j, k, C.x + N.x * x + B.x * y, C.y + N.y * x + B.y * y, C.z + N.z * x + B.z * y, 1.8 + w * m.L + m.i * 0.13, th, 4, 0.3 + 0.6 * w, 0, 0.005); } } }
       hair.finish(NF * FR); } };
 }
-CREATURES.crown = { label: 'Everter alone', make(cr) {
-  const E = everter(cr, { SH: 0.176, REACH: 0.31, sheath: true, back: [8.75, 0.5, 9.2, 10.1] }), sd = cr.seed;
-  return { P: 11, bulge: E.bulge, grip: E.grip, reset: E.reset, step: E.step,
-    phase: (c) => (c < 2.2 ? 'idle: oozing' : c < 3.5 ? 'everting' : c < 4.7 ? 'the filaments pour out' : c < 5.8 ? 'feeling for it' : c < 6.15 ? 'clinging: hauls it in' : c < E.S_ON ? 'the mouth clenches' : c < E.S_OFF ? 'spews' : c < 9.4 ? 'dribbles, filaments drawn in' : 'recover'),
+const EVW = (b) => (b ? ['the collar unfurls', 'nosing toward it', 'clamps on: hauls it in'] : ['the filaments pour out', 'feeling for it', 'clinging: hauls it in']);
+const crownOf = (bare) => ({ label: bare ? 'Bare everter' : 'Everter + filaments', make(cr) {
+  const W = EVW(bare), E = everter(cr, { bare, SH: 0.176, REACH: 0.31, sheath: true, back: [8.75, 0.5, 9.2, 10.1] }), sd = cr.seed;
+  const F = cr.F; return { held: () => E.latched() > 0, danger: (c) => 0.25 * sm(1.9, 2.4, c) * (1 - sm(9, 10.4, c)) + 0.35 * win(c, 3.3, 4.2, 8.6, 9.6) + 0.4 * win(c, 6.9, 7.12, 8.2, 8.8), face: (c) => [['wary', 1 - win(c, 2.2, 2.8, 9.6, 10.6)], ['shock', win(c, 2.2, 2.6, 3.6, 4.4)], ['terror', win(c, 3.6, 4.4, 5.3, 5.8) + win(c, 8.3, 8.6, 9.6, 10.6)], ['strain', win(c, 5.3, 5.7, 6.9, 7.1)], ['pain', win(c, 7, 7.15, 8.3, 8.6)]], eye: (o) => o.copy(F.H).addScaledVector(F.T, 0.1), P: 11, bulge: E.bulge, grip: E.grip, dbg: E.dbg, reset: E.reset, step: E.step,
+    phase: (c) => (c < 2.2 ? 'idle: oozing' : c < 3.5 ? 'everting' : c < 4.7 ? W[0] : c < 5.8 - 0.4 * bare ? W[1] : c < 6.15 ? W[2] : c < E.S_ON ? 'the mouth clenches' : c < E.S_OFF ? 'spews' : c < 9.4 ? 'dribbles, drawing in' : 'recover'),
     drive(c, t) { const idle = 1 - win(c, 1.8, 2.4, 9.6, 10.6), H = cr.H.copy(cr.home).addScaledVector(cr.fw, -0.02); H.addScaledVector(cr.side, (0.13 * Math.sin(t * 0.85 + sd) + 0.05 * Math.sin(t * 1.9)) * (0.12 + 0.88 * idle)); H.y += 0.05 * Math.sin(t * 0.7 + sd) - 0.03;
       E.stance(c); cr.cork = 0.035 + 0.035 * idle; cr.rollT = 0.35 * Math.sin(t * 0.8 + sd) * idle; },
     draw(c, t) { cr.fill.value = 0.35 + 0.6 * win(c, 2, 3.4, 8, 9.5); E.draw(c, t); } };
-} };
+} });
+CREATURES.crown = crownOf(false); CREATURES.bare = crownOf(true);
 
 /* ---- 3. SNARE (extra): no mouth at all, a long tapering whip with two rows of suckers. It slides past the bone, the curl runs down it
    from the point of contact, it winds on, squeezes in pulses, wrenches, and peels off sucker by sucker. ---- */
 CREATURES.snare = { label: 'Snare', make(cr) {
-  const P = 9, N = 34, LW = 0.74, F = cr.F, sd = cr.seed, whip = new Chain(cr, N, 0.3), S = new Surf(96, 22, cr.mat, cr.grp), cups = new Inst(cupGeo, cr.mat, 80, cr.grp), inn = vArr(N), touch = cr.alloc(1);
+  const P = 9, N = 34, LW = 0.74, F = cr.F, sd = cr.seed, whip = new Chain(cr, N, 0.3), S = new Surf(96, 22, cr.mat, cr.grp), cups = new Inst(cupGeo, cr.mat, 80, cr.grp), inn = vArr(N), touch = cr.alloc(1), coil = cr.alloc(1);
   const rad = (s) => lerp(0.043, 0.0065, Math.pow(s, 0.8)), wind = (c, s) => sm(3.5 + 1.0 * s, 4.1 + 1.0 * s, c) * (1 - sm(7.25 - 0.8 * s, 7.6 - 0.8 * s, c));
   const pose = (c, t) => { const idle = 1 - win(c, 1.9, 2.6, 7.6, 8.7), app = win(c, 2.4, 3.4, 7.1, 7.9), sq = win(c, 5.0, 5.2, 6.7, 6.9) * (0.5 + 0.5 * Math.sin(c * TAU * 1.6)), ax = v1_.copy(UP).lerp(cr.bax, app).normalize(), d = v2_.copy(cr.fw).addScaledVector(ax, -cr.fw.dot(ax)).normalize(), side = v3_.crossVectors(ax, d);
     // contact point beside the bone when it goes for it; its own place when it idles
-    const Kp = v4_.copy(F.H).addScaledVector(F.T, 0.18); v5_.copy(cr.bm).addScaledVector(side, BONE_R + 0.026).addScaledVector(ax, -0.075); v5_.lerp(v0_.copy(F.H).addScaledVector(F.T, 0.25), 0.75 * win(c, 4.7, 5.2, 6.6, 6.9)); Kp.lerp(v5_, app); const s0 = 0.27, D = Math.max(0.05, Kp.distanceTo(F.H));
+    const Kp = v4_.copy(F.H).addScaledVector(F.T, 0.18); v5_.copy(cr.bm).addScaledVector(side, BONE_R + 0.026).addScaledVector(ax, -0.075); v5_.lerp(v0_.copy(F.H).addScaledVector(F.T, 0.25), (HER ? 0.12 : 0.75) * win(c, 4.7, 5.2, 6.6, 6.9)); Kp.lerp(v5_, app); const s0 = 0.27, D = Math.max(0.05, Kp.distanceTo(F.H));
     let bend = 0; const ds = LW * (1 - s0) / (N - 1 - Math.round(s0 * (N - 1))), i0 = Math.round(s0 * (N - 1)), sgn = -1; let px = Kp.x, py = Kp.y, pz = Kp.z;
     for (let i = 0; i < N; i++) { const s = i / (N - 1);
       if (i <= i0) { const f = i / i0, a = 1 - f, D1 = D * 0.4; ['x', 'y', 'z'].forEach((e, q) => { whip.g[i * 3 + q] = F.H[e] * (a * a * a + 3 * a * a * f) + F.T[e] * D1 * 3 * a * a * f + (Kp[e] - d[e] * D1) * 3 * a * f * f + Kp[e] * f * f * f; }); inn[i].copy(side).multiplyScalar(-1).lerp(UP, 0).addScaledVector(UP, -1.2 * (1 - f)).normalize(); }
@@ -375,16 +405,17 @@ CREATURES.snare = { label: 'Snare', make(cr) {
         inn[i].copy(side).multiplyScalar(ca * sgn).addScaledVector(d, -sa * sgn); }
       whip.k[i] = lerp(30, 12, s) * (1 + 1.1 * wind(c, s)); whip.w[i] = i < 2 ? 0 : 1; } whip.restFromPose(whip.rest[0] ? 20 : 0); };
   cr.strand((o) => get(whip.p, 12, o), (o) => o.copy(cr.bm).addScaledVector(cr.bax, -0.04), 0.0036, 0.09); cr.strand((o) => get(whip.p, 20, o), (o) => o.copy(cr.bm).addScaledVector(cr.bax, 0.05), 0.0032, 0.07); cr.strand((o) => get(whip.p, 28, o), (o) => o.copy(cr.bm), 0.0028, 0.06);
-  return { P, bulge: (c) => (c > 5 && c < 6.9 ? [((c - 5) * 0.9) % 1, 0.45] : null),
+  return { held: () => touch[0] > 2, danger: (c) => 0.3 * sm(2.2, 2.8, c) * (1 - sm(7.8, 8.8, c)) + 0.3 * win(c, 3.4, 4, 7, 7.8) + 0.3 * win(c, 5, 5.3, 6.7, 7.2), face: (c) => [['wary', 1 - win(c, 2.4, 2.9, 7.7, 8.7)], ['shock', win(c, 2.4, 2.8, 3.8, 4.6)], ['terror', win(c, 3.8, 4.6, 5, 5.3) + win(c, 6.8, 7.1, 7.7, 8.7)], ['strain', win(c, 5, 5.3, 6.8, 7.1)]], eye: (o) => o.copy(F.H).addScaledVector(F.T, 0.1), P, bulge: (c) => (c > 5 && c < 6.9 ? [((c - 5) * 0.9) % 1, 0.45] : null),
     grip() { let n = 0; for (let j = 6; j < N; j++) { get(whip.p, j, v0_).sub(cr.bm); const a = clamp(v0_.dot(cr.bax), -BONE_L / 2, BONE_L / 2); if (v0_.addScaledVector(cr.bax, -a).length() < BONE_R + rad(j / (N - 1)) + 0.012) n++; } return n; },
     phase: (c) => (c < 2.4 ? 'idle: tasting the air' : c < 3.6 ? 'slides past it' : c < 5 ? 'winding on' : c < 6.8 ? 'squeeze and wrench' : c < 7.7 ? 'peeling off' : 'recover'),
-    drive(c, t) { const idle = 1 - win(c, 1.9, 2.6, 7.6, 8.7), app = win(c, 2.4, 3.4, 7.1, 7.9), yank = win(c, 5.3, 5.5, 6.5, 6.8), H = cr.H.copy(cr.home).addScaledVector(cr.fw, 0.08 + 0.17 * app - 0.2 * yank - 0.1 * yank * Math.sin(c * TAU * 1.6)); H.addScaledVector(cr.side, 0.13 * Math.sin(t * 0.8 + sd) * (0.15 + 0.85 * idle) + 0.05 * app + 0.12 * yank * Math.sin(c * TAU * 0.8)); H.y += 0.05 * Math.sin(t * 0.7 + sd) * idle;
+    drive(c, t) { const idle = 1 - win(c, 1.9, 2.6, 7.6, 8.7), app = win(c, 2.4, 3.4, 7.1, 7.9), yank = win(c, 5.3, 5.5, 6.5, 6.8) * (HER ? 0.35 : 1), H = cr.H.copy(cr.home).addScaledVector(cr.fw, 0.08 + 0.17 * app - 0.2 * yank - 0.1 * yank * Math.sin(c * TAU * 1.6) - (HER ? 0.1 * app : 0)); H.addScaledVector(cr.side, 0.13 * Math.sin(t * 0.8 + sd) * (0.15 + 0.85 * idle) + 0.05 * app + 0.12 * yank * Math.sin(c * TAU * 0.8)); H.y += 0.05 * Math.sin(t * 0.7 + sd) * idle;
       cr.aim.copy(cr.fw).addScaledVector(UP, -0.15 - 0.1 * idle).normalize(); cr.quick = 10; cr.K = 1 + 0.6 * yank; cr.cork = 0.05; cr.rollT = 0; },
     reset() { pose(0, 0); whip.init(); },
     step(c, t) { pose(c, t); whip.integrate(0.5, 1); for (let i = 0; i < 2; i++) { get(whip.g, i, v0_); put(whip.p, i, v0_); } let lst = [];
       for (let it = 0; it < 4; it++) { whip.lengths(2); lst = []; for (let i = 6; i < N; i++) { const s = i / (N - 1); if (hitBone(whip, i, rad(s) * 0.92, cr.bone) > 0 && wind(c, s) > 0.7) lst.push([whip, i]); }
         if (it % 2) for (let i = 8; i < N; i++) for (let j = i + 5; j < N; j++) hitPair(whip, i, whip, j, (rad(i / (N - 1)) + rad(j / (N - 1))) * 0.9); }
-      touch[0] = lst.length; if (lst.length > 4) cr.hold(lst, 0.55, 0.4);
+      touch[0] = lst.length; if (HER) { if (c < 4.4 || c > 6.8) coil[0] = 0; else if (lst.length > 2) coil[0] = 1; if (coil[0]) { touch[0] = 9; const wr = []; for (let i = 13; i < 25; i++) wr.push([whip, i]); cr.hold(wr, 0.78, 0.35 * sm(4.4, 4.9, c)); } }     // round her wrist the whole turn holds: she cannot slide out of it
+      else if (lst.length > 4) cr.hold(lst, 0.55, 0.4);
       if (Math.floor(t * 1.5) !== Math.floor((t - DT) * 1.5)) cr.drip(get(whip.p, 16, v3_).addScaledVector(UP, -0.02), v4_.set(0, 0, 0), 0.004); },
     draw(c, t) { cr.fill.value = 0.35; pose(c, t); const sq = win(c, 5.0, 5.2, 6.7, 6.9); resample(whip.p, N, 96); const R = (s) => rad(s) * (1 + sq * 0.16 * Math.sin(s * 22 - c * 11) * (1 - s) * sm(0.1, 0.3, s));
       skin(S, 96, UP, (j) => { const s = j / 95; return [R(s) * (1 + 0.16 * gauss(s - 0.02, 0.022) - 0.25 * (1 - sm(0, 0.012, s))) * Math.sqrt(clamp((1 - s) / 0.02, 0, 1)) + 0.0002, s < 0.3 ? 0 : 1, 0.1 + 0.6 * s, 0, 1.1 + s * LW]; }, (j, th) => [1 + 0.05 * Math.sin(3 * th + j * 0.3) * (1 - j / 95), 0]);
@@ -394,12 +425,13 @@ CREATURES.snare = { label: 'Snare', make(cr) {
 } };
 
 /* ================= the page ================= */
-const KINDS = ['jaw', 'crown', 'snare'], one = {}, trio = [], $ = (id) => document.getElementById(id);
-const solo = (k) => one[k] || (one[k] = new Creature(k, 0, 3)), three = () => { if (!trio.length) KINDS.forEach((k, i) => trio.push(new Creature(k, -0.62 + i * 0.62, 5 + i * 2))); return trio; };
+const KINDS = ['jaw', 'jawbare', 'crown', 'bare', 'snare'], TRIO = ['jaw', 'bare', 'snare'], one = {}, trio = [], $ = (id) => document.getElementById(id);
+const solo = (k) => { const id = k + (HER ? '+' : ''); return one[id] || (one[id] = new Creature(k, 0, 3)); }, three = () => { if (!trio.length) TRIO.forEach((k, i) => trio.push(new Creature(k, -0.62 + i * 0.62, 5 + i * 2))); return trio; };
 let design = 'jaw', light = 'stomach', t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, speed = 1, last = null, updMs = 0;
-const VIEW1 = { tx: 0, ty: 0.98, tz: -0.98, az: 0.95, el: 0.1, dist: 1.4 }, VIEW3 = { tx: 0, ty: 0.98, tz: -1.15, az: 0.24, el: 0.2, dist: 2.8 }, view = { ...VIEW1 };
+const VIEW1 = { tx: 0, ty: 0.98, tz: -0.98, az: 0.95, el: 0.1, dist: 1.4 }, VIEWH = { tx: 0, ty: 1.1, tz: -0.8, az: 1.75, el: 0.05, dist: 2.75 }, VIEW3 = { tx: 0, ty: 0.98, tz: -1.15, az: 0.24, el: 0.2, dist: 2.8 }, view = { ...VIEW1 };
 const act = () => (design === 'all' ? three() : [solo(design)]);
-function applyDesign() { const on = act(); for (const s of [...Object.values(one), ...trio]) s.grp.visible = on.includes(s); Object.assign(view, design === 'all' ? VIEW3 : VIEW1); if (canvas.clientWidth < canvas.clientHeight) { view.dist *= 2.1; view.ty -= 0.15; view.tz -= 0.15; }
+function setTarget(her) { if (her && !GIRL) return; HER = her; lamp.position.set(...(her ? [1.5, 2.2, -1.5] : [0.9, 1.9, 1.3])); lamp.intensity = her ? 2.6 : 3; BONE_L = her ? 0.25 : 0.27; BONE_R = her ? 0.036 : 0.019; if (her && design === 'all') design = 'jaw'; $('tB').classList.toggle('on', !her); $('tH').classList.toggle('on', her); $('tB').setAttribute('aria-pressed', !her); $('tH').setAttribute('aria-pressed', her); applyDesign(); }
+function applyDesign() { if (design === 'all' && HER) return setTarget(false); const on = act(); for (const s of [...Object.values(one), ...trio]) s.grp.visible = on.includes(s); Object.assign(view, design === 'all' ? VIEW3 : HER ? VIEWH : VIEW1); if (canvas.clientWidth < canvas.clientHeight) { view.dist *= HER ? 1.75 : 2.1; view.ty += HER ? 0.25 : -0.15; view.tz -= 0.15; }
   document.querySelectorAll('#designs button').forEach((b) => { b.classList.toggle('on', b.dataset.d === design); b.setAttribute('aria-pressed', b.dataset.d === design); }); $('notes').innerHTML = NOTES[design] || ''; $('scrub').max = on[0].P; }
 function applyLight() { stomachL.visible = wall.visible = light === 'stomach'; litL.visible = light === 'lit'; scene.background = new THREE.Color(light === 'stomach' ? 0x050203 : 0x5d5f63); U.uSSS.value = light === 'stomach' ? 0.16 : 0.07; $('litS').classList.toggle('on', light === 'stomach'); $('litL').classList.toggle('on', light === 'lit'); }
 function update() { const t0 = performance.now(); U.uTime.value = t; let im = null, i2 = null; for (const s of act()) { s.seek(t); s.draw(t); if (!im || s.st[5] > im[5]) { i2 = im; im = s.st; } else i2 = s.st; }
@@ -410,7 +442,8 @@ function render() { resize(); placeCam(); renderer.render(scene, cam); }
 function tick(now) { if (last != null && playing) t += Math.min(0.1, (now - last) / 1000) * speed; last = now; update(); render(); const s = act()[0], c = t % s.P;
   $('phase').textContent = (design === 'all' ? 'all three' : s.head.phase(c)) + '  ' + c.toFixed(1) + ' s'; if (playing) $('scrub').value = c.toFixed(2); $('stats').textContent = (renderer.info.render.triangles / 1000).toFixed(0) + 'k tris · ' + renderer.info.render.calls + ' draws · physics + mesh ' + updMs.toFixed(1) + ' ms'; if (!window.TNC_HEADLESS) requestAnimationFrame(tick); }
 const NOTES = /*NOTES*/{};
-for (const [d, label] of [...KINDS.map((k) => [k, CREATURES[k].label]), ['all', 'All three']]) { const b = document.createElement('button'); b.textContent = label; b.dataset.d = d; b.onclick = () => { design = d; applyDesign(); }; $('designs').appendChild(b); }
+for (const [d, label] of [...KINDS.map((k) => [k, CREATURES[k].label]), ['all', 'Three at once']]) { const b = document.createElement('button'); b.textContent = label; b.dataset.d = d; b.onclick = () => { design = d; applyDesign(); }; $('designs').appendChild(b); }
+$('tB').onclick = () => setTarget(false); $('tH').onclick = () => setTarget(true);
 $('litS').onclick = () => { light = 'stomach'; applyLight(); }; $('litL').onclick = () => { light = 'lit'; applyLight(); };
 const setPlay = (p) => { playing = p; $('play').textContent = p ? 'Pause' : 'Play'; }; $('play').onclick = () => setPlay(!playing); setPlay(playing);
 $('spd').onclick = () => { speed = speed === 1 ? 0.5 : speed === 0.5 ? 0.25 : 1; $('spd').textContent = (speed === 1 ? '1' : speed === 0.5 ? '½' : '¼') + '×'; };
@@ -428,7 +461,7 @@ canvas.addEventListener('pointermove', (e) => { const p = ptrs.get(e.pointerId);
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); view.dist = clamp(view.dist * Math.exp(e.deltaY * 0.001), 0.2, 6); }, { passive: false });
 window.addEventListener('keydown', (e) => { if (e.target.closest && e.target.closest('button,input')) return; if (e.key === ' ') { e.preventDefault(); setPlay(!playing); } if (e.key === 'p') $('poke').click(); });
 /* the hook the clip renderer and the checks drive */
-window.TNC = { setDesign(d) { design = d; applyDesign(); }, setLight(l) { light = l; applyLight(); }, setTime(x) { playing = false; t = x; update(); }, setView(v) { Object.assign(view, v); }, render() { render(); return renderer.info.render.triangles; }, creature: () => act()[0], TUNE, grip: () => act()[0].head.grip(),
+window.TNC = { setTarget, ready: () => Promise.all(girlParts.wait || []), setDesign(d) { design = d; applyDesign(); }, setLight(l) { light = l; applyLight(); }, setTime(x) { playing = false; t = x; update(); }, setView(v) { Object.assign(view, v); }, render() { render(); return renderer.info.render.triangles; }, creature: () => act()[0], TUNE, grip: () => act()[0].head.grip(),
   bench(d, n = 120) { this.setDesign(d); t = 20; update(); const t0 = performance.now(); for (let i = 1; i <= n; i++) { t = 20 + i / 60; update(); } const ms = (performance.now() - t0) / n; render(); return { ms: +ms.toFixed(2), tris: renderer.info.render.triangles, draws: renderer.info.render.calls, state: act()[0].top }; } };
 applyDesign(); applyLight(); if (!window.TNC_HEADLESS) requestAnimationFrame(tick);
 })();
