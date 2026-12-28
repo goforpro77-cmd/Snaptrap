@@ -435,3 +435,24 @@ ps1 and detailed (tentacles 0). Clip: `docs/img/r20/end/b22_breathing_109.9-112.
 Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 118.9, 119.4, 120.0; bone_turn 116 .. 122: 0 on ps1 and detailed;
 clip_check 116 .. 122: 0 bad steps on ps1 and detailed, tentacles 0.
 Clip: `docs/img/r20/end/b23_burn-forearm_118.6-120.3_ps1_before-after.mp4`.
+
+## Batch 24: acted beats in the still stretches; breathing x 1.5 at her shoulders and head
+
+12dz evsAct (new, one call in the sequence's pose wrapper, before evsBreathe); each beat eased, pure in t:
+- **Breathing** x 1.5, moved to her shoulders and head: the rig has no collar bones, so her trunk rocks back a little on each breath (lifting
+  her shoulders), her arms ride up 1.6 cm with it and her head lifts (0.075 rad).
+- **107 .. 109.4, under the rearing everter**: she presses back and down by degrees (hips 3.5 cm, knees giving) and her right hand creeps
+  16 cm up the wall beside her for purchase. Her head already tracks its mouth.
+- **110 .. 112.4, the near-brush: only the flinch is in** (0.15 s as it weaves closest: chin down, back curled, eyes shut). The turn of her
+  face 14 degrees further from B, the chin tuck and the far hand coming up were built and TAKEN OUT: that close-up's lens and B's mouth
+  both follow her live head. With the turn, B's mouth came down onto her head and then left the frame; with the tuck and the hand alone,
+  B's head crossed the lens at 112.9. It needs the shot's owner (acid18) to let her head lead; the code's place is marked in evsAct.
+- **The cower**: her arms tighten over her head on each wind-up (A's, then B's).
+- **117 .. 117.9, under the deluge**: beaten down a little further by its weight, then one shudder (deluge + 1.25).
+- **120.3 .. 121.8**: the arm she held out comes in: both hands to her left forearm, curled over it; let go 0.3 s before the clench,
+  whose throw of her arms is as before.
+Looked at on the DETAILED model too (4 fps pass, 106.9 .. 122.4): the same beats read; nothing through anything.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 108.0, 111.2, 114.0, 117.6, 120.8; bone_turn 104 .. 123: 0 mid-shot on ps1
+and detailed; clip_check 104 .. 123: 0 bad steps on ps1 and detailed, tentacles 0.
+Clips: `b24_rear-press-back_107.0-110.0_ps1_before-after.mp4`, `b24_deluge-burn-cradle_116.4-122.2_ps1_before-after.mp4`,
+`b24_acted-beats_106.9-122.4_detailed_4fps.mp4` (docs/img/r20/end/).
