@@ -452,3 +452,9 @@ Bench, low-poly, 4x, interleaved off/off/on/on: gullet 26-44 s 15.1, 16.9 -> 18.
 Stills taken ON skipped frames after 70 ms ticks at 32-110 s, against the same frames with it off: no gap or cut-through seen. Not
 checked: motion at real speed (a one-frame-old wall can swim against her in motion, which stills do not show), and clip_check, whose
 own stepping never skips. Off: the path is the old one (seek_test OK; phone off against dev 0.000%).
+
+qa20's test of the experiment (every frame, on against off): the inner wall was 25-45% darker on each skipped frame in every shot from
+inside the tube. Cause: the lens light is reset to its base before the gut pass on every frame and the gut pass raises it; on a
+skipped frame it stayed at its base (0.30 for 0.57). Fix: the lights the gut pass changes keep what it last gave them on skipped
+frames (intensity, colour, visibility, place). Compared again frame by frame, on against off: the light 0.54 / 0.57, no other value
+of a light or a material differs but the remains' tint, a frame old.

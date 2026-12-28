@@ -473,7 +473,7 @@ const SCENE_DT_MAX = 0.2; let wasPlaying = false;
 /* (mob20 batch 16, phone mode) what this phone really played at: frame time gathered per film second while playing; the run report shows
    the mean by part of the film and the slowest second, so a real phone's numbers can be read off its end card (window.__st.fps() too) */
 const PFS = { ms: [], n: [] };
-const PH_HALF = PHONE.on && (() => { try { return localStorage.getItem("snaptrap-phone-half") === "on"; } catch (e) { return false; } })(), PH_HALF_ST = { t: null, k: "", skipped: 0 };
+const PH_HALF = PHONE.on && (() => { try { return localStorage.getItem("snaptrap-phone-half") === "on"; } catch (e) { return false; } })(), PH_HALF_ST = { t: null, k: "", skipped: 0, car: [], lights: null };
 function pfsReport() { const parts = [["open", 0, 24], ["gullet", 24, 62], ["stomach", 62, 122], ["end", 122, 1e9]], out = []; let worst = null;
   for (const [nm, a, b] of parts) { let ms = 0, n = 0; for (let k = a; k < Math.min(b, PFS.ms.length); k++) if (PFS.n[k]) { ms += PFS.ms[k]; n += PFS.n[k]; } if (n >= 5) out.push([nm, Math.round(1000 * n / ms)]); }
   for (let k = 0; k < PFS.ms.length; k++) if (PFS.n[k] >= 2) { const f = 1000 * PFS.n[k] / PFS.ms[k]; if (!worst || f < worst[0]) worst = [f, k]; }
@@ -535,8 +535,12 @@ function frameBody(now, force) {
   pitAnim(t); if (END20) armCalm(t, true);
   /* (mob20 batch 17, EXPERIMENT, phone mode, "snaptrap-phone-half" = "on", default off: the whole gut pass (walls, tentacles, ropes) on every
      other rendered frame while playing; on the frames between, last frame's buffers stand: she is drawn against a wall one frame old) */
-  if (PH_HALF && playing && (FRAME_N & 1) && PH_HALF_ST.t !== null && t > PH_HALF_ST.t && t - PH_HALF_ST.t < 0.12 && PH_HALF_ST.k === String(escapeAt) + branch) PH_HALF_ST.skipped++;
-  else { gutAnim(t, real); PH_HALF_ST.t = t; PH_HALF_ST.k = String(escapeAt) + branch; }
+  if (PH_HALF && playing && (FRAME_N & 1) && PH_HALF_ST.t !== null && t > PH_HALF_ST.t && t - PH_HALF_ST.t < 0.12 && PH_HALF_ST.k === String(escapeAt) + branch) { PH_HALF_ST.skipped++;
+    for (const c of PH_HALF_ST.car) { c.L.intensity = c.i; c.L.visible = c.v; c.L.color.setHex(c.c); c.L.position.fromArray(c.p); } }   // (qa20: the lights the gut pass sets over what the pit pass left (the lens light: reset to its base before it every frame) keep what it last gave them: without this the inner wall was 25-45% darker on every skipped frame)
+  else if (PH_HALF) { const LS = PH_HALF_ST.lights || (PH_HALF_ST.lights = (() => { const a = []; scene.traverse((o) => { if (o.isLight) a.push(o); }); return a; })()), B = LS.map((L) => [L.intensity, L.visible, L.color.getHex(), L.position.x, L.position.y, L.position.z]);
+    gutAnim(t, real); PH_HALF_ST.t = t; PH_HALF_ST.k = String(escapeAt) + branch; PH_HALF_ST.car.length = 0;
+    LS.forEach((L, i) => { const b = B[i]; if (L.intensity !== b[0] || L.visible !== b[1] || L.color.getHex() !== b[2] || L.position.x !== b[3] || L.position.y !== b[4] || L.position.z !== b[5]) PH_HALF_ST.car.push({ L, i: L.intensity, v: L.visible, c: L.color.getHex(), p: L.position.toArray() }); }); }
+  else gutAnim(t, real);
   dreadLight(t); hzFrame(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
