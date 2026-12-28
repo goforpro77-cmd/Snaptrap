@@ -19362,7 +19362,21 @@ const sm = (a, b, x) => sst((x - a) / (b - a)), lerp = (a, b, f) => a + (b - a) 
 function hash(i, s) { let h = (Math.imul(i | 0, 374761393) + Math.imul((s | 0) + 7, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 function n1(x, s) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hash(i, s), hash(i + 1, s), u) * 2 - 1; }
 const s2l = (h) => new THREE.Color(h).convertSRGBToLinear();
-const U = { uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 }, uAcidK: { value: 0 } };   // (uAcidK: r18d batch 9, 12dz SPW_LIT: the acid's own amber glow, for the everter's spit; 0 = as before)   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
+/* fix18 r21 (the user: "the quality on the spewers is way lower than the lab you did"): SPW_LAB (snaptrap-spwlab, default on; off = v41.06):
+   the heads in the lab's own look. Detailed: the lab's material (Physical, roughness from the shader, clearcoat 0.6 / 0.22) and the lab's
+   tone curve and sRGB encoding on the head's own pixels (the film draws linear with no curve, so the head's s2l colours came out ~2.4x dark in
+   the mid-tones). PS1: Phong kept (faceted, no bump), the same curve, a broad warm sheen, not the x0.55 darkening */
+const SPW_LAB = (() => { try { return localStorage.getItem("snaptrap-spwlab") !== "off"; } catch (e) { return true; } })();
+const LAB_OUT = `
+vec3 spwRRT(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+uniform vec3 uLab;
+vec3 spwLabOut(vec3 c) {
+  const mat3 AI = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+  const mat3 AO = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+  c = clamp(AO * spwRRT(AI * (c * (uLab.x / 0.6))), 0.0, 1.0); c = pow(c, vec3(uLab.y)) * (1.0 + uLab.z);   // (y > 1: the darks deepened against the VHS lift, no clipping; z: a gain)
+  return mix(c * 12.92, 1.055 * pow(c, vec3(0.41667)) - 0.055, step(0.0031308, c)); }
+`;
+const U = { uLab: { value: new THREE.Vector3(PS ? 0.32 : 0.5, 1.2, 0.0) }, uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 }, uAcidK: { value: 0 } };   // (uAcidK: r18d batch 9, 12dz SPW_LIT: the acid's own amber glow, for the everter's spit; 0 = as before)   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
 const NOISE = `
 float h3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -19453,21 +19467,26 @@ const ACID_COLOR = `{
 
 /* the film's version of the concept's shader patch: Phong (its lights), the gloss set per fragment (specularStrength from the shader's
    roughness), the bump (not on ps1), a warm rim off the dark roof, and the highlight kept warm whatever gel lights it (12dz SPR_GLINT) */
-function patchCommon(sh, pars, color, tube, rim) {
-  sh.uniforms.uTime = U.uTime; sh.uniforms.uSSS = U.uSSS; sh.uniforms.uRimK = U.uRimK; sh.uniforms.uAcidK = U.uAcidK;
+function patchCommon(sh, pars, color, tube, rim, lab) {
+  sh.uniforms.uLab = U.uLab; sh.uniforms.uTime = U.uTime; sh.uniforms.uSSS = U.uSSS; sh.uniforms.uRimK = U.uRimK; sh.uniforms.uAcidK = U.uAcidK;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (tube ? 'varying vec3 vSt; varying vec3 vX;' : VERT_PARS))
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (tube ? 'vSt = vec3(uv.y, uv.x * 6.2831853, 5.0); vX = vec3(0.0, uv.y * 0.3, 0.01);' : 'vSt = aSt; vX = aX;'));
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec3 vX; uniform float uTime; uniform float uSSS; uniform float uRimK; uniform float uAcidK;\n' + NOISE + pars)
-    .replace('#include <color_fragment>', '#include <color_fragment>\n' + color + (PS && rim ? '\ndiffuseColor.rgb *= 0.55;' : ''))   // (ps1: its flat light lit flesh candy pink; as 12dz's classic stalk)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec3 vX; uniform float uTime; uniform float uSSS; uniform float uRimK; uniform float uAcidK;\n' + NOISE + (lab ? LAB_OUT : '') + pars)
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + color + (PS && rim && !lab ? '\ndiffuseColor.rgb *= 0.55;' : ''))   // (ps1: its flat light lit flesh candy pink; as 12dz's classic stalk)
     .replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nspecularStrength = clamp(1.3 - 1.7 * gRough, 0.04, 1.0);')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (PS ? '' : 'normal = perturbN(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)) * gBump, faceDirection);'))
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gSSS;' + (rim ? '\ntotalEmissiveRadiance += vec3(0.5, 0.2, 0.13) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6) * 0.5 * uRimK * diffuseColor.rgb;' : ''))
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gSSS;' + (rim ? '\ntotalEmissiveRadiance += ' + (lab ? 'vec3(0.62, 0.16, 0.2) * 1.3' : 'vec3(0.5, 0.2, 0.13)') + ' * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.6) * 0.5 * uRimK * diffuseColor.rgb;' : ''))
     .replace('#include <aomap_fragment>', 'reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(0.95, 0.76, 0.55);\n#include <aomap_fragment>');
+  if (lab) sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = spwLabOut(gl_FragColor.rgb);\n#include <tonemapping_fragment>')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = gRough;')
+    .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\nmaterial.specularShininess = 14.0; material.specularColor = vec3(0.3, 0.24, 0.21);')   // (ps1: the lab's broad sheen, whatever 16a/16b set)
+    .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef CLEARCOAT\nclearcoatNormal = normalize(mix(clearcoatNormal, normal, 0.85));\n#endif');
 }
 const phong = (o) => new THREE.MeshPhongMaterial(Object.assign({ color: 0xffffff, specular: 0x8c6e6e, shininess: PS ? 10 : 60, side: THREE.DoubleSide }, o));
 function fleshMat(fill) {
-  const m = phong({}); m.extensions = { derivatives: true };
-  chainShader(m, 'sphflesh', (sh) => { sh.uniforms.uFill = fill; patchCommon(sh, 'uniform float uFill; float gH, gRough, gBump; vec3 gSSS;\n', FLESH_COLOR, false, true); });
+  const m = SPW_LAB && !PS ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.22, side: THREE.DoubleSide })
+    : phong({}); m.extensions = { derivatives: true };
+  chainShader(m, SPW_LAB ? 'sphfleshL' : 'sphflesh', (sh) => { sh.uniforms.uFill = fill; patchCommon(sh, 'uniform float uFill; float gH, gRough, gBump; vec3 gSSS;\n', FLESH_COLOR, false, true, SPW_LAB); });
   return m;
 }
 const acidMk = (tube, film) => { const m = phong({ specular: 0xb09070, shininess: PS ? 10 : 90, transparent: true, side: THREE.FrontSide }); m.extensions = { derivatives: true }; m.depthWrite = !film;
@@ -19914,7 +19933,7 @@ function frame(sp, c, t, PC, PR, n, BG, k) {
   sp.Mw.copy(sp.M).multiplyScalar(k).add(sp.g.position);
 }
 function hide(sp) { sp.g.visible = sp.w.visible = false; }
-return { mk, frame, hide, U, MATS, acidMat, acidTube, acidFilm, mucusMat, Surf, hash, n1, S0, S1 };
+return { mk, frame, hide, U, MATS, LAB: SPW_LAB, acidMat, acidTube, acidFilm, mucusMat, Surf, hash, n1, S0, S1 };
 })();
 /* ===== 12dz_sprayers.js ===== */
 /* ---------- round 18 (session "acid18"): the sprayers, the stomach from her landing to the dark ----------
@@ -20301,6 +20320,30 @@ function spwLights(t) {
   _kW.copy(_kH).addScaledVector(_kC, -1.0).sub(STO).normalize(); sprWall(_kW, t, _kW);   // (the wall behind the head, seen past it from the lens)
   if (SPW_GLOW) SPW_GLOW.p.value.copy(_kW);
   spwWallL.position.copy(_kW).lerp(STO, 0.5 / Math.max(0.6, _kW.distanceTo(STO))).add(new V(0, 0.1, 0));
+}
+/* fix18 r21 (12dy SPW_LAB, the lab's look): the lab's lights on the head the lens is on. A warm-white key SPOT (the lab's lamp: 1.6 m off,
+   from the stomach's middle and above, a fixed world direction, so a cut never swings it; its cone sized to the head, so her face stays out
+   of it). spwKeyL stays as it was (it lights her too: her look unchanged); the lab's red rim is 12dy's shader rim, in the lab's red. The head is the largest on screen (>= 6% of frame
+   height, full at 12%), kept for the whole shot; the light eases with that size, never steps. Ps1 and detailed both */
+const SPW_LABL = !!spwKeyL && !!SPHD.LAB, spwLabK = SPW_LABL ? new THREE.SpotLight(0xffe8dc, 0, 5, 0.3, 0.7, 1.6) : null;
+if (spwLabK) scene.add(spwLabK, spwLabK.target);
+const _lb9A = new V(), _lb9B = new V(), SPW_LABS = { shot: null, i: -1, dir: new V(0, 1, 0) };
+function spwLabSize(i) { const st = SPW_ST[i]; if (!st.on) return 0; _lb9A.copy(st.H).applyMatrix4(cam.matrixWorldInverse); if (_lb9A.z > -0.05) return 0;
+  _lb9B.copy(st.H).project(cam); if (Math.abs(_lb9B.x) > 1.2 || Math.abs(_lb9B.y) > 1.2) return 0;
+  return (0.2 * (st.k || 1)) / (-_lb9A.z * Math.tan(cam.fov * Math.PI / 360)); }   // (fraction of frame height, roughly: the head's ~0.2 m bulb)
+function spwLabLights(t) {
+  let i = SPW_LABS.i; const sz = SPW.map((_, j) => spwLabSize(j));
+  if (SPW_SHOT.name !== SPW_LABS.shot || i < 0 || sz[i] < 0.04) { SPW_LABS.shot = SPW_SHOT.name; i = -1; let b = 0.04; sz.forEach((v, j) => { if (v > b) { b = v; i = j; } }); SPW_LABS.i = i;
+    if (i >= 0) { const H = SPW_ST[i].H; _lb9A.copy(STO).add(new V(0, 1.2, 0)).sub(H).normalize(); _lb9B.copy(cam.position).sub(H).normalize();   // (the lab's lamp: lens side and above; fixed for the shot, from its first frame)
+      SPW_LABS.dir.copy(_lb9A).add(_lb9B).add(new V(0, 0.6, 0)).normalize(); } }
+  if (i < 0) { spwLabK.intensity = 0; return; }
+  const st = SPW_ST[i], k = st.k || 1, w = sm(0.06, 0.12, sz[i]), hw = headW();
+  _lb9A.copy(SPW_LABS.dir);
+  spwLabK.position.copy(st.H).addScaledVector(_lb9A, 1.6); spwLabK.target.position.copy(st.H); spwLabK.target.updateMatrixWorld();
+  spwLabK.angle = Math.atan((0.24 * k) / 1.6) + 0.04;
+  _lb9B.copy(hw).sub(spwLabK.position); const dh = _lb9B.length(), ang = Math.acos(Math.min(1, Math.max(-1, _lb9B.dot(_lb9A.clone().negate()) / Math.max(dh, 1e-4))));
+  const face = dh < 2.1 ? sm(spwLabK.angle * 0.9, spwLabK.angle * 1.6, ang) : 1;   // (her face out of the cone: the key fades as the cone nears it)
+  spwLabK.intensity = (LOOK.ps1 ? 3.0 : 5.5) * w * face;
 }
 const SPW_TI = (t) => SPW_CALM ? t * 0.55 + 2.0 : t, SPW_IA = SPW_CALM ? 0.75 : 1;
 const SPW_VE = [], SPW_VE0 = [], _veT = [], _veP = [];
@@ -20972,11 +21015,11 @@ function sprayFrame(t, xr) {
   const [coat, run] = on || (escapeAt === null && t < T_AFTER) ? sprCoat(t) : [0, 0], dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0;
   SPRU.uSprCoat.value.set(coat * (1 - afterOut(t)), run, t, LOOK.ps1 ? 1 : 0); SPRU.uSprC.value.setRGB(...(SPW_AMBER ? [0.34, 0.19, 0.04] : [0.3, 0.27, 0.08])).multiplyScalar(1 - 0.6 * dark);   // (batch 5: bile amber under the heads, not olive)
   SPR_DBG.coat = coat;
-  if (!on) { if (spwKeyL) spwKeyL.intensity = spwWallL.intensity = 0; if (SPW_GLOW) SPW_GLOW.c.value.w = 0; if (spwKeyL && SPW_EVC) SPHD.U.uAcidK.value = 0; return; }
+  if (!on) { if (spwLabK) spwLabK.intensity = 0; if (spwKeyL) spwKeyL.intensity = spwWallL.intensity = 0; if (SPW_GLOW) SPW_GLOW.c.value.w = 0; if (spwKeyL && SPW_EVC) SPHD.U.uAcidK.value = 0; return; }
   const T0 = performance.now(); if (BP.t !== t) updateBodyProxy();
   const py = poolYAt(t); sprUsed = 0; sprFilmUsed = 0;
   for (let i = 0; i < SPW.length; i++) spwFrame(SPW[i], i, t, py);
-  spwLights(t);
+  spwLights(t); if (spwLabK) spwLabLights(t);
   if (SPHD) { SPHD.U.uTime.value = t; for (let i = 0; i < SPW.length; i++) spwGushH(SPW[i], i, t, py); evbDraw(t, py); }
   else for (let i = 0; i < SPW.length; i++) spwGush(SPW[i], i, t, py);
   sprSpray(t, py);
@@ -26677,6 +26720,7 @@ const SETUP_LIST = [
   ["snaptrap-evx", "Everters evert further, each in its own lane", [["on", "On"], ["off", "Off (v40.74)"]], "Stomach"],
   ["snaptrap-spwcalm", "Spewers: calmer sway", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
   ["snaptrap-spwlit", "Spewers: lit heads", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
+  ["snaptrap-spwlab", "Spewers: the lab's look (material, tone, key light)", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
   ["snaptrap-nodots", "Spray drops last half a second (no floating dots)", [["on", "On"], ["off", "Off (v40.41)"]], "Stomach"],
   ["snaptrap-mouthpocket", "Her open mouth: a deep dark pocket (no pale plate behind her teeth)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-burnlens-own", "Burn shot: the lens keeps only its own frame's state (no fly-in from outside)", [["on", "On"], ["off", "Off"]], "Camera"],
