@@ -26,7 +26,7 @@ const EVH = [
   [EVB.cut + 1.1, 0.5, 0.7, { yw: -0.35, r: 0.3, p: -0.45, j: 0.3 }], [EVB.under - 0.1, 0.8, 0.9, { y: 0.2, p: -0.55, j: 0.6 }], [EVB.under + 0.3, 2.3, 0.97, { y: -0.95, z: 2.1, p: -0.75 }], [EVB.under + 0.4, 0.7, 0.8, { yw: 0.25, r: -0.25 }],   // it goes down backwards, its jaws last
   [EVB.look - 0.32, 0.5, 0.95, { x: 0.0, y: 0.1, z: 1.75, p: -0.08, yw: -0.55, r: 0.12, j: 0.1 }], [EVB.look + 0.12, 0.6, 0.97, { yw: 0.42, r: -0.06, p: 0.02 }], [EVB.haul - 0.05, 1.0, 0.95, { y: -0.95, p: -0.2, j: 0.03 }],   // (r22) it has struck: it comes up, turns its head to her, slowly, and looks; and is gone
 ];
-if (EVB_LONG) for (const k of EVH) if (Math.abs(k[0] - EVB.look + 0.32) < 1e-6) Object.assign(k[3], { y: 0.24, z: 1.9 }); if (EVB_LONG) EVH.splice(-1, 0, [EVB.look + 0.05, 1.0, 0.98, { y: 0.42 }]);   // (and it stays up as the pool drops away under it: it stands between the lens and her)
+if (EVB_LONG) for (const k of EVH) if (Math.abs(k[0] - EVB.look + 0.32) < 1e-6) Object.assign(k[3], { y: 0.24, z: 2.04, x: -0.08 }); if (EVB_LONG) { EVH.splice(-1, 0, [EVB.look + 0.05, 1.0, 0.98, { y: 0.46 }], [EVB.look + 0.4, 0.8, 0.98, { z: 2.24, x: -0.2 }]); }   // (and it stays up as the pool drops away under it: it stands between the lens and her, and draws off as it sinks: 0.4 m from her legs, which it passed at 0.08)
 const _ebh = {}, evbHead = (u) => evbTrack(EVH, u, Object.assign(_ebh, EVH0));
 /* ---- the machete: 0 in the wall .. 1 in her left hand ---- */
 const EVB_WR = 0.55;
