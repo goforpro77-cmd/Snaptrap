@@ -498,3 +498,21 @@ Gates (against the dev head merged for this batch): seek_test OK on both models.
 Clips: `b26_stomach-breathing_74.4-76.0_ps1_before-after.mp4`, `b26_burn-hand_120.2-122.0_dev-ps1-detailed.mp4`.
 
 Hooks outside my files: 11_apply_pose.js (the `open` hand, two expressions on the finger-curl line).
+
+## Batch 27: every shot's first frames, played (98 .. 150); the burn seen through its fixed lens
+
+Method (the parent's): real play at 60 fps from 96.5, and at each cut the first frames against the tenth: lens travel, lens swing, her head's distance, and each joint's turn per frame. Seeked stills hide all of this.
+
+**Lens:** no shot from 96.5 to 138.65 opens with a fly-in now. Travel in the first ten frames is 0.00 .. 0.04 m on all but three shots that follow her on purpose (123.73: 0.15 m while her head moves 0.25 m; 128.24: 0.12 m; 96.51: 0.23 m). The burn (119.39) is 0.00 m, 0.58 m from her head, her face from its first frame (the parent's fix, on dev). One to name: shot 90 at 110.49 (the near brush's close-up) swings 1.1 degrees a frame for its first ten frames with no travel: acid18's aim easing, small, not a fly-in.
+Note: with `snaptrap-end20` off the burn's lens is the old broken one (the fix keys on END20_T): correct by the off-is-old rule, but it means nobody should judge that shot with end20 off.
+
+**Pose, mine, fixed:**
+1. 120.79, the wide after the burn: her left arm windmilled at the rate cap (8.6 degrees a frame) for 16+ frames, over 138 degrees. Cause: the burn's pose faded out and the cradle in across the cut, 0.5 s each, and the hand's straight path from beside her ear to her chest ran past her own shoulder. Both now change on the cut. After: 0.3 .. 0.6 degrees a frame.
+2. 116.24, the wide under the deluge: her head turned 10 .. 12 degrees a frame through the first five frames (58 degrees). Cause: my glance up before the deluge was 63 degrees up in 0.1 s, held 0.02 s, down in 0.12 s, and the way down fell on the cut. Now up over 0.24 s, down over 0.3 s into the duck, a fifth less far. After: at most 6.5 degrees a frame (her arm), head 5.
+
+**Pose, open:** 113.79 (shot 91): her head turns 11.7 then 9.2 degrees in the first two frames and stops (off: a steady 3). Under 25, not found yet which term. 123.13 and 123.73 (the clench): 8.6 .. 10.5 degrees a frame for 3 .. 8 frames; with end20 off the same move is a 16 degree single frame; this is the throw itself.
+
+**Burn hand through the fixed lens** (played, both models: `b27_burn-played_*.png`): open hand with fingers reading on the detailed model, beside her head and clear of her face, forearm about 8 .. 10 % of the frame's width on the left.
+
+Gates: seek_test OK both. still_ab end20 off 0.000 % at 116.1, 116.3, 120.5, 120.9, 121.5. bone_turn 114 .. 124: 0 off cuts, both. clip_check 114 .. 124: 0 bad steps, both.
+Clip: `b27_burn-to-wide_120.5-121.5_ps1_before-after.mp4`.
