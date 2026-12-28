@@ -18,6 +18,13 @@ lampLight.castShadow = true; lampLight.shadow.mapSize.set(256, 256); lampLight.s
 lantern.add(lampLight);
 const pitGlow = new THREE.PointLight(0xff8a6a, 0.6, 6, 1.4); pitGlow.position.copy(PIT).setY(-1.8); scene.add(pitGlow);
 const herLight = new THREE.PointLight(0xffb088, 0, 2.6, 1.6); scene.add(herLight);
+/* (open22, "The last camp (her face)") the lantern's rim on the skull: her lantern is 2.4 m from it and lit it no more than the rest of the ground. A small
+   warm light stands 0.45 m from the skull on the lantern's side, a hand above it, for that shot only (it reaches 1.5 m: the skull, the rib, the dirt
+   round them). Off outside the shot: both ends are cuts. */
+const campRim = OPEN22 && CAMPACT ? new THREE.PointLight(0xffd29a, 0, 1.5, 1.6) : null; if (campRim) scene.add(campRim);
+const CAMP_SK = new V(0.95, 0.1, -0.15).applyAxisAngle(new V(0, 1, 0), -herAz + 0.9).add(new V(GEAR.x, 0, GEAR.z));
+function campRimAt(t) { if (!campRim) return; const on = t >= T_CAMP && t < T_CAMP + CAMP_X && escapeAt === null; campRim.intensity = on ? 1.7 * Math.min(1, lampLight.intensity / 1.2) : 0; if (!on) return;
+  const d = lantern.getWorldPosition(new V()).sub(CAMP_SK).setY(0); if (d.lengthSq() > 1e-6) d.normalize(); campRim.position.copy(CAMP_SK).addScaledVector(d, 0.45).setY(0.34); }
 const ashGlow = new THREE.PointLight(0xff5a2a, 0, 30, 1.2); ashGlow.position.set(6, 6, -14); scene.add(ashGlow);
 
 const machete = new THREE.Group(); scene.add(machete); machete.matrixAutoUpdate = false;

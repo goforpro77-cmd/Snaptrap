@@ -307,16 +307,56 @@ function psMesh(S, C) {
    radius: their discs in the plane), the convex hull of all those discs' outlines, and its radius on each of PS_BA bearings from the ring's
    axis (0 where a bearing misses her). Exact to a few mm and cheap; rays in from the wall missed thin limbs between two bearings */
 const _psL = new THREE.Matrix4();
-function psLocalCaps(P, mesh) { const n = BP.n, la = P.la && P.la.length === n * 3 ? P.la : (P.la = new Float32Array(n * 3)), lb = P.lb && P.lb.length === n * 3 ? P.lb : (P.lb = new Float32Array(n * 3));
+/* (r20 clamp18, snaptrap-sph-skin: the rim closes onto her body as it is DRAWN. Her waist in the ring is squashed by 12a6's map (the ring's own
+   squash, spsSq), but the hull was cut from her capsules, which keep the squash's widest scale: the cardia's lip lay 3-9 mm off them and 60-110 mm off
+   her drawn body (58-65.5 s, PS1): her hips capsules are round (r 165-190 mm) where her drawn waist is flatter (100-130 mm off their axis, front and
+   back). With it on, the hull is cut from her drawn points in each band row instead (psDrawn)) */
+const PS_SKIN = (() => { try { const v = localStorage.getItem("snaptrap-sph-skin"); return v === "on" || (v !== "classic" && LOOK.ps1); } catch (e) { return LOOK.ps1; } })();   // (parent, b16: on by default on PS1, where the rim moves with her skin (p99 7.8 vs 8.0); detailed off until its rim p99 <= 5 mm a frame (8.5 vs her skin 4.0))
+/* her drawn body for the rim: a fixed subsample of her skinned vertices (at most PS_DVN), skinned on the CPU as the GPU does and put through 12a6's
+   squash (window.__clip.squash's path), once a frame and only while a ring is near her. Each is a small disc (PS_DVR: about half the mesh's spacing,
+   so the band never falls between two of them into her); her tail's free end is left out as before */
+const PS_DVN = LOOK.ps1 ? 2400 : 3200, PS_DVR = LOOK.ps1 ? 0.02 : 0.012, PS_DV = { L: null, F: null, skip: null, t: null };
+function psDrawn(t) { const D = PS_DV; try { char; } catch (e) { return null; }   // (sphUpdate runs once while the scene is built, before her)
+  if (!D.L) { D.L = []; let tot = 0; char.traverse((m) => { if (m.isSkinnedMesh) tot += m.geometry.attributes.position.count; });
+    const st = Math.max(1, Math.ceil(tot / PS_DVN)), sk = [];
+    char.traverse((m) => { if (!m.isSkinnedMesh) return; const P = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight, B = m.skeleton.bones;
+      for (let i = 0; i < P.count; i += st) { let bi = 0, bw = -1; if (SI && SW) { const ws = [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)], is = [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)]; for (let c = 0; c < 4; c++) if (ws[c] > bw) { bw = ws[c]; bi = is[c]; } }
+        D.L.push([m, i]); sk.push(B[bi] && /tail[5-9]/i.test(B[bi].name) ? 1 : 0); } });
+    D.F = new Float32Array(D.L.length * 3); D.skip = Uint8Array.from(sk); D.hid = new Uint8Array(D.L.length); }
+  if (D.t === t) return D; D.t = t; const v = _psDv, F = D.F;   // (her matrices as 11's applyPose left them: a fresh updateMatrixWorld here, mid-frame, threw a line up out of the ring, 63.6)
+  for (let k = 0; k < D.L.length; k++) { const [m, i] = D.L[k]; let vis = m.visible; for (let q = m.parent; vis && q; q = q.parent) vis = q.visible;
+    D.hid[k] = vis ? 0 : 1; if (!vis) { F[k * 3] = F[k * 3 + 1] = F[k * 3 + 2] = 0; continue; }
+    v.fromBufferAttribute(m.geometry.attributes.position, i); m.boneTransform(i, v); v.applyMatrix4(m.matrixWorld); F[k * 3] = v.x; F[k * 3 + 1] = v.y; F[k * 3 + 2] = v.z; }
+  if (_gsqReady && GSQ_T !== null) gsqWarpArray(F, GSQ_T);
+  return D; }
+const _psDv = new V();
+/* her drawn points within reach of the rim's rows (local frame), and the rim point's distance to them less a point's disc radius */
+function psDrawnSel(P, Y, NR) { let y0 = 1e9, y1 = -1e9; for (let q = 1; q < NR - 1; q++) { if (Y[q] < y0) y0 = Y[q]; if (Y[q] > y1) y1 = Y[q]; } y0 -= 0.06; y1 += 0.06;
+  const lv = P.lv, SK = PS_DV.skip, out = P.dsel || (P.dsel = new Float32Array(lv.length)); let n = 0;
+  for (let i = 0, k = 0; i < lv.length; i += 3, k++) { if (SK[k] || PS_DV.hid[k]) continue; const y = lv[i + 1]; if (y < y0 || y > y1) continue; out[n++] = lv[i]; out[n++] = y; out[n++] = lv[i + 2]; }
+  P.dseln = n; return P; }
+function psDrawnSD(P, x, y, z) { const S = P.dsel, n = P.dseln; let m = 1e9;
+  for (let i = 0; i < n; i += 3) { const dx = S[i] - x, dy = S[i + 1] - y, dz = S[i + 2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < m) m = d2; }
+  return Math.sqrt(m) - PS_DVR; }
+const psCaps = () => ({ n: BP.n, a: BP.a, b: BP.b, r: BP.r, p: null });
+function psLocalCaps(P, mesh) { const K = P.caps = psCaps(), n = K.n, la = P.la && P.la.length === n * 3 ? P.la : (P.la = new Float32Array(n * 3)), lb = P.lb && P.lb.length === n * 3 ? P.lb : (P.lb = new Float32Array(n * 3));
   const E = _psL.copy(mesh.matrixWorld).invert().elements;
-  for (const [W, L] of [[BP.a, la], [BP.b, lb]]) for (let i = 0; i < n * 3; i += 3) { const x = W[i], y = W[i + 1], z = W[i + 2];
-    L[i] = E[0] * x + E[4] * y + E[8] * z + E[12]; L[i + 1] = E[1] * x + E[5] * y + E[9] * z + E[13]; L[i + 2] = E[2] * x + E[6] * y + E[10] * z + E[14]; } }
+  for (const [W, L] of [[K.a, la], [K.b, lb]]) for (let i = 0; i < n * 3; i += 3) { const x = W[i], y = W[i + 1], z = W[i + 2];
+    L[i] = E[0] * x + E[4] * y + E[8] * z + E[12]; L[i + 1] = E[1] * x + E[5] * y + E[9] * z + E[13]; L[i + 2] = E[2] * x + E[6] * y + E[10] * z + E[14]; }
+  P.lv = PS_SKIN ? P.lv : null; const D = PS_SKIN ? psDrawn(CW.t) : null; if (!D) P.lv = null;
+  if (D) { const F = D.F, n2 = D.L.length, lv = P.lv && P.lv.length === n2 * 3 ? P.lv : (P.lv = new Float32Array(n2 * 3));
+    for (let i = 0; i < n2 * 3; i += 3) { const x = F[i], y = F[i + 1], z = F[i + 2]; lv[i] = E[0] * x + E[4] * y + E[8] * z + E[12]; lv[i + 1] = E[1] * x + E[5] * y + E[9] * z + E[13]; lv[i + 2] = E[2] * x + E[6] * y + E[10] * z + E[14]; } } }
 const PS_C10 = Array.from({ length: 10 }, (_, e) => Math.cos(e / 10 * 2 * Math.PI)), PS_S10 = Array.from({ length: 10 }, (_, e) => Math.sin(e / 10 * 2 * Math.PI));   // (perf: the disc outline's bearings, the same values)
 const psCmp = (p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : p[1] < q[1] ? -1 : p[1] > q[1] ? 1 : 0);   // (r19 perf: the same order as p[0] - q[0] || p[1] - q[1] (sort reads only the sign; NaN and ties fall through alike), but small integers, not a boxed double per comparison)
 function psHull(S, P, j, y) {
   const la = P.la, lb = P.lb, pts = P.pts || (P.pts = []), DS = P.ds || (P.ds = []); let n = 0, nd = 0;
   const TS = P.tailSkip || (P.tailSkip = BP.part.map((nm) => /^tail[5-9]/.test(nm)));   // (her tail past its root is not gripped: the rim chased its whipping tip, 8-11 cm a frame, 47.70)
-  for (let i = 0; i < BP.n; i++) { if (TS[i]) continue; const R = BP.r[i], q = i * 3, ay = la[q + 1], by = lb[q + 1]; if (Math.min(ay, by) - R > y || Math.max(ay, by) + R < y) continue;
+  const K = P.caps || psCaps();
+  if (PS_SKIN && P.lv) { const lv = P.lv, SK = PS_DV.skip, hb = P.hb || 0.02, rr = PS_DVR;   // (her drawn points within hb of the row; one entering the band starts at the ring's axis and slides out to its place)
+    for (let i = 0, k = 0; i < lv.length; i += 3, k++) { if (SK[k] || PS_DV.hid[k]) continue; const dy = Math.abs(lv[i + 1] - y); if (dy >= hb) continue; const sl = 1 - sm(0, hb, dy), cx = lv[i] * sl, cz = lv[i + 2] * sl;
+      if (nd * 3 >= DS.length) DS.push(0, 0, 0); DS[nd * 3] = cx; DS[nd * 3 + 1] = cz; DS[nd * 3 + 2] = rr; nd++;
+      for (let e = 0; e < 10; e++) { if (n >= pts.length) pts.push([0, 0]); const pt = pts[n++]; pt[0] = cx + rr * PS_C10[e]; pt[1] = cz + rr * PS_S10[e]; } } }
+  else for (let i = 0; i < K.n; i++) { if (TS[K.p ? K.p[i] : i]) continue; const R = K.r[i], q = i * 3, ay = la[q + 1], by = lb[q + 1]; if (Math.min(ay, by) - R > y || Math.max(ay, by) + R < y) continue;
     const dx = lb[q] - la[q], dy = by - ay, dz = lb[q + 2] - la[q + 2], L = Math.hypot(dx, dy, dz), ns = PS_CSN;   // (a fixed count, so the discs slide with her: a count by length re-sampled the whole limb when it crossed a step, her band jumping 7 cm in a frame, 47.72)
     for (let k = 0; k <= ns; k++) { const f = k / ns, cy = ay + dy * f, h = R * R - (cy - y) * (cy - y); if (h <= 0) continue; const rr = Math.sqrt(h); let cx = la[q] + dx * f, cz = la[q + 2] + dz * f;
       // (a disc just entering the plane starts at the ring's axis and slides out to its place as it grows: a limb's tip touching the row
@@ -396,7 +436,8 @@ function psUpdate(S, C, near, lensNear, open) {
   /* batch 2: the throat's lip on a slam: its gathers bunch into deep folds (gk x the gathers' height and roll) as the blow lands and ease
      back with it, so each slam reads as the muscle bunching on her, not the whole lip jumping. The cardia as before (gk 1) */
   const gk = po > 0 && S === SPHW.thr ? 1 + PS_TF.k * Math.pow(spsHit("thr", t), PS_TF.p) : 1;
-  P.has = false; if (near) { psLocalCaps(P, mesh); for (let j = 0; j < PS_BY; j++) { const y = bB + (bT - bB) * j / (PS_BY - 1); P.by[j] = y; if (psHull(S, P, j, y)) P.has = true; } }
+  P.has = false; if (near) { P.hb = Math.max(0.045, 2.5 * (bT - bB) / (PS_BY - 1));   // (wide, and a point slides in over the whole of it: narrow, the rim shook 4x)
+    psLocalCaps(P, mesh); for (let j = 0; j < PS_BY; j++) { const y = bB + (bT - bB) * j / (PS_BY - 1); P.by[j] = y; if (psHull(S, P, j, y)) P.has = true; } }
   // the rim's centre at each band row: her hull's centroid there (weighted in by its area as she comes into the ring, at most PS_CMAX of the
   // wall's radius off the axis), smoothed across the rows; between rows it is interpolated
   const CX = P.ccx || (P.ccx = new Float32Array(PS_BY)), CZ = P.ccz || (P.ccz = new Float32Array(PS_BY)), TX = P.tcx || (P.tcx = new Float32Array(PS_BY)), TZ = P.tcz || (P.tcz = new Float32Array(PS_BY));
@@ -407,7 +448,10 @@ function psUpdate(S, C, near, lensNear, open) {
   let rMean = 0; if (rel > 0) { for (let b = 0; b < 24; b++) rMean += sphWallR(S, b / 24 * 2 * Math.PI, y0); rMean /= 24; }
   if (P.has) { for (let j = 0; j < PS_BY; j++) { const rw = P.rows[j]; if (!rw.H) continue; const w = (1 - rel) * sm(0.003, 0.03, rw.area); let x = rw.cx * w, z = rw.cz * w; const l = Math.hypot(x, z), lim = PS_CMAX * sphWallR(S, Math.atan2(z, x), P.by[j]); if (l > lim) { x *= lim / l; z *= lim / l; } CX[j] = x; CZ[j] = z; }
     for (let it = 0; it < 3; it++) { for (let j = 0; j < PS_BY; j++) { const a0 = Math.max(0, j - 1), a1 = Math.min(PS_BY - 1, j + 1); TX[j] = 0.25 * CX[a0] + 0.5 * CX[j] + 0.25 * CX[a1]; TZ[j] = 0.25 * CZ[a0] + 0.5 * CZ[j] + 0.25 * CZ[a1]; } CX.set(TX); CZ.set(TZ); }
-    for (let j = 0; j < PS_BY; j++) psRadii(P, j, CX[j], CZ[j]); }
+    for (let j = 0; j < PS_BY; j++) psRadii(P, j, CX[j], CZ[j]);
+    if (PS_SKIN) { const B = P.band, H1 = P.bh1 || (P.bh1 = new Float32Array(B.length)), H2 = P.bh2 || (P.bh2 = new Float32Array(B.length)), fresh = P.bht === undefined || t <= P.bht - 1e-6 || t - P.bht > 0.1;   // (r20 clamp18, sph-skin: her drawn
+      if (fresh) { H1.set(B); H2.set(B); } else if (t !== P.bht) for (let i = 0; i < B.length; i++) { const b0 = B[i]; B[i] = b0 > 0 && H1[i] > 0 && H2[i] > 0 ? (b0 + H1[i] + H2[i]) / 3 : b0; H2[i] = H1[i]; H1[i] = b0; }   //  outline, a 3-frame
+      P.bht = t; } }   //  trailing mean: points crossing a row's band shook the rim, p99 9 mm a frame against her skin's 4 (61-64, detailed); fresh after a seek)
   if (rel > 0 && P.has) for (let j = 0; j < PS_BY; j++) { let m = 0; for (let a = 0; a < PS_BA; a++) m = Math.max(m, P.band[j * PS_BA + a]); BM[j] = m; }   // (her widest band per row)
 
   const cAt = (y, out) => { if (!P.has) { out[0] = out[1] = 0; return; } const v = clamp((y - P.by[0]) / ((P.by[PS_BY - 1] - P.by[0]) || 1e-6), 0, 1) * (PS_BY - 1), j0 = Math.min(PS_BY - 2, Math.floor(v)), f = v - j0; out[0] = lerp(CX[j0], CX[j0 + 1], f); out[1] = lerp(CZ[j0], CZ[j0 + 1], f); };
@@ -473,12 +517,13 @@ function psUpdate(S, C, near, lensNear, open) {
       for (let q = 1; q < NR - 1; q++) { const b = BQ[q]; let r = R[q] + d * W[q] * (b > 0 ? 1 - hug : 1); if (b > 0) { r = psSmax(r, b + PS_MG + gp); R[q] = Math.min(r, Math.max(RWk[q], Math.min(b + PS_MG, wmx * RWk[q]))); } else R[q] = Math.min(r, RWk[q]); }   // (where she presses the tube's wall out past its own radius, the rim stays on her, not inside her)
       if (d > 0) for (let it = 0; it < PS_FIL; it++) { let pv = R[0]; for (let q = 1; q < NR - 1; q++) { const m = 0.5 * (pv + R[q + 1]); pv = R[q]; if (m > R[q]) R[q] = Math.min(m, RWk[q]); } } }
     let lip = 1e9;
+    const dsd = PS_SKIN && P.lv ? psDrawnSel(P, Y, NR) : null;   // (r20 clamp18, snaptrap-sph-skin: clear of her drawn points, not her proxy's capsules)
     if (near) { const bx = BP.box; let Lx = 0, Ly = 0, Lz = 0, Ld = -1e9;   // the last guard: every row checked against her proxy itself and walked out along its bearing until clear (the band is
       for (let q = 1; q < NR - 1; q++) { const ca = Math.cos(A[q]), sa = Math.sin(A[q]), y = Y[q];   //  a sampled hull: where she is slanted through the ring, or thin limbs, it can miss her by cm)
         for (let it = 0; it < 14; it++) { const x = CQ[q * 2] + ca * R[q], z = CQ[q * 2 + 1] + sa * R[q], px = M[0] * x + M[4] * y + M[8] * z + M[12], py = M[1] * x + M[5] * y + M[9] * z + M[13], pz = M[2] * x + M[6] * y + M[10] * z + M[14];
           if (px < bx[0] - 0.02 || px > bx[3] + 0.02 || py < bx[1] - 0.02 || py > bx[4] + 0.02 || pz < bx[2] - 0.02 || pz > bx[5] + 0.02) break;
           if (Ld - Math.hypot(px - Lx, py - Ly, pz - Lz) >= PS_MG) break;
-          const d = bodySD(px, py, pz); Lx = px; Ly = py; Lz = pz; Ld = d; if (d >= 0.5 * PS_MG) break; const rx = wmx * RWk[q]; if (R[q] >= rx) { R[q] = rx; break; } R[q] = Math.min(rx, R[q] + clamp(PS_MG - d, 0.003, 0.03)); } } }   // (steps of at most 3 cm, never past PS_WMAX of the wall, nor past the wall itself while released (following her out past it read as jitter, acc 3200 m/s2): deep in her at the drop a step of her depth threw rim points 1.5 m out, flickering frame to frame, acc 11000 m/s2)
+          const d = dsd ? psDrawnSD(dsd, x, y, z) : bodySD(px, py, pz); Lx = px; Ly = py; Lz = pz; Ld = d; if (d >= 0.5 * PS_MG) break; const rx = wmx * RWk[q]; if (R[q] >= rx) { R[q] = rx; break; } R[q] = Math.min(rx, R[q] + clamp(PS_MG - d, 0.003, 0.03)); } } }   // (steps of at most 3 cm, never past PS_WMAX of the wall, nor past the wall itself while released (following her out past it read as jitter, acc 3200 m/s2): deep in her at the drop a step of her depth threw rim points 1.5 m out, flickering frame to frame, acc 11000 m/s2)
     if (LW > 0) for (let q = 1; q < NR - 1; q++) { const w = LW * W[q];
       const need = Math.hypot(LX - CQ[q * 2], LZ - CQ[q * 2 + 1]) + PS_LENS; R[q] = Math.max(R[q], Math.min(RWk[q], lerp(R[q], need, w))); }
     for (let q = 0; q < NR; q++) { let r = Math.max(R[q], 0.0015); const ca = Math.cos(A[q]), sa = Math.sin(A[q]), y = Y[q];
@@ -491,6 +536,10 @@ function psUpdate(S, C, near, lensNear, open) {
     P.lip[a] = Math.hypot(cx + dx0 * lip, cz + dz0 * lip);
   }
   for (let c = 0; c <= NA; c++) C.inR[c] = P.lip[Math.round(c / NA * NB)];   // (the strands hang from the lip as drawn)
+  if (PS_SKIN && near) for (let c = 0; c <= NA; c++) { const az = c / NA * TW, ca = Math.cos(az), sa = Math.sin(az); let r = C.inR[c];   // (r20 clamp18, sph-skin: the rim lies inside her proxy now, on her drawn body;
+    for (let it = 0; it < 30; it++) { const x = ca * r, z = sa * r, px = M[0] * x + M[4] * y0 + M[8] * z + M[12], py = M[1] * x + M[5] * y0 + M[9] * z + M[13], pz = M[2] * x + M[6] * y0 + M[10] * z + M[14];   //  the strands, kept clear of
+      if (bodySD(px, py, pz) >= 0.006) break; r += 0.01; }   //  her proxy, are hung from where the old rim stood (from inside it they were thrown out across the shot, 63.6)
+    C.inR[c] = r; }
   if (!P.nsign) { geo.computeVertexNormals(); const N0 = Float32Array.from(geo.attributes.normal.array); sbGridNormals(Q, geo.attributes.normal.array, NR, NB + 1, 1, NR, 1);
     let d = 0; for (let i = 0; i < N0.length; i++) d += N0[i] * geo.attributes.normal.array[i]; P.nsign = d < 0 ? -1 : 1; }
   sbGridNormals(Q, geo.attributes.normal.array, NR, NB + 1, 1, NR, P.nsign);

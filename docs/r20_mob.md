@@ -440,3 +440,21 @@ Gates: seek_test OK both models (phone forced on); still_ab phone=off against de
   a ring. Halving only the far rings is worth at most ~4 ms of an ~80 ms frame and adds a seam where fresh rings meet stale ones.
 - The bench moves with the container: after the last restart the same build measures gullet 18.0 / cardia 18.0 / stomach 20.2 /
   whole film 21.7 (low-poly, 4x), against 14.1 / 13.4 / 16.4 / 18.6 before it. The phone's own end-card rows are the measure to trust.
+
+## Batch 17: EXPERIMENT, off by default: the gut pass on every other rendered frame (`snaptrap-phone-half` = on)
+
+Phone mode only, a Run setup row ("half-rate simulation (experimental)"). While playing, the whole gut pass (walls, tentacles, ropes)
+runs on every other rendered frame; her pose and the camera run every frame; on the frames between, last frame's buffers stand (no
+interpolation), so she is drawn against a wall one frame old. Never across a seek, an escape, or a gap over 0.12 s of film.
+
+Bench, low-poly, 4x, interleaved off/off/on/on: gullet 26-44 s 15.1, 16.9 -> 18.1, 19.0 (+16%); cardia 44-62 s 13.6, 16.0 -> 18.8,
+20.6 (+33%); stomach 62-100 s 16.2, 18.0 -> 19.1, 25.9 (+32%). (A first bench was void: the skip did not fire under the bench's clock.)
+Stills taken ON skipped frames after 70 ms ticks at 32-110 s, against the same frames with it off: no gap or cut-through seen. Not
+checked: motion at real speed (a one-frame-old wall can swim against her in motion, which stills do not show), and clip_check, whose
+own stepping never skips. Off: the path is the old one (seek_test OK; phone off against dev 0.000%).
+
+qa20's test of the experiment (every frame, on against off): the inner wall was 25-45% darker on each skipped frame in every shot from
+inside the tube. Cause: the lens light is reset to its base before the gut pass on every frame and the gut pass raises it; on a
+skipped frame it stayed at its base (0.30 for 0.57). Fix: the lights the gut pass changes keep what it last gave them on skipped
+frames (intensity, colour, visibility, place). Compared again frame by frame, on against off: the light 0.54 / 0.57, no other value
+of a light or a material differs but the remains' tint, a frame old.

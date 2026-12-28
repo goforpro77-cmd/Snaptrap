@@ -76,6 +76,12 @@ const tents = TN_SPEC.map((s, i) => {
   return T;
 });
 if (BOLD_STO) for (const T of tents) T.r0 *= T.key === "W" ? 1.1 : 1.3;   // (W, the waist, less: thicker it crossed the lens's line to her face at 64.9)                            // (bold: thicker, heavier muscle)
+/* round 22 (ev19), SEEKFIX: a rope laid afresh starts from what it was when the page opened, not from its last visit (its stretch, its wind, its eased rings): arrays zeroed or put
+   back, fields it has gathered since dropped. In a straight play the first lay finds just that, so the film is the same */
+const TN_INIT = tents.map((T) => [T, T.rings, T.rings2].filter(Boolean).map((o) => [o, new Map(Object.entries(o).map(([k, v]) => [k, ArrayBuffer.isView(v) || v instanceof V ? v.clone ? v.clone() : v.slice() : v]))]));
+function tnForget() {
+  for (const L of TN_INIT) for (const [o, M] of L) { for (const k of Object.keys(o)) if (!M.has(k)) delete o[k];
+    for (const [k, v] of M) { const c = o[k]; if (ArrayBuffer.isView(v)) { if (c.length === v.length) c.set(v); else o[k] = v.slice(); } else if (v instanceof V) c.copy(v); else o[k] = v; } } }
 const tnByKey = {}; tents.forEach((T) => { tnByKey[T.key] = T; });
 { // static uvs: u round (belly at 0.5), v along the rest length
   for (const T of tents) for (const [mesh, k0] of [[T.mesh, 0], [T.mesh2, T.kc + 1]]) { if (!mesh) continue; const uv = mesh.geometry.attributes.uv.array, NR = mesh.userData.NR;
@@ -1134,6 +1140,7 @@ function tentAnim(t) {
   tnWallGrid();                                                               // collisions are against the wall as it is DRAWN this frame (its triangles), after the soft body's last clamp
   tnSight(); tnEvCaps(t);
   const key = String(escapeAt) + branch, dt = tnLast === null ? 1 : t - tnLast, reset = tnLast === null || dt < 0 || dt > 0.25 || key !== tnKey;
+  if (reset && SEEKFIX) tnForget();
   tnLast = t; tnKey = key; tnDt = reset ? 0 : dt; tnReset = reset;
   let steps = 0;
   let hr0 = 1;
