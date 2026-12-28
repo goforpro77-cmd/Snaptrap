@@ -1338,7 +1338,8 @@ function swallowPose(P, t) {
 let _escA1 = null, _escA1k = null;
 const escA1 = () => { if (_escA1k !== escapeAt) { const h = poseBase(escapeAt).hip; _escA1k = escapeAt; _escA1 = PIT.clone().addScaledVector(away, Math.max(RIM + 0.75, Math.hypot(h.x - PIT.x, h.z - PIT.z) + 0.35)).setY(0.22); } return _escA1.clone(); };
 const escA2 = () => escA1().addScaledVector(away, 0.45).setY(0.91);
-const escRunHip = (A2, r) => { const x = clamp(r - 1.2, 0, 1); return A2.clone().addScaledVector(away, 3.0 * clamp(r, 0, 1.2) + 3.0 * (x - x * x / 2)).setY(0); };
+const ESC_RUN_IN = 0.45;   // (open22: she came up onto her feet at a standstill and was at 3 m/s in the next frame: her feet stayed where they were, her hips were held down by the leg left behind and jumped up 18 cm in four frames as it lifted (root 8-11 cm a frame, the tail thrown 35 deg at +1.65 s). She gets up to speed over this long)
+const escRunHip = (A2, r) => { const x = clamp(r - 1.2, 0, 1), r1 = clamp(r, 0, 1.2), g = ESC21 ? (r1 < ESC_RUN_IN ? r1 * r1 / (2 * ESC_RUN_IN) : r1 - ESC_RUN_IN / 2) : r1; return A2.clone().addScaledVector(away, 3.0 * g + 3.0 * (x - x * x / 2)).setY(0); };
 /* branches: escaped (kick free before the lip) / clawed out (over the lip from inside the maw). poseRaw is the keyed performance; pose() (10a) layers feet, hands, gaze, breath and noise on it */
 function escHandOff(P, P0, tau) {                                       // a hand that was on something when she broke free comes off it over a fifth of a second, not in one frame
   if (tau >= 0.2) return P; const f = 1 - sm(0, 0.2, tau);
