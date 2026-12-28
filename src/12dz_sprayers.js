@@ -1336,6 +1336,17 @@ function evsGuard(P, t) {
       P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(cr, K) : cr, w: o0 ? lerp(o0.w, 1, K) : K, hint: o0 && o0.hint ? o0.hint : new V(0, -0.9, 0) }; } }
   return P;
 }
+/* end20 (the parent's by-eye pass, 98 .. 150): between her reactions she was a statue: her joints turned 4 .. 15 degrees a second on average
+   for 2.4 s under the rearing everter (107.0 .. 109.4), 2.5 s in the close-up while B's head goes by (110.0 .. 112.4), in the cower's hold
+   (113.5, 114.5), crouched under the deluge (117.0 .. 117.9) and through the burn's stare (119.0 .. 119.9). She breathes: a sharp breath in
+   and a slower one out, 1.4 a second (the taunt's is 1.3), her chest heaving forward from the wall and her head riding it, with a slow
+   shift of her weight under it. A heave, not a tremble; pure in t; from EVS.face + 1.0 to the sequence's end, eased in and out. */
+function evsBreathe(P, t) {
+  const u = t - T_EVS0, a = sst((u - EVS.face - 1.0) / 0.6) * (1 - sst((u - EVS_X + 0.35) / 0.35)); if (!(a > 0)) return P;
+  const ph = 2 * Math.PI * 1.4 * u, br = 0.5 + 0.5 * Math.sin(ph + 0.6 * Math.sin(ph)), sw = Math.sin(2 * Math.PI * 0.37 * u + 1), sw2 = Math.sin(2 * Math.PI * 0.29 * u + 2.2);
+  P.spine += 0.07 * a * br; P.headX -= 0.045 * a * br; P.spineZ = (P.spineZ || 0) + 0.03 * a * sw; P.headZ = (P.headZ || 0) + 0.035 * a * sw2; P.headY += 0.03 * a * sw;
+  return P;
+}
 function evsPin(t) {
   if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.2, t);   // (round 20: 0.2 s springs: a start, not a snap)
   P.w = sst((u - EVS.face + 0.1) / 0.7) * (1 - sst((u - EVS_E + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);   // (round 20, lab18: w from EVS.face - 0.1, so her arms are down from the shot's first frame)
@@ -1350,7 +1361,7 @@ function evsPin(t) {
 function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const a = sm(T_EVS0 + EVS.aSpew + 0.1, T_EVS0 + EVS.aSpew + 1.1, tt);
   W.sleeves = Math.min(1, W.sleeves + 0.22 * a); W.acid = Math.min(1, W.acid + 0.12 * a * (1 - 0.5 * sm(T_EVS1, T_EVS1 + 3, tt))); }
 function evsInit() {
-  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); if (!END20) return pin && pin.w > 0 ? herPinned(P, t, pin) : P; return evsGuard(pin && pin.w > 0 ? evsImpact(herPinned(P, t, pin), t, pin.w) : P, t); }; }
+  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); if (!END20) return pin && pin.w > 0 ? herPinned(P, t, pin) : P; return evsBreathe(evsGuard(pin && pin.w > 0 ? evsImpact(herPinned(P, t, pin), t, pin.w) : P, t), t); }; }
   { const _h = herPinAt; herPinAt = (t) => evsOn(t) ? evsPin(t) : _h ? _h(t) : null; }
   const K = (u, n, d, z, o) => ({ t: T_EVS0 + u, d, z, e: fExpr(n, o) });
   F_MAIN.push(K(EVS.face + 0.05, "alarm", 0.12, 0.5), K(EVS.face + 0.45, "terror", 0.3, 0.6), K(EVS.wall, "gasp", 0.12, 0.5), K(EVS.slump + 0.5, "dread", 0.4, 0.7), K(EVS.rear + 0.3, "terror", 0.3, 0.6),
