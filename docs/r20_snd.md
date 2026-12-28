@@ -486,3 +486,39 @@ Nothing here has been heard by anyone; these are where a number cannot tell me i
      (39 Hz), not her voice. The `walls` sound has a comment "a moan that sags": it is the chorus of shapes in the wall, not hers; left.
 - 117-134 s re-measured: limiter-input peak -4.6 dBFS, 0 over, doubles 0. Gates: build OK; seek_test ps1 OK, detailed OK (ps1 again
   after the strain bed went off). Full film not re-probed after this batch.
+
+## Batch 18: v41.06 probed; the last 30 s and the escape endings searched for faults
+
+- **Full film on v41.06** (dev 19fac2a + this branch, ps1, 149.95 s, 228.4 real s; before this batch's three small changes):
+  limiter-input peak 0.0 dBFS, 0 samples over 1.0; output peak -1.7 dBFS, never at full scale; sources 4280, most voices at once 30,
+  708 cues, doubles 0, no silences. The four: landing -11.9, gulp -12.0, direct hit -12.3, deluge -12.7; the loudest other second
+  -15.8 (the pound). Timeline: `docs/audio/r20/snd20_b18_timeline.txt`.
+- **The cut-in off by default** (`snaptrap-cam19-eat`): EAT_T0 is -1, no `ev_cutcry` and no cut-in sizzle are in the cue list (the
+  only `ev_sizzle` is the burn shot's), the hit's lift is back to 0.9 s.
+- **Method for the tail** (new: the rendered film's samples, scene 119.5 to the end, and one escape of each kind): clicks = a
+  sample-to-sample step over 0.04 of full scale and over 4x the local 20 ms level; level jumps = 50 ms windows over 10 dB apart;
+  the level 200 ms either side of every cut; the cues within 0.12 s of every cut.
+- **Found**
+  1. Clicks: none, in the last 30 s or in either escape ending.
+  2. Level at the 14 cuts from "Her face: it burns" to "Aftermath: wide": within 6 dB either side at every cut but one. The one:
+     the cut to the bones (133.95) goes from -37 to -60 dBFS. It is the older engine's "silence beat": from the black (133.15) the
+     mix is ducked to 1.5 % under a 240 Hz low-pass, so the output is at -74 .. -86 dBFS (digital silence) for 0.4 real s, one
+     heartbeat thump at 133.47 (-24), then -50 .. -60 until the bones fade in over half a second. It is designed, and it is the
+     "near silence" of the arc; but on a phone 1.3 s that near to nothing can read as the sound cutting out. NOT changed; it is
+     the first thing I would have the user listen to.
+  3. Jumps over 10 dB in 50 ms: 9, all onsets of single events: the creature's heartbeat under the surface (127.5, 129.0, 131.6:
+     the loudest thing down there at -15 .. -18 peak, every 0.8 s, slowing), the thump in the black, the card. One was a fall: my
+     teeth hiss in "it burns" stood 10 dB over its bed and dropped away. Turned down (x1.6 > x1.15).
+  4. The GAME OVER card played four descending square-wave notes (220 / 174 / 146 / 110 Hz, the old arcade jingle, -22 .. -24 over a
+     -35 bed) after everything before it had gone quiet and organic. Replaced under snd20, as the win was: one deep tone (55 Hz with
+     its fifth) struck and left to die, a dull thump, and the thing below once, low. The card's second: -21.6, then the bed.
+  5. Cues outlasting their shot: the burn shot's sizzle starts 0.16 s BEFORE its shot (the shot now begins at 119.05, my cue at
+     T_EVS1 - BURN_X = 118.89) and ends with it; the wall groan (1.5 s) runs across "The walls close in" and "The ring hits" on
+     purpose; lines run across cuts as speech does. Nothing else found hanging over a cut.
+  6. Escape endings (escaped at 15.0, clawed at 20.5): no clicks, no silences, limiter-input peak -1.3 / -2.7 dBFS. The only jumps
+     are the roar 1.15 s after the escape (-31 > -14) and the win on the card. The probe reported a doubled "rip" in the clawed
+     ending: false, it compared the film's own rip 1.6 s earlier (scene 19.5) with the escape's (logged at scene 0); the probe's
+     test now needs both the scene and the real time to be close. In the game the escape's rip is now skipped if the film's own
+     rip sounded within the last 0.3 s.
+- Gates after the changes: build OK; seek_test ps1 OK, detailed OK; 117-124 s and the clawed ending re-measured, doubles 0,
+  limiter-input peak -3.9 / -4.0 dBFS. The full film not re-probed after the three small changes.
