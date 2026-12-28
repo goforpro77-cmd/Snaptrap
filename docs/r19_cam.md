@@ -194,3 +194,30 @@ Gates: still_ab off vs a v41.03-head build (off) at 116.5 127.9: 0.000%. seek_te
 The seek fault: cam19's eases and side latches were fed by look-ahead lens calls (mob20's staging, the clear-staging filter) at other times, made before her pose is set for them (her head's forward the default (0,0,1)): after a seek, the first real frame eased onto that false face line (the empty frame at 125.5). Every cam19 ease and latch now runs only on the scene's own time (c19Ease, c19Latch); a seek starts them fresh. "The everter (close)" ~122.0 by seek (an empty red frame) is NOT a lens fault: the frames 121.99-122.02 render empty after a seek whatever the lens (three different lenses gave the same picture; cam19 off and v41.03 the same), and play renders them correctly: flagged for acid18/the parent.
 
 Gates: still_ab off vs a v41.06-head build (off) at 72.8 114.9 116.9 121.0 125.05 125.5 127.9: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 15 (v41.06: face20's batch 15 table: the failing face shots in the tube; "The ring hits")
+
+| Shot | Before | After |
+|---|---|---|
+| Stuck in the throat (her face) 27.13 | her face turned from the lens (0.26 to -0.26) | the X-ray face section (as batch 11): her face to the lens the whole 0.6 s, arms up. Clips `42_*` |
+| The side chamber (her face) 44.34 | the back of her head | the face section (cut reach 0.9 m): her face, three-quarter, the whole shot. Clips `43_*` |
+| The choke (her face) 51.60 | marginal, half turned | the face section: her face, eyes and mouth, the whole shot. Clips `44_*` |
+| Her face: the second mouth 58.10 | the top of her head | the face section (reach 1.1 m): front on, the whole shot. Clips `45_*` |
+| It pulls her down (her face) 58.63 | -0.13 | the face section: her face until ~58.8, then her forearms cross over it and her head bows down the tube (her pose; a lens from below sees only the forearms): told face20 |
+| The ring hits (her face) | 0.45 s | 0.6 s: it opens 0.15 s sooner, on her face before the ring strikes, out of "The walls close in" (0.74 s, now 0.59); "Spat back (wide)" untouched. Clips `46_*` |
+
+With X-ray off these shots are as before (still_ab on vs base, X-ray off, at 27.4 44.6 51.8 58.3: 0.000%).
+
+Gates: still_ab off vs a v41.06-head build (off) at 27.4 44.6 51.8 58.3 59.0 122.7: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 16 (v41.06: face20's table, the marginal face shots)
+
+| Shot | Before | After |
+|---|---|---|
+| Under the lip (her face) 21.48 | a profile | the lens 30 deg round her head toward her face (side latched, eased 0.25 s): three-quarter on her face. Clips `47_*` |
+| She might get out (her face) 65.62 | a whole-body section: the top of her head to the lens as she looks down | the X-ray face section (reach 1.1 m): her face front on. Clips `48_*` |
+| Sliding out (her face) 67.05 | the same | the face section: her face front on, arms up. Clips `49_*` |
+
+"Her face: the ring closes" (31.55): her face reads, front on, down the tube (smaller than 15% only in its first frames): left. With X-ray off these are as before, but for "Under the lip".
+
+Gates: still_ab off vs a v41.06-head build (off) at 21.6 21.95 65.8 66.2 67.3 113.2: 0.000%; X-ray off, on vs base, 65.8 67.3: 0.000%. seek_test ps1 and detailed: OK. Lens probe: < 0.03 m, 2.9 deg a frame.

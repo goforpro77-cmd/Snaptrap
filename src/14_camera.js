@@ -268,7 +268,11 @@ function stagedShots0(t, P) { const clear = S.staging === "clear"; return c19Fac
    X-ray on, the same slot (name, start, blend) takes an X-ray face section: a three-quarter lens on her face from beside the tube ([d m out,
    along m up the tube, aim m down her body]), seen through a plane cut of the tube at her head facing the lens (15b mode 2). Eased 0.3 s.
    Without the X-ray they play as before */
-const CAM19_FSECT = { "Clawing back up (her face)": [0.78, 0.06, 0.02], "Forced through (her face)": [0.75, 0.06, 0.02], "The last squeeze (her face)": [0.75, 0.06, 0.02, 1.1] };   // ([3]: the cut's reach round her, m (0.5): at the cardia the stomach's bulk stands beside the tube)
+const CAM19_FSECT = { "Clawing back up (her face)": [0.78, 0.06, 0.02], "Forced through (her face)": [0.75, 0.06, 0.02], "The last squeeze (her face)": [0.75, 0.06, 0.02, 1.1],
+  // (face20's table, qa20 Q42: no face to the lens in these: the same X-ray face section)
+  "Stuck in the throat (her face)": [0.75, 0.06, 0.02], "The side chamber (her face)": [0.78, 0.06, 0.02, 0.9], "The choke (her face)": [0.75, 0.06, 0.02], "Her face: the second mouth": [0.75, 0.06, 0.02, 1.1], "It pulls her down (her face)": [0.75, 0.06, 0.02, 1.1],
+  "She might get out (her face)": [0.8, 0.06, 0.02, 1.1], "Sliding out (her face)": [0.8, 0.06, 0.02, 1.1] };
+const CAM19_FSECT_OVR = new Set(["She might get out (her face)", "Sliding out (her face)"]);   // (these had a whole-body section: the top of her head to the lens as she looks down: the face section instead)   // ([3]: the cut's reach round her, m (0.5): at the cardia the stomach's bulk stands beside the tube)
 const _fsF = new V();
 function c19FsAxes(name, t) { const hd = headW(), ft = wp(R.legL.ft || R.legL.ankle).lerp(wp(R.legR.ft || R.legR.ankle), 0.5), tn = hd.clone().sub(ft).normalize();
   _fsF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); c19Ease("c19fsF" + name, _fsF, t, 0.5); const f = _fsF.clone();
@@ -303,7 +307,11 @@ function c19Spew(list) { let on = false; try { on = SPEW21 && EVS_ON; } catch (e
     out[j] = [d[0], d[1], () => { const r = d[2](), m = spwMouth(3, t), hd = headW(); if (!m || !r[0]) return r; const M = m.p.clone().lerp(hd, 0.6).add(up(-0.12)), L = r[0].clone();
       L.addScaledVector(L.clone().sub(M).setY(0).normalize(), 0.3).add(up(0.15)); gutSafe(L, t); c19Ease("c19roofL", L, t, 0.3); c19Ease("c19roofT", M, t, 0.3); return [L, M]; }, d[3], ...d.slice(4)]; }
   return out; }
-function c19FaceSects(list) { if (CAM19) list = c19Spew(list); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
+// (face20's table: "The ring hits (her face)" 0.45 s, too short for her face to read: it opens 0.15 s sooner, on her face before the ring
+// strikes, out of "The walls close in" (0.74 s, still 0.59 s); "Spat back (wide)" and its spit untouched)
+function c19RingHit(list) { const i = list.findIndex((s) => s[0] === "The ring hits (her face)"); if (i < 1) return list; const s = list[i], p = list[i - 1], nx = list[i + 1];
+  if (!nx || nx[1] - s[1] >= 0.6 || s[1] - p[1] < 0.7) return list; const out = list.slice(); out[i] = [s[0], s[1] - 0.15, ...s.slice(2)]; return out; }
+function c19FaceSects(list) { if (CAM19) list = c19RingHit(c19Spew(list)); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] && !CAM19_FSECT_OVR.has(s[0]) ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
 // ("Her face: it is choosing": she faces the near wall, so every face lens was clamped round behind her (her hand and the machete's handle over
 // her face): the X-ray face lens of "Her face, under it" (c19FaceXr, beyond the wall, three-quarter on her face, through a plane cut of it)
 const C19_XR_SLOW = { "Die, just die (her face)": [1.2, 0.45] };
@@ -838,10 +846,10 @@ function c19Sub(name, r, t) { if (!CAM19_SUB.has(name) || !r[0] || !inGut(t)) re
 function c19FaceRamp(s, t, fc) { const f = sprFaceLens(t, null, fc[0], fc[1], fc[2]); if (!fc[3]) return f; const k = sm(s[1], s[1] + fc[3], t); if (k >= 1) return f; const o = fcShot0(s, t); return [o[0].clone().lerp(f[0], k), f[1]]; }   // (aimed at her head from the first frame: only the lens rises, so it never centres on her chest)
 // cam19 (face20, qa19): "The second one (close)" sat behind her shoulder, her face turned off: the lens orbits deg round her head (about the
 // vertical) toward her face's side, the side kept for the whole shot, then kept in the chamber and off her (as sprFaceLens)
-const CAM19_ORBIT = { "The second one (close)": 25 };
-function c19Orbit(name, r, t) { const deg = CAM19_ORBIT[name]; if (!deg || !r[0] || !inGut(t)) return r; const hd = headW(), v = r[0].clone().sub(hd), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); f.y = 0;
+const CAM19_ORBIT = { "Under the lip (her face)": 30, "The second one (close)": 25 };
+function c19Orbit(name, r, t) { const deg = CAM19_ORBIT[name]; const g = inGut(t); if (!deg || !r[0] || (!g && name !== "Under the lip (her face)")) return r; const hd = headW(), v = r[0].clone().sub(hd), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); f.y = 0;
   if (f.lengthSq() < 1e-4) return r; const a = deg * Math.PI / 180, rot = (sg) => v.clone().applyAxisAngle(up(1), sg * a), sg0 = rot(1).dot(f) >= rot(-1).dot(f) ? 1 : 0, sg = c19Latch("orb" + name, t, sg0) ? 1 : -1;
-  const L = hd.clone().add(rot(sg)); stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t); return [L, ...r.slice(1)]; }
+  const L = hd.clone().add(rot(sg)); if (g) { stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t); } else { bodyPushOut(L, 0.3); c19Ease("c19orbL" + name, L, t, 0.25); } return [L, ...r.slice(1)]; }   // ("Under the lip (her face)", in the maw (face20's table: a profile): 30 deg round toward her face)
 // shots whose lens is another helper's own, which cam19's face-lens latch and slow face line must not reach: face20's "it unrolls at her"
 // (sprFaceLens under f20UnrollLens: the side latched at the cut was clamped into her shoulder at 97.9-98.3)
 // cam19 (qa19 #54): "Spat back (her face)" opened with a sprayer's head across the lens for five frames (125.00-125.07, both models) before
