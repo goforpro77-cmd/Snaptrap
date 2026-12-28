@@ -319,3 +319,14 @@ Stills: `img/r21/spew/b16_AB_ps1.jpg`.
 
 Gates: seek_test OK both; still_ab toggle off vs dev head, ps1 only, 6/6 0.000%. clip_check, cost and detailed still_ab not re-run
 (no drawn geometry changed since batch 16).
+
+## Batch 18: flood survey (no visual change)
+
+- `__spew21.dbg().pool` reports the pool material's colour, glow and visibility. It is amber-brown (7a3309) at 122, 124.8 and 129.6 s.
+- Survey of 123.5 .. 129.6 on detailed (`img/r21/spew/b18_flood_survey_detailed.jpg`): the acid still reads mustard at 123.5 and 124.8 s
+  (pixels 148,105,28 and 173,128,72; green/red 0.71) although the pool's own colour is amber. Holding 12d2's glow and up-light to amber
+  changed no pixel there (reverted). Lead, not verified: 12d2's BS_HAZE tints whatever lies under the surface by (0.3, 0.27, 0.1), an
+  olive, and that shows through the pool. At 129.6 s the surface reads amber-brown.
+- The flood rise is not built. 126 .. 128 s are cutaway and face shots where no surface line is in frame.
+
+Gate: seek_test detailed OK. Nothing else re-run (debug text only).

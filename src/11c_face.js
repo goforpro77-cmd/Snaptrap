@@ -778,7 +778,16 @@ function f20UnrollCut(t) { const [P] = f20UnrollXr(t); if (F20.un.two || !F20.un
    the line her face has when the shot begins, at her eye height, never nearer than 0.7 m; aimed at her face, so the frame's foot is above her collarbone.
    If the wall is between, an X-ray section just inside it (as the unroll shot's first lens). */
 F20.bn = { t: -9, F: new V(0, 0, 1), sg: 1, xr: false };
-function f20BurnLens(t) {
+function f20BurnLens(t) {   // (parent: look-ahead lens calls at other times (staging) fed this shot's ease and its facing latch: in play the shot opened 10 m outside the plant and glided in from behind her. Only the frame's own call keeps state)
+  if (typeof END20_T === "undefined" || !END20 || t === END20_T || BURNLENS_OLD) return f20BurnLens0(t);
+  const u = F20.bn, s0 = [u.t, u.F.clone(), u.sg, u.xr], ks = ["f20bL", "f20bT"], s1 = ks.map((k) => [SPW_VE[k] && SPW_VE[k].clone(), SPW_VE0[k] && SPW_VE0[k].clone(), _veT[k], _veP[k]]);
+  const r = f20BurnLens0(t);
+  u.t = s0[0]; u.F.copy(s0[1]); u.sg = s0[2]; u.xr = s0[3];
+  ks.forEach((k, i) => { if (s1[i][0]) SPW_VE[k].copy(s1[i][0]); else delete SPW_VE[k]; SPW_VE0[k] = s1[i][1]; _veT[k] = s1[i][2]; _veP[k] = s1[i][3]; });
+  return r;
+}
+const BURNLENS_OLD = (() => { try { return localStorage.getItem("snaptrap-burnlens-own") === "off"; } catch (e) { return false; } })();
+function f20BurnLens0(t) {
   const hd = headW(), u = F20.bn, live = t >= u.t && t - u.t < 0.25; u.t = t;
   if (!live) { _f2F.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_f2q)); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); u.F.copy(_f2F.normalize());
     u.sg = new V().crossVectors(u.F, up(1)).dot(wp(R.armL.el).sub(hd)) > 0 ? 1 : -1; }                // (the side her left arm is on: she looks down at it)

@@ -182,3 +182,52 @@ Gates: still_ab off vs a v41.03-head build (off) at 72.8 74.5 79.5 113.6 114.6: 
 | At the surface (her face) 127.74 | the first 0.3 s on her chin (the rise onto the face lens took 0.5 s) | the rise 0.22 s: her face reads from ~0.2 s into the 0.9 s shot. Faster opened behind the wall slab (batch 8). Clip `38_at_the_surface_shorter_rise_before_after.mp4` |
 
 Gates: still_ab off vs a v41.03-head build (off) at 116.5 127.9: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 14 (merged dev v41.06: the parent's three blocking shots and the seek fault)
+
+| Shot | Before | After |
+|---|---|---|
+| It eats at her (close) (opt-in, snaptrap-cam19-eat = on) | ~0.3 m from her, under and in front of her torso: spew21's thrown sheet across two thirds of the frame | behind her LEFT shoulder, 1 m back from it (away from A's mouth) and 0.22 m up, looking past it up the stream: A's mouth and neck upper frame, the thin amber stream falling onto her crossed forearms, her pitted upper arm and shoulder in the foreground; from +0.75 s after the gout lands (the sheet has fallen) to B's spew. Clips `39_eats_at_her_close_behind_her_shoulder_{detailed,ps1}_before_after.mp4` (on: the cut-in key on) |
+| The roof lets go | (b13) the lens 0.08 m low: the landing mass a block at the frame's foot at ~116.9 | the lens 0.15 m up: the bulb at the top, her ducked figure in the middle, the landing in frame, both models. Clips `40_roof_lets_go_she_under_it_*` |
+| Spat back (her face) 125.00 | a sprayer's head across the lens for 5 frames (qa19 #54); by director stepTo at 125.5 an empty wall (the lens on the far side) | opens with the lens at 60% of its distance from her (inside the sprayer's reach) and dollies out to its framing by 0.35 s: her face from the first frame. Clips `41_spat_back_face_open_*` |
+
+The seek fault: cam19's eases and side latches were fed by look-ahead lens calls (mob20's staging, the clear-staging filter) at other times, made before her pose is set for them (her head's forward the default (0,0,1)): after a seek, the first real frame eased onto that false face line (the empty frame at 125.5). Every cam19 ease and latch now runs only on the scene's own time (c19Ease, c19Latch); a seek starts them fresh. "The everter (close)" ~122.0 by seek (an empty red frame) is NOT a lens fault: the frames 121.99-122.02 render empty after a seek whatever the lens (three different lenses gave the same picture; cam19 off and v41.03 the same), and play renders them correctly: flagged for acid18/the parent.
+
+Gates: still_ab off vs a v41.06-head build (off) at 72.8 114.9 116.9 121.0 125.05 125.5 127.9: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 15 (v41.06: face20's batch 15 table: the failing face shots in the tube; "The ring hits")
+
+| Shot | Before | After |
+|---|---|---|
+| Stuck in the throat (her face) 27.13 | her face turned from the lens (0.26 to -0.26) | the X-ray face section (as batch 11): her face to the lens the whole 0.6 s, arms up. Clips `42_*` |
+| The side chamber (her face) 44.34 | the back of her head | the face section (cut reach 0.9 m): her face, three-quarter, the whole shot. Clips `43_*` |
+| The choke (her face) 51.60 | marginal, half turned | the face section: her face, eyes and mouth, the whole shot. Clips `44_*` |
+| Her face: the second mouth 58.10 | the top of her head | the face section (reach 1.1 m): front on, the whole shot. Clips `45_*` |
+| It pulls her down (her face) 58.63 | -0.13 | the face section: her face until ~58.8, then her forearms cross over it and her head bows down the tube (her pose; a lens from below sees only the forearms): told face20 |
+| The ring hits (her face) | 0.45 s | 0.6 s: it opens 0.15 s sooner, on her face before the ring strikes, out of "The walls close in" (0.74 s, now 0.59); "Spat back (wide)" untouched. Clips `46_*` |
+
+With X-ray off these shots are as before (still_ab on vs base, X-ray off, at 27.4 44.6 51.8 58.3: 0.000%).
+
+Gates: still_ab off vs a v41.06-head build (off) at 27.4 44.6 51.8 58.3 59.0 122.7: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 16 (v41.06: face20's table, the marginal face shots)
+
+| Shot | Before | After |
+|---|---|---|
+| Under the lip (her face) 21.48 | a profile | the lens 30 deg round her head toward her face (side latched, eased 0.25 s): three-quarter on her face. Clips `47_*` |
+| She might get out (her face) 65.62 | a whole-body section: the top of her head to the lens as she looks down | the X-ray face section (reach 1.1 m): her face front on. Clips `48_*` |
+| Sliding out (her face) 67.05 | the same | the face section: her face front on, arms up. Clips `49_*` |
+
+"Her face: the ring closes" (31.55): her face reads, front on, down the tube (smaller than 15% only in its first frames): left. With X-ray off these are as before, but for "Under the lip".
+
+Gates: still_ab off vs a v41.06-head build (off) at 21.6 21.95 65.8 66.2 67.3 113.2: 0.000%; X-ray off, on vs base, 65.8 67.3: 0.000%. seek_test ps1 and detailed: OK. Lens probe: < 0.03 m, 2.9 deg a frame.
+
+## Batch 17 (v41.06: qa20 Q52 legs kick; the escape endings E3, E5)
+
+| Shot | Before | After |
+|---|---|---|
+| From below: her legs kick 29.23 (X-ray) | the collar's own section lens and aim (her chest and head): the same picture as "The collar (section)", her legs below the frame | its own lens: the same side of the cut, moved down her by as much as the aim drops, aimed 55% of the way from her knees to her boots: her shins and boots in the cut tube fill the frame (the kick itself is small: told the parent/open21). Clips `50_*` |
+| E3, clawed, pressed late (21.0) | for 2.3 s the lens left the throat for the pit's rim: a wall, a slab, then only her tail | a cut 0.1 s after the escape to her from the side, 1.6 m out, 1.2 m back and 1.3 m up (over the bedroll and stones), eased 0.25 s, held as she claws out; the ending's rise from +5 s as before. Clip `51_escape_clawed_late_E3_detailed_before_after.mp4` |
+| E5, escaped | the last picture before the card a fern leaf across the lower half, her small behind it | a cut at +2.0 s to her from behind, 2 m back along her run (from her hip's motion) and 1.3 m up, aimed ahead of her: she runs clear into the trees, the ferns at the frame's edges, to the card (pressed at 13.0 and 16.6). Clip `52_escape_escaped_E5_detailed_before_after.mp4` |
+
+Gates: still_ab off vs a v41.06-head build (off) at 29.5 30.3 21.6 65.8: 0.000%; X-ray off, on vs base, 29.5 30.3: 0.000%. seek_test ps1 and detailed: OK. The escape branches can't be compared by pixels (two runs of the same build differ: the escape is not frame-exact under stepTo); both changes are inside `if (CAM19 ...)`.

@@ -279,3 +279,141 @@ Clips (docs/img/r19/clamp/):
     comes back on; spreading need and push-outs along the tube; rate-limiting the proxy's radii.
 - By eye at half speed (b14_kick_42.4-43.2_halfspeed_detailed_left_ps1_right.mp4): the flesh over her legs lifts with the kick and
   follows it from frame to frame. No pop and no buzz. Same character as the weld rows.
+
+## Batch 15: the gullet wall against her drawn body (snaptrap-gul-skin, default classic)
+
+The parent's lead, measured. On the section cuts (33, 34, 39, 40.5, 46, 48 s) the wall stood 10-45 mm off her collision proxy, but 70-105 mm (PS1
+median) off her body as drawn. Measured as point-to-triangle distance to her skinned mesh, after 12a6's squash (`window.__clip.squash`, the shader's twin).
+Two causes:
+- **The squash.** The shader moves her vertices up to 14 cm toward the gullet's axis (p90 63 mm). 12a6's `gsqCapR` gives each capsule the squash's
+  *widest* local scale along it, which is right for keeping her contained. But at 34 s the wall lay 11-13 mm from her unsquashed thigh and 80-100 mm
+  from the squashed one.
+- **The proxy is fat for her own collisions.** Her tail, thighs and feet stood 25-45 mm proxy-plus-pad off her drawn extent, and her hands and chest 15-25 mm.
+
+The toggle: the gullet's exits (12a `bodyRayExitList`, the rows under nL) come off a tight proxy, 12a6 `gsqTight`. Each capsule is cut into 5 pieces,
+their ends mapped through the squash, and their radius is the map's own radial scale there (`gsqRing`'s factor). The radii are clipped first to her drawn
+extent per part plus 5 mm (`BP_SKFIT`, about p97 of the two models). The tight proxy encloses her squashed body: her vertices' p99 is 0 mm outside it.
+
+| | dev | on |
+|---|---|---|
+| hug under the ring's peak, PS1 | 63 % | 94 % |
+| hug under the ring's peak, detailed | 90 % | 98 % |
+| grip hug median, PS1 / detailed | 34 / 52 % | 59 / 67 % |
+| cut gap to her drawn body, PS1 median (6 times) | 88-104 mm | 70-85 mm |
+| cut gap to her drawn body, detailed median | 72-88 mm | 62-82 mm |
+| clip_check 30-68, gullet bad steps | 0 / 0 | 0 / 0 |
+| jitter within shots p99 (wall near her), PS1 / detailed | 3.03 / 3.08 | 5.77 / 5.88 |
+
+It fails the jitter gate, so it is **off by default**; Run setup has the row. Lying closer, the wall copies her limbs' own motion; jtop puts the worst
+vertices by her chest, arms, hands and feet. These did not change the jitter: a fixed piece count, the map's own scale in place of a finite difference,
+and a 3-frame trailing mean of the radii. Without the drawn-extent clip (pieces only) it is hug 91 % / grip 50 % / p99 4.29.
+
+The rest of the gap is the wall's design, not the proxy. Per spoke, after the exits: at 34 s the push and spread add 74 mm median (`sbSpread`, the bulge
+round where she presses) and the relax 13 mm. At 39 and 46 s the row target adds 7-14 mm, the push 7-13 mm and the relax 6-10 mm. The hold
+(GUL_EXF) adds 0-30 mm at p75. The dilation across spokes (GUL_DROP) and the tonic gap (GULW_GAP) changed nothing. Pushing off the tight proxy as well
+(a swap of BP's arrays round `sbSpread`) moved only 34 s, so it was dropped. The PS1 target (cut median <= 15 mm) is not reachable with a ring-based
+wall on a concave cut of her (between her legs, round her tail).
+
+Off path: still_ab classic vs dev 10/10 0.000 %, default vs dev 5/5 0.000 %; seek OK on both models.
+Stills and clip: `img/r19/clamp/b15_skin_39_classic_left_on_right_ps1_top.png`, `img/r19/clamp/b15_skin_wave_38.4-41.6_ps1_classic_left_on_right.mp4`.
+
+## Batch 16: both sphincters on her drawn body (snaptrap-sph-skin, default classic)
+
+Measured: the gap from the purse-string's inner lip (on each bearing, the row closest to the ring's axis) to her body, by point-to-triangle distance
+to her skinned, squashed mesh.
+- **36-41 s:** no ring mesh is near her (throat 2.2 m+, cardia 1.3 m+). The "valve" in those shots is the gullet clamp's own rows (thR / gcR hold
+  ~33 rows on her from 32 to 58 s), so its gap is batch 15's (snaptrap-gul-skin).
+- **Cardia (58-65.5) and throat at the gulp (29.5-31):** the lip lay ON her proxy (1-9 mm, no pass-through) but 50-110 mm off her body as drawn. Her
+  hips capsules are round (r 165-190 mm) where her drawn waist is flatter (100-130 mm off their axis front and back), and 12a6 squashes her further.
+
+The toggle (07d):
+- psDrawn: a fixed subsample of her skinned vertices (≤ 2400 PS1 / 3200 detailed), skinned on the CPU and put through 12a6's squash, once a frame,
+  only while a ring is near.
+- psHull: cut from those points (discs r 20 / 12 mm) instead of her capsules. Each point slides in from the axis over a wide band (≥ 4.5 cm).
+- The band (her outline): a 3-frame trailing mean, fresh after a seek.
+- The last guard: clears her drawn points, not her proxy.
+- The strands' anchor (C.inR): walked out to clear her proxy. Hung from inside it, they were thrown out across the shot.
+- No `updateMatrixWorld` mid-frame: one threw a line up out of the ring.
+
+Lip to her drawn body, median mm (classic → on):
+
+| | detailed | PS1 |
+|---|---|---|
+| throat 29.5-30.5 | 51-68 → 11-18 | 69-80 → 22-28 |
+| cardia 60.8-65.5 | 51-100 → 4-15 | 69-109 → 10-31 |
+
+Gates with it on: seek OK on both models; clip_check 30-68 identical to dev on both; wrack within shots identical (5 bins, p99 3.03 / 3.08).
+**But the rim moves:** velocity reversal of its vertices over 61-64 s is p95 / p99 0 / 4.2 mm a frame classic vs 0.4 / 8.5 on (detailed), 0.5 / 7.8
+(PS1). Her own skin within 25 cm of the ring is 0 / 4.0 (detailed) and 0.6 / 8.0 (PS1), so on PS1 it moves with her, while on detailed it moves about
+twice as much as she does. Off by default for a review by eye.
+
+Off path: still_ab default vs dev 6/6 0.000 %, classic vs dev 8/8 0.000 %.
+
+**Parent, after the stills: on by default for PS1** (row value `auto`), where the rim moves with her skin. Detailed stays classic until its rim p99 is <= 5 mm a frame. Checked: detailed default vs dev 3/3 0.000 %, PS1 classic vs dev 3/3 0.000 %; seek OK on both models.
+Clips: `img/r19/clamp/b16_cardia_60.8-66.4_{ps1,detailed}_classic_left_on_right.mp4`, `img/r19/clamp/b16_throat_29.3-31.2_{ps1,detailed}_classic_left_on_right.mp4`;
+stills `img/r19/clamp/b16_rings_classic_left_on_right_ps1_top4_detailed_bottom4.png`.
+
+### Batch 16b: on for detailed too (the rim's shake found)
+
+The extra shake on detailed was in the ring's lower rows, and its wall-edge row moved 11 mm a frame against 3.7 classic. Damping the outline or
+the radii changed nothing. The cause was the ring's **centre line**: per band row, the centroid of her outline, which moved as drawn points crossed
+the bands, and the whole lower half moved with it. That centre line is now critically damped (~0.1 s) on detailed. The outline mean and the radius
+damping stay (cheap, harmless).
+
+Rim velocity reversal p99, mm/frame (classic → on):
+- detailed cardia 58-66.4: 5.1 → **0.4**
+- detailed throat 29-31.2: 18 → **0.5**
+- detailed 61-64: 4.2 → 1.3
+
+Lip to her drawn body, median, detailed 62-64 s: 7-14 mm.
+
+PS1 is unchanged: its p99 is 7.8, the same as her skin. The same damping on PS1 halves it (4.3) but loosens the lip (median 13-35 mm vs 10-31),
+so I left it out. It's available if wanted.
+
+Default now on for both models. Gates:
+- PS1 default vs the b16 PS1 build: 3/3 0.000 %
+- classic vs dev, both models: 3/3 0.000 %
+- clip_check 30-68 identical to dev on both models
+- wrack identical (5 bins, p99 3.03 / 3.08)
+- seek OK on both models
+
+Clips: `img/r19/clamp/b16b_{cardia_60.8-66.4,throat_29.3-31.2}_detailed_classic_left_on_right.mp4`.
+
+**PS1 damped too (parent's call):** the centre-line damping now runs on PS1 as well, p99 7.8 → 4.3 mm/frame, for 3-4 mm of hug. PS1 classic vs dev 3/3 0.000 %, detailed unchanged 3/3 0.000 %, clip / wrack identical to dev, seek OK on both models.
+
+## Batch 17: the gullet's waves made to read (snaptrap-peri-vis, default on)
+
+User: "the gullet doesn't seem to have waves at all". Measured on v41.06 with default settings:
+- **Is peristalsis on?** Yes: PERI_ON, the `snaptrap-bold-gul` row defaults to "peri". Phone mode keeps it on (the same picture, the wall ~10-20 mm
+  looser on her).
+- **How many waves?** Four in the whole passage: PERI_TC 33.25, 39.80, 47.84, 55.75 s, ~8 s apart. Each travels at ~0.5 m/s relative to her and
+  presses on her (squeeze at her hips > 0.1) for only ~±0.5 s.
+- **What eats it:** on her, the crest's wall stands 130-190 mm off the axis, but the wall already lies on her there (her stretch's min 125-165).
+  So the crest adds no visible pinch, and its "bulge" either side is mostly her own outline (ahead / behind max 200-290 = her head and legs).
+  The clamp / hold / RK envelope keep the wall on her body everywhere, so a ring crossing her changes little. The ring only visibly shuts
+  (36-50 mm) once it is off her, where the shots mostly don't look.
+- **Between waves:** where no wave or clamp holds her (the coil, 43-45 s) the wall stands 300-330 mm off the axis: off her.
+
+The toggle (12a_gut_anim.js periVis, run after the hold, before the sleeve), on the wall alone. gulWave's rings are unchanged, so the pose, audio,
+spray and shot timing read exactly what they did:
+- **Extra crests** between the four (PERI_VTC ≈ 36.53, 42.48, 45.16, 50.48, 53.11 s on her hips), so one crosses her every ~2.6-3.3 s. Each
+  travels by the same law (periMs + periRel) and fades by the same periOn · (1 − slam).
+- **At each extra crest the wall pinches her:** marched in along each spoke from where it lies, it stops at the first contact with her drawn,
+  squashed body (+12 mm), never past 0.6 of its radius. Each vertex's contact is critically damped ~0.12 s and never goes in past this frame's.
+- **Round every crest** (the four and the extra), the flesh shoved ahead and left behind bulges out 7 cm, ±0.3 m from it, along her stretch only.
+
+Gates:
+- clip_check 30-60: gullet 0 bad steps on both models
+- seek OK on both models
+- classic vs batch 16: 4/4 0.000 %
+- wrack within shots p99: 3.03 → 3.24 (PS1), 3.08 → 3.31 (detailed); the limit is 5.2
+- one new over-limit bin per model, where the 42.48 crest crosses her legs in the coil shot: PS1 43-44 s (8.6 / 5.7 vs dev 5.9 / -), detailed
+  43 s (6.9)
+
+Not in this batch:
+- her stepping down with each crest (the pose: lab18 / end20 told, hooks PERI_VTC / periVisCrests)
+- the wall lying on her between crests where no clamp holds it (the coil)
+
+Strips (6 fps, off top / on bottom): `img/r19/clamp/b17_peri_{in,se,fa}_{ps1,detailed}_6fps_off_top_on_bottom.png`.
+The shots: in = "The coil (from its heart)" 42.2-44.3, se = "The folds (section)" 45.0-49.75, fa = "It lets up (her face)" 49.85-50.85.
+Real speed: `img/r19/clamp/b17_peri_{section_45.0-49.75,inside_42.2-44.3}_{ps1,detailed}_off_left_on_right.mp4`.
