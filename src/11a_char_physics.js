@@ -153,18 +153,6 @@ function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film
   bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
   AC.hit = ch; if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
 }
-/* (PUSH21, 01_core) at most PE_RATE rad a scene second, and never less than PE_MIN a drawn frame (the slow motion's frames are under 1 ms) */
-const PE = { S: null, t: null, si: -1 }, PE_RATE = 15, PE_MIN = 6 * Math.PI / 180;
-function pushEase(tt) {
-  if (!PUSH21 || escapeAt !== null || !char.visible || tt < T_HANG - 0.2 || tt > T_IN - 0.3) { PE.t = null; return; }
-  const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el], si = END20 ? END20_SI : 0;
-  const dt = PE.t === null ? -1 : tt - PE.t, cut = si !== PE.si; if (!PE.S) PE.S = bs.map((b) => b.quaternion.clone()); PE.t = tt; PE.si = si;
-  if (dt === 0 && !cut) { bs.forEach((b, i) => b.quaternion.copy(PE.S[i])); char.updateMatrixWorld(true); return; }
-  if (cut || !(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => PE.S[i].copy(b.quaternion)); return; }
-  const cap = Math.max(PE_RATE * dt, PE_MIN); let ch = false;
-  bs.forEach((b, i) => { const q = PE.S[i], a = q.angleTo(b.quaternion); if (a > cap) { q.slerp(b.quaternion, cap / a); b.quaternion.copy(q); ch = true; } else q.copy(b.quaternion); });
-  if (ch) char.updateMatrixWorld(true);
-}
 function armCalmKeep() { if (AC.S && AC.t !== null) [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el].forEach((b, i) => AC.S[i].copy(b.quaternion)); }
 /* end20 (round 21, the parent's whole-film bone_turn): her tail's tip whipped 30 .. 175 degrees a frame for 5 s (57.9 .. 62.7, 138 frames) as she
    went through the cardia and down: the calm above lets go there (g -> 0 from T_SPHINCTER - 1.6: eased, the swing-in lagged and her foot went

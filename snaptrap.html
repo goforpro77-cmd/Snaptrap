@@ -590,10 +590,6 @@ const GULP_X = (() => { try { return localStorage.getItem("snaptrap-open-gulp") 
    act title does not show once she is out, "...not today." is said once. "snaptrap-open-esc" = "off": as before. */
 const ESC21 = (() => { try { return localStorage.getItem("snaptrap-open-esc") !== "off"; } catch (e) { return true; } })(), ESC_BLEND = 0.35;
 const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") !== "off"; } catch (e) { return true; } })();
-/* round 21 (ev19): the funnel's push-out (pitAnim: herContain's swings) comes after end20's arm net and is all or nothing: as its deepest point changed from one part of an arm to
-   another, the arm jumped 39-49 deg in a drawn frame (19.40, 20.57, 22.80). pushEase (11a) spreads such a jump over a few frames. Only the push is eased: with the whole net moved
-   after it her hands lagged up to 0.3 m into the wall. snaptrap-push-ease "off": as before */
-const PUSH21 = EASE21 && SEEKFIX && (() => { try { return localStorage.getItem("snaptrap-push-ease") !== "off"; } catch (e) { return true; } })();
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
    in the opening (10_pose: poseBase, the slide into the throat, bgStruggle) ran on raw scene time, so each insert moved which frames a kick landed on (clip_check caught a
@@ -10800,18 +10796,6 @@ function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film
   AC.t = tt; const cap = AC.cap = (inW ? AC_RATE : lerp(AC_RATE_W, AC_RATE, sm(T_EDGE, T_EDGE + 0.5, tt) * (1 - sm(T_SNAP, T_SNAP + 0.3, tt)))) * dt; let ch = false;   // (the parent: the tighter cap also through the fight at the lip, T_EDGE .. T_SNAP: arms 35 .. 47 degrees a frame at 19.71, 21.05, 22.65 under the looser one; the hack and the slash before it keep 18)
   bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
   AC.hit = ch; if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
-}
-/* (PUSH21, 01_core) at most PE_RATE rad a scene second, and never less than PE_MIN a drawn frame (the slow motion's frames are under 1 ms) */
-const PE = { S: null, t: null, si: -1 }, PE_RATE = 15, PE_MIN = 6 * Math.PI / 180;
-function pushEase(tt) {
-  if (!PUSH21 || escapeAt !== null || !char.visible || tt < T_HANG - 0.2 || tt > T_IN - 0.3) { PE.t = null; return; }
-  const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el], si = END20 ? END20_SI : 0;
-  const dt = PE.t === null ? -1 : tt - PE.t, cut = si !== PE.si; if (!PE.S) PE.S = bs.map((b) => b.quaternion.clone()); PE.t = tt; PE.si = si;
-  if (dt === 0 && !cut) { bs.forEach((b, i) => b.quaternion.copy(PE.S[i])); char.updateMatrixWorld(true); return; }
-  if (cut || !(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => PE.S[i].copy(b.quaternion)); return; }
-  const cap = Math.max(PE_RATE * dt, PE_MIN); let ch = false;
-  bs.forEach((b, i) => { const q = PE.S[i], a = q.angleTo(b.quaternion); if (a > cap) { q.slerp(b.quaternion, cap / a); b.quaternion.copy(q); ch = true; } else q.copy(b.quaternion); });
-  if (ch) char.updateMatrixWorld(true);
 }
 function armCalmKeep() { if (AC.S && AC.t !== null) [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el].forEach((b, i) => AC.S[i].copy(b.quaternion)); }
 /* end20 (round 21, the parent's whole-film bone_turn): her tail's tip whipped 30 .. 175 degrees a frame for 5 s (57.9 .. 62.7, 138 frames) as she
@@ -25828,11 +25812,7 @@ function frameBody(now, force) {
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
   //  and in real-time play a wall stood in front of it, 60.42 / 60.45)
   flyCam(dt); if (orbit.follow && S.cam === "free") followTrial(dt); else placeCam(P);
-<<<<<<< HEAD
   pitAnim(t); if (END20) armCalm(t, true); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
-=======
-  pitAnim(t); pushEase(t); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
->>>>>>> origin/claude/r19-ev
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
   // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
@@ -26211,7 +26191,6 @@ const SETUP_LIST = [
   ["snaptrap-snd20", "Sound engine (round 20: cues on the audio clock, voices cut on seek and pause, phone resume)", [["on", "On"], ["off", "Off (v40.90)"]], "Sound"],
   ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
   ["snaptrap-fix18", "Regression fixes (fix18: rounds 18-20)", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
-  ["snaptrap-push-ease", "Arms eased off the funnel wall in the opening", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
   ["snaptrap-seekfix", "Same picture after any jump in time", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
