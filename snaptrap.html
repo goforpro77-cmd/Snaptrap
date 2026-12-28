@@ -20429,7 +20429,7 @@ function spwRateRows(i, n, t, axisOnly) {
       const s0 = Math.sin((1 - f) * ang) / Math.sin(ang), s1 = Math.sin(f * ang) / Math.sin(ang); dx = ox * s0 + dx * s1; dy = oy * s0 + dy * s1; dz = oz * s0 + dz * s1;
       if (!isFinite(dx) || ang > 3.1) { dx = ox; dy = oy; dz = oz; } const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; } }
   for (let q = 1; q <= 3; q++) { const o = (n - 4 + q) * 3; C[o] = C[a] + dx * el * q / 3; C[o + 1] = C[a + 1] + dy * el * q / 3; C[o + 2] = C[a + 2] + dz * el * q / 3; }   // (round 21, qa19 #66: always laid straight along it: the head takes its axis from the last row's tangent, which swung 30 deg in a frame inside a curled tip while the chord was limited)
-  R.pd = [dx, dy, dz]; if (i === 1 && window.__rlog) window.__rlog.push([+t.toFixed(3), okA ? 1 : 0, ok ? 1 : 0, axisOnly ? 1 : 0, R.psh, SPW_SHOT.name, n, R.pn, +dx.toFixed(2), +dy.toFixed(2), +dz.toFixed(2)]);
+  R.pd = [dx, dy, dz];
   R.c.set(C.subarray(0, n * 3)); R.n = n; R.sh = SPW_SHOT.name; return ok ? dt : 0;
 }
 function spwRateE(i, t, E, dt) { const R = SPW_RL[i]; if (!R) return E; if (dt > 0) { const m = SPW_EMAX * 0.42 * dt; E = clamp(E, R.pe - 3 * m, R.pe + m); } R.e = E; return E; }   // (round 21: it draws in three times as fast as it rolls out)
@@ -20938,7 +20938,7 @@ function evsPlace(i, t, ti) {
   else { const b = evsTrackB(u), nr = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut) / 0.9));   // (round 21, qa19 #66: it withdraws over 0.9 s, not 0.4) (its hold at her face: trembling, slow; no jitter)
     evsPt(t, b.hx + 0.006 * nr * Math.sin(u * 13.2) + 0.012 * Math.sin(u * 0.75), b.hy + 0.005 * nr * Math.sin(u * 11.1 + 1) + 0.01 * Math.sin(u * 0.6 + 2), b.hz, _evsH);
     if (nr > 0) { const Q = evsQ(t), HR = evsHeadRef(t), hw = HR.p, f = HR.f;   // (round 21, qa19 #28: square in front of her face, not over her head: its sheath out along her facing, a touch up and to its own side, so its proboscis comes straight at her face; it keeps there as she turns from it)
-      _evsH.lerp(_evsT.copy(hw).addScaledVector(f, window.__bF ?? 0.78).addScaledVector(Q.x, (window.__bS ?? 0.48) + 0.006 * Math.sin(u * 13.2)).add(_evsU.set(0, 0.06 + 0.005 * Math.sin(u * 11.1 + 1), 0)), nr); }   // (round 21, qa19 #28: its sheath ~1.2 m off her LIVE head, out along her facing, so its proboscis reaches the last of the way and works at 5-8 cm from her face)   // (from her side-front at her face's height: in front of her face, not between it and the lens)
+      _evsH.lerp(_evsT.copy(hw).addScaledVector(f, 0.78).addScaledVector(Q.x, (0.48) + 0.006 * Math.sin(u * 13.2)).add(_evsU.set(0, 0.06 + 0.005 * Math.sin(u * 11.1 + 1), 0)), nr); }   // (round 21, qa19 #28: its sheath ~1.2 m off her LIVE head, out along her facing, so its proboscis reaches the last of the way and works at 5-8 cm from her face)   // (from her side-front at her face's height: in front of her face, not between it and the lens)
     const nx = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut - 0.5) / 0.6));   // (and on past the hold, while face20 lets her head come forward again)
     if (nx > 0) { const hw = headW(); _evsU.subVectors(_evsH, hw); const dl = _evsU.length(), R = 0.8 * Math.min(1, nx * 3); if (dl < R && dl > 1e-4) _evsH.copy(hw).addScaledVector(_evsU, R / dl); }   // (round 21: into and out of the hold it swings round her head, never across it)
     { const nr2 = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut) / 0.9)), wT = sst((u - EVS.bIn + 0.9) / 0.6) * (1 - sst((u - EVS.bSpew + 1.7) / 0.6));   // (round 21, qa19 #66: its aim eased between its track and her head over 0.6 s, not switched in a frame)
@@ -20972,28 +20972,29 @@ function evsMeshGap(sp) {   // (round 21: B's mouth and proboscis AS DRAWN (ever
     const one = (j) => { const x = P.getX(j), y = P.getY(j), z = P.getZ(j), wx = E[0] * x + E[4] * y + E[8] * z + E[12], wy = E[1] * x + E[5] * y + E[9] * z + E[13], wz = E[2] * x + E[6] * y + E[10] * z + E[14];
       const dx = wx - C.x, dy = wy - C.y, dz = wz - C.z; if (dx * dx + dy * dy + dz * dz > 0.2) return; const d = evsSkinSD(wx, wy, wz); if (d < m) m = d; };
     if (ix) { for (let i = 0; i < lim; i++) one(ix.getX(i)); } else for (let j = 0; j < lim; j++) one(j); });
-  return m - (window.__skR ?? 0.004); }
+  return m - 0.004; }
 function evsMouthClear(sp, k) {   // her body's nearest approach to B's proboscis and mouth, as drawn (m, surface to surface)
   const g = sp.g.position; if (sp.skinT === true && EVS_SKP.n) {   // (round 21: against her drawn head skin, the mouth's radius calibrated on qa19's drawn-mesh gap)
     return evsMeshGap(sp); }
   let m = bodySD(sp.Mw.x, sp.Mw.y, sp.Mw.z) - 0.05 * k;
   if (sp.PNB > 1) for (let j = Math.max(0, sp.PNB - 24); j < sp.PNB; j += 2) { const c = sp.PC[j]; m = Math.min(m, bodySD(g.x + c.x * k, g.y + c.y * k, g.z + c.z * k) - 0.03 * k); }
   return m; }
+const EVS_EXMAX = SPR_PS1 ? 0.7 : 0.5;   // (round 21: the longest B's proboscis reaches after her face (in its head's units: PS1's heads are drawn smaller, so further))
 function evsExt(S, i, t, sp, k, c, n) {
   const ev = sp.evx ? spwEvertAt(i, t) : null; sp.evF = -1; sp.evL = 0; sp.evP = 0; if (!ev) return;
   const u = evsU(t), w = sst((u + 0.4) / 0.6) * (1 - sst((u - EVS_E + 0.9) / 0.8)); sprHerPt("head", _hT0, _evsM);
   const reach = (m) => clamp((_hT0.distanceTo(_evsM) - m) / 0.85 / k - 0.19, 0.008, 0.42);   // (the length that brings its mouth to m off her face, sagging as it does)
   let E = Math.min(ev.ext, reach(0.13)); if (i === 1 && ev.near > 0) E = lerp(E, reach(0.07), ev.near);
   E = lerp(sp.maxExt, Math.min(E, sp.capM ?? 0.42), w); sp.evL = ev.lips * w; sp.evP = ev.pulse; sp.evF = Math.max(0.008, E);
-  if (i === 1 && sp.evRt && sp.evRt.t < t && t - sp.evRt.t < 0.1) sp.evF = ev.near > 0.5 && evsU(t) < EVS.bOut ? Math.min(sp.evRt.e, (sp.capM ?? 0.42) < 0.42 ? sp.capM : 0.5) : clamp(sp.evF, sp.evRt.e - 0.025, sp.evRt.e + 0.025);   // (and at her face it keeps last frame's length, changed below only as her face moves: from reach() each frame it see-sawed 3.5 cm a frame)   // (round 21, qa19 #66: B's length no faster than 3.5 cm a frame on every path (it dropped 40 cm in a frame as its hold ended); it still draws in at once where it must, below)
+  if (i === 1 && sp.evRt && sp.evRt.t < t && t - sp.evRt.t < 0.1) sp.evF = ev.near > 0.5 && evsU(t) < EVS.bOut ? Math.min(sp.evRt.e, (sp.capM ?? 0.42) < 0.42 ? sp.capM : EVS_EXMAX) : clamp(sp.evF, sp.evRt.e - 0.025, sp.evRt.e + 0.025);   // (and at her face it keeps last frame's length, changed below only as her face moves: from reach() each frame it see-sawed 3.5 cm a frame)   // (round 21, qa19 #66: B's length no faster than 3.5 cm a frame on every path (it dropped 40 cm in a frame as its hold ended); it still draws in at once where it must, below)
   sp.maxExt = sp.evF;
   if (i !== 1) return;
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);   // (B: drawn, measured; drawn shorter where it would come inside 5 cm of her)
   sp.skinT = ev.near > 0.05 && evsSkinPts(t);
-  let m = evsMouthClear(sp, k); EVS_CLR.t = t; EVS_CLR.min = m; if (m >= 0.058 && m <= 0.066) sp.evPv = { t, e: sp.evF };
+  let m = evsMouthClear(sp, k); EVS_CLR.t = t; EVS_CLR.min = m; if (m >= 0.058 && m <= 0.063) sp.evPv = { t, e: sp.evF };
   let lo = 0.008, hi = sp.evF;
-  if (m >= 0.058) { if (!(ev.near > 0.5 && evsU(t) < EVS.bOut && m > 0.066)) { sp.evRt = { t, e: sp.evF }; return; }   // (round 21, qa19 #28: at her face it also reaches out after her as she draws her head away: never more than 7 cm off)
-    lo = sp.evF; hi = Math.min((sp.capM ?? 0.42) < 0.42 ? sp.capM : 0.5, 0.5, Math.max(lo, sp.evPv && sp.evPv.t < t && t - sp.evPv.t < 0.1 ? sp.evPv.e : 0) + 0.06); if (hi <= lo + 0.004) { sp.evRt = { t, e: sp.evF }; return; } sp.maxExt = Math.max(sp.maxExt, hi); }   // (12dy draws min(maxExt, evF): the probes must be drawn as long as they ask)   // (the longest it can be and keep 5.2 cm off her: bisected, so it never overshoots back)
+  if (m >= 0.058) { if (!(ev.near > 0.5 && evsU(t) < EVS.bOut && m > 0.063)) { sp.evRt = { t, e: sp.evF }; return; }   // (round 21, qa19 #28: at her face it also reaches out after her as she draws her head away: never more than 7 cm off)
+    lo = sp.evF; hi = Math.min((sp.capM ?? 0.42) < 0.42 ? sp.capM : EVS_EXMAX, EVS_EXMAX, Math.max(lo, sp.evPv && sp.evPv.t < t && t - sp.evPv.t < 0.1 ? sp.evPv.e : 0) + 0.06); if (hi <= lo + 0.004) { sp.evRt = { t, e: sp.evF }; return; } sp.maxExt = Math.max(sp.maxExt, hi); }   // (12dy draws min(maxExt, evF): the probes must be drawn as long as they ask)   // (the longest it can be and keep 5.2 cm off her: bisected, so it never overshoots back)
   for (let it = 0; it < 6; it++) { sp.evF = 0.5 * (lo + hi); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); m = evsMouthClear(sp, k); if (m >= 0.058) lo = sp.evF; else hi = sp.evF; }   // (round 21: 6.2 cm, mid of the 5-8 cm near-brush)
   if (sp.evRt && sp.evRt.t < t && t - sp.evRt.t < 0.1) { const pe = sp.evRt.e, cl = clamp(lo, pe - 0.035, pe + (ev.near > 0.5 && evsU(t) < EVS.bOut ? 0.05 : 0.035));   // (round 21, qa19 #66: its length no faster than 3.5 cm a frame, unless it must draw in to keep off her)
     if (cl !== lo) { const keep = sp.evF; sp.evF = cl; sp.maxExt = Math.max(sp.maxExt, cl); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); if (evsMouthClear(sp, k) >= 0.05 || cl < lo) lo = cl;
