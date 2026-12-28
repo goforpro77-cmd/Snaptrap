@@ -385,3 +385,18 @@ The toggle is `snaptrap-sec-fill` = on (default) | off. With it off, the build i
 **Still open:**
 - 73.5 and 79.8: a slate-grey stripe inside the stomach's cut (it was there before, now framed by the slab).
 - 39.5: the section's end shows the cut tube as a ring (correct for a cut, but it reads as an end).
+
+## Batch 16 (r20): section fill, part 3 (parent's review of part 1)
+
+- **No cut ring, hole or step where a section ends.** Past the section's own end the cut's plane slides out toward the lens over min(0.5 m, half the section's length) until it misses the tube. The cut closes smoothly into the uncut gullet's own veined skin, at the same width. The shot keeps all of its original cut, because the taper is outside the bound.
+- **No hole where the gullet points at the lens (39.5).** Where the gullet's axis turns toward the lens (|t·n| from 0.72 to 0.92), the flat plane would slice across the tube, leaving a ring with a hole. There the cut closes and the tube runs on whole. This applies to the gullet only.
+- **No rim round the uncut tube.** The 10 cm cap shell draws only where the wall under it is actually cut, and its inside only where the view ray crosses the cut inside the shell.
+- **The cut face is layered everywhere:** a lighter lining edge, a darker outer coat, a dark muscle core, muscle rings 4 cm apart (faded where they would alias), and a slow mottle. The pale flat plates at 47 are gone.
+
+**Gates:**
+- With the toggle off, pixel-identical (0.000%).
+- seek_test OK on ps1 and detailed.
+- No shader errors on either model.
+- Inside shots 100 and 115 are pixel-identical.
+
+**Sheets:** `docs/r20_sec/after_{ps1,detailed}_all_sections.jpg`.
