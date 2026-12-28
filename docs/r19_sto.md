@@ -368,3 +368,20 @@ The toggle is `snaptrap-sec-fill` = on (default) | off. With it off, the build i
 **Not done yet:** where the slab is seen edge-on, the cut shows as two bands with a dark gap between them (47.0). A ray that crosses the cut inside the wall and runs toward the cavity meets the lining's outside, which is drawn as the veined exterior. Next: a closed outer skin over the section, drawn with the gullet's own material and tapering into the wall at the bound's ends, so the lining's outside there is only ever seen through the cut.
 
 **After:** `docs/r20_sec/after_batch1.jpg` (before | after, both models).
+
+## Batch 15 (r20): section fill, part 2
+
+- The lining's outside, seen through the cut face, is now filled as cut flesh. It is filled only where the view ray crosses the plane inside the wall, judged by the ray's distance from the gullet's centre line (46 points from 07a's centres) or from the chamber's centre for the stomach.
+- The cap's inside is no longer limited to 35 cm from the plane, so the slab stays solid where it is seen edge-on.
+
+**Sheets:** `docs/r20_sec/after_{ps1,detailed}_all_sections.jpg`, before | after for all 15 section shots. The inside shots (100.0, 115.0) are pixel-identical.
+
+**Gates:**
+- With the toggle off, pixel-identical to dev (0.000%).
+- seek_test OK on both models.
+- No shader errors on either model.
+- Render-only change: no geometry moved, so clip_check is unaffected.
+
+**Still open:**
+- 73.5 and 79.8: a slate-grey stripe inside the stomach's cut (it was there before, now framed by the slab).
+- 39.5: the section's end shows the cut tube as a ring (correct for a cut, but it reads as an end).
