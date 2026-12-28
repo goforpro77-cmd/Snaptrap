@@ -1,5 +1,39 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 18: the near-brush fix on dev head `c606e4f`, both models.** Only "The second one (close)", 110-113.3 s, was checked. Stills: `docs/img/r19/qa/dev_c606e4f/`.
+
+# The near-brush on dev head, measured as drawn
+
+**The height is fixed. The distance is not, and the end of the shot has got worse.** Measured every frame with `tools/qa19_brush_gap.js`: B's mouth as drawn to her head as drawn. The hold is 110.6-112.7; times are in real seconds.
+
+| During the hold | Detailed, v41.06 | Detailed, now | PS1, v41.06 | PS1, now |
+|---|---|---|---|---|
+| Closest to her skin | 8.9 cm | **7.9 cm** (111.75) | 10.4 cm | **9.5 cm** (111.30) |
+| Closest, hair included | 7.5 cm | 6.3 cm (111.75) | 10.1 cm | 7.0 cm (111.30) |
+| Average distance to her skin | 12.4 cm | 12.7 cm | 13.4 cm | 15.6 cm |
+| Middle of the mouth above the base of her head (her cheek is at about 8 cm) | 27 cm | **6 cm** | 30 cm | **11 cm** |
+
+| Whole shot, now | Detailed | PS1 |
+|---|---|---|
+| Time 5-8 cm from her skin | 0.03 s (one frame) | 0.03 s (one frame, at the end) |
+| Time 5-8 cm, hair included | 0.53 s, longest stretch 0.17 s | 0.07 s |
+| Closest the drool gets to her head | 8.3 cm (110.48) | 10.4 cm (110.48) |
+
+- **Why the claimed numbers differ:** `EVS_CLR` still reads 6-7 cm for most of the hold while the drawn gap to her skin averages 13-16 cm.
+- **It does not hold still.** The mouth's height swings between 12 cm below the base of her head and 20 cm above it, and it flips from side-on to flat at 112.3 and back at 112.7 (14-18 cm in one frame). It fidgets where it should hover.
+
+**The end of the shot, 112.85-113.28 (new issue 66, acid18):**
+
+- At 112.86 the open mouth sweeps across the lens and covers her body and part of her face.
+- B then swings behind her and jumps: 50 cm in one frame at 113.05 and 59 cm at 113.25 on detailed, 31 cm at 113.23 on PS1. v41.06 had no jump over 50 cm.
+- From 113.2 to the cut its bulb fills the middle of the frame in front of her head.
+- **The last frame before the cut (113.275):** 6.3 cm from her hair and 12.8 cm from her skin on detailed; 7.5 cm on PS1. Nothing touches her as drawn. The film's own check reads 2.7 and 2.1 cm there. I did not see the 0.7 cm that acid18 reports.
+- **Fix:** let B back away on the side it came from, and hand over after the cut.
+
+**Her mouth at about 112.2 (62, face20):** yes, on detailed it reads as a smile. The corners turn up at 111.96-112.21, with the pale yellow tongue showing. At 111.0 the same mouth reads as a scream and at 111.5 as a grimace, and both are right. PS1 does not smile.
+
+---
+
 **Update 17: v41.06, the everter near-brush measured, flash_check and orbit views.** Dev `19fac2a`, both models. Stills: `docs/img/r19/qa/v106b/`.
 
 # The near-brush, flash_check and orbit views on v41.06
