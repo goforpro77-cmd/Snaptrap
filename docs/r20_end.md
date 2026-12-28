@@ -514,5 +514,5 @@ Note: with `snaptrap-end20` off the burn's lens is the old broken one (the fix k
 
 **Burn hand through the fixed lens** (played, both models: `b27_burn-played_*.png`): open hand with fingers reading on the detailed model, beside her head and clear of her face, forearm about 8 .. 10 % of the frame's width on the left.
 
-Gates: seek_test OK both. still_ab end20 off 0.000 % at 116.1, 116.3, 120.5, 120.9, 121.5. bone_turn 114 .. 124: 0 off cuts, both. clip_check 114 .. 124: 0 bad steps, both.
+Gates: seek_test OK both. still_ab end20 off 0.000 % at 116.1, 116.3, 120.5, 120.9, 121.5. bone_turn 114 .. 124: 0 off cuts, both. clip_check 114 .. 124: ps1 0 bad steps; detailed 1, her braid -5.7 mm at t = 114.0, the run's first sample: dev alone gives the same step when started at 114, and a run started at 112 gives 0 (braid worst +22.6 mm): the hair's cold start in the tool, not in the film.
 Clip: `b27_burn-to-wide_120.5-121.5_ps1_before-after.mp4`.
