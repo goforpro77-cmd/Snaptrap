@@ -543,6 +543,8 @@ function makeAU(opt = {}) {
     // her stillness: the chamber settling in on her, a long low breath out of the flesh
     g_still: (t) => { noise(t, { f: 260, q: 0.7, type: "lowpass", a: 0.5, d: 2.2, g: 0.26, sweep: 70, rate: 0.4 }); tone(t, { f: 38, f1: 29, a: 0.4, d: 2.4, g: 0.32 }); },
     // the dark: one last heartbeat of the creature, felt more than heard, alone in the silence
+    // (snd20) the black is near silence, not no sound: the creature's gut, slow and far off, under the silence beat (past the duck, as g_black; A = real seconds)
+    g_floor: (t, len = 1.9) => { OUTB = gs.late; for (let u = 0; u < len; u += 0.6) noise(t + u, { f: 240, q: 0.7, type: "lowpass", a: 0.3, d: 1.2, g: 0.085, rate: 0.5 }); tone(t + 0.1, { f: 62, f1: 55, a: 0.5, d: len, g: 0.02 }); },   // (content up to ~240 Hz: a phone speaker has nothing below 150)
     g_black: (t) => { OUTB = gs.late; tone(t, { f: 44, f1: 27, a: 0.012, d: 0.45, g: 0.5 * X().heart }); noise(t, { f: 90, q: 0.9, type: "lowpass", a: 0.01, d: 0.3, g: 0.3 * X().heart });
       tone(t + 0.42, { f: 39, f1: 26, a: 0.012, d: 0.4, g: 0.26 * X().heart }); OUTB = null; },   // (past the muffle and the silence's duck)
   };
