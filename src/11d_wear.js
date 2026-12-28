@@ -163,30 +163,31 @@ const W20_COLOR = `
     bool leather = wi == 5 || wi == 6 || wi == 8;
     float w20Late = uW20Y * smoothstep(0.2, 0.6, w20D);   // (and from then to the flood all her marked gear goes on going: worse by the shot)
     float w20L = uW20X * arm;   // (her arms after the deluge, through the close-up of her face: it goes on eating there)
-    float fq = mix(118.0, 40.0, pix), cell = 0.5 * wn(q * fq) + 0.3 * wn(q * fq * 0.41 + 7.0) + 0.2 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0) - (leather ? 0.15 : 0.03) * w20L - (leather ? 0.13 : 0.05) * w20Late * (1.0 - arm);   // (a boot's top edge goes first)
-    float pit = smoothstep(th, th + (leather ? 0.06 : 0.11), cell) * smoothstep(0.03, 0.12, w20D), rim = smoothstep(th - 0.08, th - 0.01, cell) * smoothstep(0.03, 0.12, w20D) - pit;
+    float fq = mix(54.0, 26.0, pix), cell = 0.55 * wn(q * fq) + 0.37 * wn(q * fq * 0.41 + 7.0) + 0.08 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0) - (leather ? 0.15 : 0.03) * w20L - (leather ? 0.13 : 0.05) * w20Late * (1.0 - arm);   // (a boot's top edge goes first)
+    float pit = smoothstep(th, th + (leather ? 0.06 : 0.11), cell) * smoothstep(0.03, 0.12, w20D), rim = smoothstep(th - 0.08, th - 0.01, cell) * smoothstep(0.03, 0.12, w20D) - pit, thr = rim * smoothstep(th - 0.03, th - 0.012, cell) * smoothstep(0.56, 0.7, wf(q * 9.0 + 2.0));   /* (thr: a hairline of dull tan frayed thread, on one side of a patch only) */
     vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.3, 0.55, 0.15));
     if (w20Fur > 0.5) {
       float clump = smoothstep(0.42, 0.6, wf(vec3(q.x * mix(70.0, 40.0, pix), q.y * 6.0, q.z * mix(70.0, 40.0, pix))));   // (wet strings: long down her, narrow across)
       c *= 1.0 - 0.6 * w20D * clump; c = mix(c, c * vec3(1.06, 0.7, 0.62), 0.45 * w20D * (1.0 - hair)); w20Pit = 0.55 * clump * w20D;
     } else if (leather) {
-      c = mix(c, vec3(lum) * vec3(0.62, 0.58, 0.52) + vec3(0.04, 0.035, 0.025), 0.65 * w20D);
-      c = mix(c, vec3(0.5, 0.43, 0.33) * (0.7 + 0.5 * n), 0.6 * pit); c *= 1.0 - 0.3 * rim; w20Pit = 0.0; w20Rim = 0.5 * pit;
+      c = mix(c, mix(c, vec3(lum), 0.35) * vec3(0.66, 0.56, 0.46), 0.7 * w20D);   /* (worn leather: duller and darker, still brown. Grey, it read as lichen) */
+      c = mix(c, vec3(0.15, 0.1, 0.065) * (0.7 + 0.5 * n), 0.85 * pit); c *= 1.0 - 0.45 * rim; w20Pit = 0.45 * pit; w20Rim = 0.0;   /* (eaten leather: dark, wet, sunken. Pale, it read as grey lace) */
     } else {
-      c = mix(c, vec3(lum) * vec3(1.1, 1.03, 0.85) + vec3(0.07, 0.065, 0.05), 0.8 * w20D * (1.0 - pit));
-      c = mix(c, vec3(0.86, 0.8, 0.64), 0.7 * rim); c = mix(c, vec3(0.34, 0.23, 0.14) * (0.7 + 0.6 * n), 0.8 * pit); w20Pit = 0.5 * pit; w20Rim = rim;   // (pitted cloth is mid-brown and soft-edged: near black, on her sleeves, it read as charred flesh)
+      c = mix(c, vec3(lum) * vec3(1.06, 0.95, 0.74) + vec3(0.05, 0.045, 0.03), 0.5 * w20D * (1.0 - pit));
+      c = mix(c, c * vec3(0.5, 0.36, 0.25), 0.8 * rim); c = mix(c, vec3(0.2, 0.13, 0.08) * (0.7 + 0.6 * n), 0.88 * pit); c = mix(c, vec3(0.52, 0.42, 0.28), 0.6 * thr); w20Pit = 0.55 * pit; w20Rim = 0.0;   /* (eaten cloth: a dark soaked centre, a dark-brown rim; no pale ring) */   // (pitted cloth is mid-brown and soft-edged: near black, on her sleeves, it read as charred flesh)
     }
     float w20H = leather ? max(w20L, w20Late) : 0.0;   // (holes: her sleeves and gloves; later her boots' tops and her pack's straps too. Not her shirt's back: that only pits)
-    if (w20H > 0.01 && w20Fur < 0.5) { float hn = wf(q * mix(23.0, 16.0, pix) + 11.0), hth = mix(0.74, 0.56, w20H), hole = smoothstep(hth, hth + 0.025, hn), ring = smoothstep(hth - 0.035, hth - 0.005, hn) - hole;   // (holes eaten through her sleeve and her glove's cuff, wider as it works: her fur under them, matted and dark, and each hole's ragged rim still fizzing)
+    if (w20H > 0.01 && w20Fur < 0.5) { float hn = wf(q * mix(23.0, 16.0, pix) + 11.0), hth = mix(0.74, 0.56, w20H), hole = smoothstep(hth, hth + 0.025, hn), ring = smoothstep(hth - 0.04, hth - 0.005, hn) - hole;   // (holes eaten through her sleeve and her glove's cuff, wider as it works: her fur under them, matted and dark, and each hole's ragged rim still fizzing)
       float mat = smoothstep(0.42, 0.6, wf(vec3(q.x * 60.0, q.y * 6.0, q.z * 60.0)));
-      c = mix(c, (wi == 5 || wi == 8) ? vec3(0.07, 0.045, 0.03) : vec3(0.34, 0.17, 0.055) * (0.45 + 0.55 * mat), hole); c = mix(c, vec3(0.8, 0.74, 0.58), 0.6 * ring);
-      w20Pit = mix(w20Pit, 0.3, hole); w20Rim = max(w20Rim * (1.0 - hole), ring);
-      w20Fz = ring * smoothstep(0.52, 0.66, wf(q * mix(150.0, 64.0, pix) + vec3(0.0, 0.35 * uW20P.w, 0.0))); }
-    if (w20L > 0.01 && w20Fur > 0.5) { float mp = smoothstep(mix(0.72, 0.6, w20L), mix(0.9, 0.78, w20L), wf(q * 19.0 + 3.0)); c = mix(c, c * vec3(0.72, 0.56, 0.42), 0.8 * mp); w20Pit = max(w20Pit, 0.12 * mp); }   // (and her arm's fur: matted mid-brown in soft patches that spread. Wet fur, not wounds: the first cut read as charred)
+      c = mix(c, (wi == 5 || wi == 8) ? vec3(0.07, 0.045, 0.03) : vec3(0.25, 0.12, 0.04) * (0.45 + 0.55 * mat), hole); c = mix(c, c * vec3(0.45, 0.32, 0.22), 0.85 * ring);   // (a glove's cuff: a wide pale frayed rim, so it reads off her bandana in the close-up)
+      w20Pit = mix(w20Pit, 0.3, hole); w20Rim = 0.0;
+      w20Fz = 0.5 * ring * smoothstep(0.52, 0.66, wf(q * mix(150.0, 64.0, pix) + vec3(0.0, 0.35 * uW20P.w, 0.0))); }
+    if (w20L > 0.01 && w20Fur > 0.5) { float mn = wf(q * 19.0 + 3.0), m0 = mix(0.72, 0.6, w20L), mp = smoothstep(m0, m0 + 0.14, mn), me = smoothstep(m0 - 0.07, m0, mn) * (1.0 - mp);   // (her arm's fur: wet mid-brown matted patches that spread, each with a paler, dried, frayed edge. Wet fur, not wounds: no red, no black)
+      c = mix(c, c * vec3(0.6, 0.45, 0.33), 0.85 * mp); c = mix(c, c * vec3(0.78, 0.66, 0.52), 0.6 * me); w20Pit = max(w20Pit, 0.2 * mp); }
     c = mix(c, vec3(0.74, 0.68, 0.5) * (0.75 + 0.4 * n), 0.42 * tide);
     c *= 1.0 - 0.38 * w20Fr;
     { float fqw = mix(64.0, 36.0, pix), run = smoothstep(0.5, 0.68, wf(vec3(q.x * fqw, q.y * 4.0 + 0.3 * uW20P.w, q.z * fqw)));   // (drenched by the deluge, for the rest of the film: darker, her fur slicked into strings, slow runs down her)
-      float w20Ck = (1.0 - w20Ff) * max(smoothstep(0.045, 0.062, abs(q.x)), 1.0 - smoothstep(0.675, 0.7, q.y));   // (the outer cheeks and the jaw line: thin runs are let back in there; nothing over eyes, brows, nose, mouth)
+      float w20Ck = (1.0 - pix) * (1.0 - w20Ff) * max(smoothstep(0.045, 0.062, abs(q.x)), 1.0 - smoothstep(0.675, 0.7, q.y));   // (the outer cheeks and the jaw line: thin runs are let back in there; nothing over eyes, brows, nose, mouth)
       float wetK = uW20W * w20Ff;
       c *= 1.0 - wetK * (0.2 + 0.22 * run + (w20Fur > 0.5 ? 0.16 * smoothstep(0.42, 0.6, wf(vec3(q.x * fqw * 1.1, q.y * 6.0, q.z * fqw * 1.1))) : 0.0));
       c = mix(c, c * vec3(1.0, 0.8, 0.55), 0.3 * wetK * run); w20Wet = w20Fr; w20Dr = wetK * ((w20Fur > 0.5 ? 0.55 : 0.8) + (w20Fur > 0.5 ? 0.35 : 0.2) * run); w20Ru = wetK * run + 0.8 * uW20W * w20Ck * smoothstep(0.6, 0.72, wf(vec3(q.x * 90.0, q.y * 5.0 + 0.3 * uW20P.w, q.z * 90.0)));   // (wet is her own colours, darker: the amber is only in the runs. She had become an amber glass figure)   // (wet cloth goes darker than wet fur: her shirt's back was a bright halo in the rim light)
@@ -248,7 +249,7 @@ const W20_NW = 20, W20_NDR = 19, W20_NPW = 16, W20_NZW = 12,   /* (0-11 off her 
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
       void main() { float y = vC.y, s = abs(vWs.x);
         if (vWs.z < 0.0 && vWs.x > 0.5) { float xm = abs(vC.x) * vWs.y * uWH.x, ym = y * vWs.y * uWH.y, len = vWs.y * uWH.y;   // (the string: thinnest at its middle, a bead at its foot)
-          float wd = mix(0.0032, 0.0011, sin(3.1416 * clamp(y, 0.0, 1.0)) * smoothstep(0.02, 0.09, len)), sa = 1.0 - smoothstep(wd * 0.6, wd, xm), bd = 1.0 - smoothstep(0.006, 0.009, length(vec2(xm, ym - 0.009)));
+          float wd = mix(0.0032, 0.0011, sin(3.1416 * clamp(y, 0.0, 1.0)) * smoothstep(0.02, 0.09, len)), sa = 1.0 - smoothstep(wd * 0.6, wd, xm), bd = 1.0 - smoothstep(0.004, 0.0062, length(vec2(xm, ym - 0.0062)));
           float da = max(sa, bd) * -vWs.z; if (da < 0.02) discard; gl_FragColor = vec4(mix(vec3(0.5, 0.29, 0.07), vec3(0.95, 0.74, 0.36), max(bd * (1.0 - smoothstep(0.0, 0.006, length(vec2(xm - 0.002, ym - 0.008)))), 0.35 * (1.0 - smoothstep(0.0, wd * 0.5, xm)))), da); return; }
         if (vWs.z < 0.0) { float dx = vC.x / (0.3 + 0.7 * smoothstep(1.0, 0.25, y)), d = length(vec2(dx, (y - 0.38) * 1.25)), da = (1.0 - smoothstep(0.26, 0.36, d)) * -vWs.z;   // (a drop of it: a small amber bead with a tail, lit at its foot)
           if (da < 0.02) discard; gl_FragColor = vec4(mix(vec3(0.5, 0.29, 0.07), vec3(0.95, 0.74, 0.36), 1.0 - smoothstep(0.0, 0.2, length(vec2(dx + 0.08, (y - 0.3) * 1.25)))), da); return; }
@@ -282,7 +283,8 @@ function wear20Frame(tt) {
   for (let k = 0; k < W20_NZW; k++) { const per = 2.2 + 1.4 * hash(k, 201), tc = (tt + hash(k, 202) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, tb = tt - ph * per;
     const Sb = wear20At(tb, _w20S).S; let tot = 0; for (let z = 0; z < 8; z++) tot += Sb[z];
     let zi = -1, al = 0; if (tot > 0.01) { let pick = hash(k * 31 + cyc, 203) * tot; for (let z = 0; z < 8; z++) { pick -= Sb[z]; if (pick <= 0) { zi = z; break; } } if (zi < 0) zi = 7; al = Sb[zi] * Math.min(1, Z.S[zi] * 3 + 0.4); }
-    if (w20ShK > 0.05 && k < 6 && k % 2 === 0) { zi = [6, 2, 7][k / 2]; al = Math.min(1, Z.S[zi]); }   // (three of them are hers after the deluge: her left forearm, shoulder, upper arm)
+    if (w20ShK > 0.05 && k < 6 && k % 2 === 0) { zi = [6, 2, 7][k / 2]; al = Math.min(1, Z.S[zi]); }
+    else if (w20ShK > 0.05 && (k === 1 || k === 3)) { zi = k === 1 ? 7 : 6; al = Math.min(1, Z.S[zi]); }   // (and two thin wisps off her forearms themselves)   // (three of them are hers after the deluge: her left forearm, shoulder, upper arm)
     for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4;
       if (zi < 0 || al < 0.01 || (LOOK.ps1 && k % 2)) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (PS1: half as many)
       if (j === 0) { const [b, x, y, z, r] = W20_SRC[zi](), an = hash(k * 17 + cyc, 204) * 6.283; _w20v.set(x + Math.cos(an) * r, y, z + Math.sin(an) * r); b.localToWorld(_w20v); w20Under = _w20v.y < w20Py + 0.03; _w20v.y += 0.03 + 0.1 * ph; }
@@ -299,12 +301,12 @@ function wear20Frame(tt) {
     for (let k = W20_NPW; k < W20_NDR; k++) { const per = 1.5 + 0.7 * hash(k, 221), tc = (tt + hash(k, 222) * 3) / per, cyc = Math.floor(tc), ph = tc - cyc, tf = Math.max(0, ph - 0.5) * per, fall = 1.6 * tf * tf;   // (thick stuff: it hangs, then falls slowly)
       const ox = (hash(k * 13 + cyc, 223) - 0.5) * 0.03, a = dk * sm(0, 0.25, ph) * (1 - sm(0.16, 0.3, fall));
       for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; if (a < 0.02) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }
-        P[o] = cx + ox; P[o + 1] = cy - 0.014 * sm(0, 0.5, ph) - fall; P[o + 2] = cz; A[q] = 0; A[q + 1] = 0.018 + 0.012 * sm(0, 0.5, ph) + 0.006 * sm(0, 0.03, fall); A[q + 2] = -a; A[q + 3] = tt; } }
+        P[o] = cx + ox; P[o + 1] = cy - 0.014 * sm(0, 0.5, ph) - fall; P[o + 2] = cz; A[q] = 0; A[q + 1] = 0.011 + 0.007 * sm(0, 0.5, ph) + 0.004 * sm(0, 0.03, fall);   /* (at 0.8 m the doubled drops were gold marbles) */ A[q + 2] = -a; A[q + 3] = tt; } }
     { const k = W20_NDR, per = 2.8, tc = (tt + 1.1) / per, ph = tc - Math.floor(tc), hy = w20Steam.material.uniforms.uWH.value.y;   // (one long string of it: it stretches from her chin, thins, snaps; its bead falls)
       const snap = ph > 0.7, u = Math.min(1, ph / 0.7), len = 0.012 + 0.11 * u * u, tf = Math.max(0, ph - 0.7) * per, fall = 1.6 * tf * tf, a = dk * (snap ? 1 - sm(0.16, 0.3, fall) : sm(0, 0.08, ph));
       for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; if (a < 0.02) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }
         P[o] = cx + 0.008; P[o + 2] = cz; A[q + 2] = -a; A[q + 3] = tt;
-        if (snap) { P[o + 1] = cy - 0.122 - fall - 0.012; A[q] = 0; A[q + 1] = 0.03; } else { P[o + 1] = cy - len; A[q] = 1; A[q + 1] = len / hy; } } } }
+        if (snap) { P[o + 1] = cy - 0.122 - fall - 0.012; A[q] = 0; A[q + 1] = 0.018; } else { P[o + 1] = cy - len; A[q] = 1; A[q + 1] = len / hy; } } } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 /* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it

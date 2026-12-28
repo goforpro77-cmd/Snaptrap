@@ -413,3 +413,52 @@ Gates: seek_test ps1 OK, detailed OK (detailed again after merging dev); still_a
   slow-motion sampling) and "Her face, under it" (shut 0.5 s under the gush, then wide).
 
 Gates: seek_test ps1 OK, detailed OK; still_ab face20 off vs dev 0.000 % at 3 times; key off vs the build before it 0.000 % at 5 times (ps1).
+
+## Batch 18: the open mouth reads dark on the detailed head; the guard on spoken lines
+
+- **Cause of the bright pink open mouth** (parent, "it is in here with her" 87.8): not the tongue. The mouth's lining material (0x2a0a08,
+  no vertex colours) lit up to a saturated pink-red under a key. With my toggle on it is near black (0x0d0405; one gated token in
+  08_character's material table). The tongue is now in that same dark material, smaller, lower and further back.
+- **Seeing it in the pool with her** (EVB.seen to EVB.come + 1.3): mouth corners pulled down and back, upper teeth showing, brows up in the
+  middle, so the open mouth does not read as a pant.
+- **Guard on spoken or gasped lines**: there the mouth keeps the word's shape and her lids open instead ("A breath" was open mouth under
+  half lids on a gasped line). Re-sweep, detailed, from the splash on: 5 of 588 samples still meet the test, all on a spoken line in wide
+  or section shots (Spat back (wide), The acid rises, Under). Open scream with wide eyes is kept: 50 samples.
+- Sheets (detailed, looked at): `b18_mouths_her_face_shots_detailed.jpg` (each of the 30 face shots at its widest jaw),
+  `b18_guard_shots_detailed.jpg` (the swept shots), `b18_screams_detailed.jpg` (21-23, 48-51, 91, 123).
+  **Still there:** in open cries seen from the front or above (Hanging on, Clawing back up, Forced through, The last squeeze, The second
+  one (close), At the surface) a pale ivory shape sits in the dark mouth. I believe it is her lower teeth row; I did not confirm it.
+- NOT done: the X-ray light path for the lens-side key; the key was looked at on detailed at 87.8 and 128.3 only.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (detailed) and 2 (ps1).
+Hooks outside my files: 08_character (mouth material colour, gated), 08b is mine.
+
+## Batch 19: the pale oval in open cries; the fear mouth's shape
+
+- **The pale oval** was her TEETH, both rows: each was a strip 0.10-0.11 head-units deep behind the lip, so an open cry seen from the front
+  or below showed the whole plate (found by hiding the lining in a probe: the oval sat in front of it at the top). With my toggle on both
+  rows are a thin edge (0.03) along the lip, dark behind. Stills, detailed, 19.11 / 57.86 / 110.92 / 127.87: `b19_open_cries_detailed.jpg`
+  (looked at: dark mouths; at 127.87 a narrow pale mark remains at the top centre, the upper teeth's edge).
+- **Open mouth shape, film-wide from the snap** (output stage): an open mouth that is not bared teeth is narrower and taller, corners down
+  and back (mouthSmile to -0.85), upper lip lifted; a full scream keeps some width.
+- **"It is in here with her"**: jaw capped at about half open, corners down, brows up in the middle. The pink shape under her mouth was
+  her red neckerchief under a dropped chin, not her tongue; with the jaw half open the two separate. Stills 87.37 / 87.6 / 87.8:
+  `b19_first_sighting_detailed.jpg` (looked at: a small dark mouth, no pink shape at it; the top edge of the opening is still straight -
+  that is the lip cut of the head mesh).
+- NOT done: the key's 179/255 pixel at 128.3; the X-ray light hook; "Pounding" 70.6 and "Die, just die" 73.1 were stilled but she is
+  too small in those frames for me to judge the shape.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % (4 times detailed, 2 ps1).
+
+## Batch 20: the lens-side key in X-ray face sections; the key's large pixel on detailed
+
+- **X-ray hook** (12d1, one condition): in a face close-up drawn as an X-ray section her gel lights now stay on while the key toggle is
+  on, so the key reaches her in "Her face: it burns" and lens 1 of the unroll reaction. Off/on stills 119.9 and 103.3 (PS1):
+  `b20_xray_key_off_on.jpg` (looked at: her face clearer in the burn shot, a small lift in the unroll shot).
+  **Cost, measured:** this is NOT eased. Against the toggle off the burn shot differs in 41 % of pixels, largest step 90/255, from its
+  first frame, and the walls change too (they brighten and redden a little), because the whole gel look switches on, not only the key.
+  It is constant through the shot, so nothing pops inside it; the change sits on the cut.
+- **The 179/255 pixel at 128.3 on detailed**: about a thousand small pixels on her glove and arm where the wet beads' highlights move
+  with the light's direction. Not a blown-out area.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab face20 off vs dev 0.000 % at 2 times; key off vs the build before 0.000 % at 3 times (ps1).

@@ -12,6 +12,7 @@ const SETUP_LIST = [
   ["snaptrap-phone-automodels", "Phone mode: load the PS1 models after a slow run", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lod", "Phone mode: coarser gullet wall (PS1 models)", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-hair", "Phone mode: hair and tail in longer steps", [["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-half", "Phone mode: half-rate simulation (experimental)", [["off", "Off"], ["on", "On"]], "Look"],
   ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
@@ -29,6 +30,7 @@ const SETUP_LIST = [
   ["snaptrap-open-phase", "Her struggle keeps its timing when shots are inserted (round 21)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-ease", "Opening: joint pops eased", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-esc", "Escape endings: blended from her live pose", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-r22", "Opening shot fixes (round 22): the face shot in the taunt 0.8 s, she is in frame from the first frame over the lip", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-gulp", "The gulp look (a held second in the throat's mouth)", [["on", "On: 1 s longer; the funnel's gulp seen from above"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
@@ -61,7 +63,7 @@ const SETUP_LIST = [
   ["snaptrap-stopace", "Stomach pace", [["slow", "Slow"], ["classic", "Classic"]], "Stomach"],
   ["snaptrap-stowave", "Stomach waves", [["waves", "Rolling"], ["classic", "Classic"]], "Stomach"],
   ["snaptrap-evseq", "Everter sequence (new, +20 s, in progress)", [["on", "On"], ["off", "Off"]], "Stomach"],
-  ["snaptrap-evbeat", "Pool creature beat (new, +16.5 s)", [["on", "On"], ["off", "Off"]], "Stomach"],
+  ["snaptrap-evbeat", "Pool creature beat (new, +17 s)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-end20", "Last act fixes (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Stomach"],
   ["snaptrap-sprayers", "Acid sprayers", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-wear20", "Acid wear on her gear (pits, bleach, steam)", [["on", "On"], ["off", "Off"]], "Stomach"],
@@ -104,6 +106,8 @@ const SETUP_LIST = [
   ["snaptrap-snd20", "Sound engine (round 20: cues on the audio clock, voices cut on seek and pause, phone resume)", [["on", "On"], ["off", "Off (v40.90)"]], "Sound"],
   ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
   ["snaptrap-fix18", "Regression fixes (fix18: rounds 18-20)", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
+  ["snaptrap-open-skull", "The camp's skull turned to the lens and held longer", [["on", "On"], ["off", "Off (v41.06)"]], "Opening"],
+  ["snaptrap-evblade", "The blade knocked from her hand: followed to the wall (0.5 s longer)", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
   ["snaptrap-seekfix", "Same picture after any jump in time", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
