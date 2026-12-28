@@ -449,3 +449,16 @@ Hooks outside my files: 08_character (mouth material colour, gated), 08b is mine
   too small in those frames for me to judge the shape.
 
 Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % (4 times detailed, 2 ps1).
+
+## Batch 20: the lens-side key in X-ray face sections; the key's large pixel on detailed
+
+- **X-ray hook** (12d1, one condition): in a face close-up drawn as an X-ray section her gel lights now stay on while the key toggle is
+  on, so the key reaches her in "Her face: it burns" and lens 1 of the unroll reaction. Off/on stills 119.9 and 103.3 (PS1):
+  `b20_xray_key_off_on.jpg` (looked at: her face clearer in the burn shot, a small lift in the unroll shot).
+  **Cost, measured:** this is NOT eased. Against the toggle off the burn shot differs in 41 % of pixels, largest step 90/255, from its
+  first frame, and the walls change too (they brighten and redden a little), because the whole gel look switches on, not only the key.
+  It is constant through the shot, so nothing pops inside it; the change sits on the cut.
+- **The 179/255 pixel at 128.3 on detailed**: about a thousand small pixels on her glove and arm where the wet beads' highlights move
+  with the light's direction. Not a blown-out area.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab face20 off vs dev 0.000 % at 2 times; key off vs the build before 0.000 % at 3 times (ps1).
