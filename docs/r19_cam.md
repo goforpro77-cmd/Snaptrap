@@ -221,3 +221,13 @@ Gates: still_ab off vs a v41.06-head build (off) at 27.4 44.6 51.8 58.3 59.0 122
 "Her face: the ring closes" (31.55): her face reads, front on, down the tube (smaller than 15% only in its first frames): left. With X-ray off these are as before, but for "Under the lip".
 
 Gates: still_ab off vs a v41.06-head build (off) at 21.6 21.95 65.8 66.2 67.3 113.2: 0.000%; X-ray off, on vs base, 65.8 67.3: 0.000%. seek_test ps1 and detailed: OK. Lens probe: < 0.03 m, 2.9 deg a frame.
+
+## Batch 17 (v41.06: qa20 Q52 legs kick; the escape endings E3, E5)
+
+| Shot | Before | After |
+|---|---|---|
+| From below: her legs kick 29.23 (X-ray) | the collar's own section lens and aim (her chest and head): the same picture as "The collar (section)", her legs below the frame | its own lens: the same side of the cut, moved down her by as much as the aim drops, aimed 55% of the way from her knees to her boots: her shins and boots in the cut tube fill the frame (the kick itself is small: told the parent/open21). Clips `50_*` |
+| E3, clawed, pressed late (21.0) | for 2.3 s the lens left the throat for the pit's rim: a wall, a slab, then only her tail | a cut 0.1 s after the escape to her from the side, 1.6 m out, 1.2 m back and 1.3 m up (over the bedroll and stones), eased 0.25 s, held as she claws out; the ending's rise from +5 s as before. Clip `51_escape_clawed_late_E3_detailed_before_after.mp4` |
+| E5, escaped | the last picture before the card a fern leaf across the lower half, her small behind it | a cut at +2.0 s to her from behind, 2 m back along her run (from her hip's motion) and 1.3 m up, aimed ahead of her: she runs clear into the trees, the ferns at the frame's edges, to the card (pressed at 13.0 and 16.6). Clip `52_escape_escaped_E5_detailed_before_after.mp4` |
+
+Gates: still_ab off vs a v41.06-head build (off) at 29.5 30.3 21.6 65.8: 0.000%; X-ray off, on vs base, 29.5 30.3: 0.000%. seek_test ps1 and detailed: OK. The escape branches can't be compared by pixels (two runs of the same build differ: the escape is not frame-exact under stepTo); both changes are inside `if (CAM19 ...)`.
