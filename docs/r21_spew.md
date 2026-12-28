@@ -330,3 +330,17 @@ Gates: seek_test OK both; still_ab toggle off vs dev head, ps1 only, 6/6 0.000%.
 - The flood rise is not built. 126 .. 128 s are cutaway and face shots where no surface line is in frame.
 
 Gate: seek_test detailed OK. Nothing else re-run (debug text only).
+
+## Batch 19: the acid surface held to amber-brown on screen (123 .. 130 s)
+
+- Cause of the mustard at 123.5 / 124.8 s: 12d2's acid shader writes an amber of green/red 0.48 in linear light; the display encoding
+  lifts that to 0.71 on screen. (Two earlier guesses, the glow and the under-surface tint, were wrong and are reverted; a late shader
+  hook on the pool broke 12d2's own chain and is reverted too.)
+- Fix, one line in `src/12d2_bold_sto.js` at the acid block's output, compiled only when `snaptrap-spew21` is on: the surface's green is
+  held to 0.3 of its red and its blue to 0.08 (linear). On screen, pool pixels at 123.5, 124.8 and 129.6 s: green/red 0.35 .. 0.57 on
+  both models (was 0.71). `img/r21/spew/b19_pool_amber_both.jpg`.
+
+Gates on the merged build (dev 2bcf837, v41.08): seek_test OK both; still_ab toggle off vs dev head at 80, 108, 116.8, 123.5, 124.8,
+129.6: 0.000% both. clip_check and cost not re-run (no geometry changed). The spews were not re-looked-at on the v41.08 merge.
+
+Not built: the wall wet line, a moving rising surface (the swells and rings on it are wear20's), gulp strings.

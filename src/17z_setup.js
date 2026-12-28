@@ -33,6 +33,8 @@ const SETUP_LIST = [
   ["snaptrap-open-streaks", "Bursts: short dirt and amber streaks, no white dots (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-stuck", "Stuck in the throat: her head up and back, face to the lens (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hang", "Hanging on: nearer lens, her face fills a third of the frame (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-bite", "The bite: seen through a section cut of the funnel wall (round 22, needs X-ray on)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-kick", "From below: her legs really kick, slowing as the collar takes her (round 22)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-r22", "Opening shot fixes (round 22): the face shot in the taunt 0.8 s, she is in frame from the first frame over the lip", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-gulp", "The gulp look (a held second in the throat's mouth)", [["on", "On: 1 s longer; the funnel's gulp seen from above"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],
@@ -99,6 +101,7 @@ const SETUP_LIST = [
   ["snaptrap-spwcalm", "Spewers: calmer sway", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
   ["snaptrap-spwlit", "Spewers: lit heads", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
   ["snaptrap-spwlab", "Spewers: the lab's look (material, tone, key light)", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
+  ["snaptrap-spwlabm", "Spewers: the lab's motion (weave, bob; no jerks) (needs the lab's look: On)", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
   ["snaptrap-nodots", "Spray drops last half a second (no floating dots)", [["on", "On"], ["off", "Off (v40.41)"]], "Stomach"],
   ["snaptrap-mouthpocket", "Her open mouth: a deep dark pocket (no pale plate behind her teeth)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-burnlens-own", "Burn shot: the lens keeps only its own frame's state (no fly-in from outside)", [["on", "On"], ["off", "Off"]], "Camera"],
@@ -117,6 +120,9 @@ const SETUP_LIST = [
   ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
   ["snaptrap-fix18", "Regression fixes (fix18: rounds 18-20)", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
   ["snaptrap-open-skull", "The camp's skull turned to the lens and held longer", [["on", "On"], ["off", "Off (v41.06)"]], "Opening"],
+  ["snaptrap-later", "The ending: the flooded chamber stands clear, her lantern and hat sit on the ground, the end card fits", [["on", "On"], ["off", "Off (v41.06)"]], "Ending"],
+  ["snaptrap-sto22", "The stomach's wall: ropes rooted in it, the blade keeps its shape, a solid cut edge", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
+  ["snaptrap-leadin", "Jumping in time lands on the same picture every time", [["on", "On"], ["off", "Off (v41.06)"]], "Fixes"],
   ["snaptrap-evblade", "The blade knocked from her hand: followed to the wall (0.5 s longer)", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
   ["snaptrap-seekfix", "Same picture after any jump in time", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
 ];
@@ -159,7 +165,7 @@ body.clean #setup .perf { display: none; }
     if (H.width && H.bottom > D.top && H.top < D.bottom && H.right > D.left && H.left < D.right) { dlg.style.setProperty("--su-top", Math.round(H.bottom + 6) + "px"); dlg.classList.add("su-low"); } };
   addEventListener("resize", fitTop);
   const sel = () => [...dlg.querySelectorAll("select")];
-  const SETUP_DEP = { "snaptrap-sph": ["snaptrap-sph17", "classic"], "snaptrap-sleeve": ["snaptrap-gulwave", "classic"], "snaptrap-sto19-ray": ["snaptrap-sto19-clench", "on"] };   // (fix18 r20: a row that only acts under another row's value: greyed (still clickable) while that value is not picked)
+  const SETUP_DEP = { "snaptrap-sph": ["snaptrap-sph17", "classic"], "snaptrap-sleeve": ["snaptrap-gulwave", "classic"], "snaptrap-sto19-ray": ["snaptrap-sto19-clench", "on"], "snaptrap-spwlabm": ["snaptrap-spwlab", "on"] };   // (fix18 r20: a row that only acts under another row's value: greyed (still clickable) while that value is not picked)
   const mark = () => { sel().forEach((s) => s.parentElement.classList.toggle("chg", s.value !== SETUP_NOW[s.dataset.k]));
     dlg.querySelectorAll("h4").forEach((h) => h.classList.toggle("chg", !!h.nextElementSibling.querySelector(".srow.chg")));
     for (const k in SETUP_DEP) { const r = dlg.querySelector(`.srow[data-k="${k}"]`), p = dlg.querySelector(`select[data-k="${SETUP_DEP[k][0]}"]`); if (r && p) r.classList.toggle("dep-off", p.value !== SETUP_DEP[k][1]); } };

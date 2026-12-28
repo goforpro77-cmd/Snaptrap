@@ -34,6 +34,7 @@ const evbGrip = (u) => sst((u - EVB.pull - 0.2) / 0.22) * (u < EVB.land ? 1 : 0)
 const _emA = new V(), _emB = new V(), _emQ = new THREE.Quaternion(), _emR = new THREE.Quaternion(), _emS = new V(), _emM = new THREE.Matrix4(), _emT = new THREE.Quaternion(), _emU = new THREE.Quaternion();
 function evbMachete(t) {
   if (EVB_ON) { const f = evbOn(t) ? (evbU(t) - EVB.hit) / (EVB.land - EVB.hit) : 0; machete.children[0].material.emissive.setHex(0x222222).addScalar(f > 0 && f < 1 ? 0.3 * Math.exp(-Math.pow((f - 0.5) / 0.13, 2)) : 0); }   // (r24: the light runs along the blade at the top of its arc: a slow swell, not a flash)
+  if (EVB_ON && STO22) { const M = machete.children[0].material, d = escapeAt === null && t >= T_EVB0 && inGut(t); M.color.setHex(0xd0d0d0); if (d) { M.color.multiplyScalar(0.36); M.emissive.multiplyScalar(0.45); } }   // (ev19: her key light an arm's length off burned the blade out to a flat white shape)
   if (!evbOn(t)) return; const g = evbGrip(evbU(t));
   { const a = evbU(t) - EVB.land; if (a >= 0 && a < 0.9 + 9) { const hv = evbHaul(evbU(t)); if (hv) machete.matrix.multiply(_emM.makeRotationAxis(_xA, 0.05 * hv)); if (a >= 0.9) return; machete.matrix.multiply(_emM.makeRotationAxis(_xA, 0.2 * Math.exp(-6 * a) * Math.sin(a * 58))); return; } }   // (it judders where it struck)
   if (g <= 0) return;

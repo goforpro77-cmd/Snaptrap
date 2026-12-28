@@ -121,6 +121,8 @@ const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") 
 const STREAK22 = (() => { try { return localStorage.getItem("snaptrap-open-streaks") !== "off"; } catch (e) { return true; } })();
 const STUCK22 = (() => { try { return localStorage.getItem("snaptrap-open-stuck") !== "off"; } catch (e) { return true; } })();   // (open22: in "Stuck in the throat (her face)" her head comes up and back for the whole shot, 10_pose bgStruggle)
 const HANG22 = (() => { try { return localStorage.getItem("snaptrap-open-hang") !== "off"; } catch (e) { return true; } })();   // (open22: "Hanging on (her face)" from nearer and a little higher: her face a third of the frame or more, the lip only a foreground edge, 14_camera)
+const BITE22 = (() => { try { return localStorage.getItem("snaptrap-open-bite") !== "off"; } catch (e) { return true; } })();   // (open22: "The bite" as a section of the funnel wall from out in the earth, X-ray on only: 14_camera biteSect)
+const KICK22 = (() => { try { return localStorage.getItem("snaptrap-open-kick") !== "off"; } catch (e) { return true; } })();   // (open22: a real kick in "From below: her legs kick": big alternating scissor, slowing as the collar takes her, 10_pose kick22)
 const OPEN22 = (() => { try { return localStorage.getItem("snaptrap-open-r22") !== "off"; } catch (e) { return true; } })(), TAUNT_FACE = OPEN22 ? 0.9 : 1.3;
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
@@ -301,6 +303,13 @@ const T_HER_END = FIX18 ? T_BONES : T_BLACK + 0.2, T_HER_HOLD = T_BLACK + 0.38;
 /* fix18: and the epilogue's switches (the pool drained to its low level, the tentacles gone, the walls' slow breath, the remains herded,
    her lamp out) come at that same cut, not inside "Under (section)" at T_BLACK, where the flood drained in one frame. Off: T_BLACK */
 const T_EPI = FIX18 ? T_BONES : T_BLACK;
+/* round 22 (ev19), "snaptrap-later" (default on, "off": as before): "Later: the chamber, flooded" is days on, but the clench went on pressing in on the place she had been (its slices'
+   centres were last set while she was there; after a jump, never set, on the world's origin: the dome stood 4.8 m tall). The wall stands round its own axis there, half let go */
+const LATER22 = (() => { try { return localStorage.getItem("snaptrap-later") !== "off"; } catch (e) { return true; } })();
+const LATER_CLAMP = 0.3;
+/* round 22 (ev19), "snaptrap-sto22" (default on, "off": as before): the stomach's wall side. Its hanging ropes grow out of the wall (their ends stood 5 cm short of it: pink hooks in the
+   air), the machete's blade keeps its shape under her key light (it burned out to a flat white), the cut wall in section is one solid band (12b, 12dx, 15b) */
+const STO22 = (() => { try { return localStorage.getItem("snaptrap-sto22") !== "off"; } catch (e) { return true; } })();
 /* (end20, qa19 53: the gut's look, sky, tape look and her wet look all went over to the clearing's across the last 0.4 s before the cut
    to it, which the old black hid; with the dim dip in its place the jungle's light stood in the stomach. They hold to the cut) */
 const afterOut = (t) => END20 ? (t < T_AFTER ? 0 : 1) : sm(T_AFTER - 0.4, T_AFTER, t);

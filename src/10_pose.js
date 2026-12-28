@@ -1136,6 +1136,17 @@ function gulStruggle(P, t) {
 /* lab19 (round 19, with clamp18's snaptrap-gul-legs=held): the gullet pins her legs together, so the kicking (and the per-frame jolts
    that rode on it: her feet reversed 7 mm a frame, p99, 30-32, which the held wall copied) is scaled right down to small strained
    flexes on slow noise: thighs and knees held a little bent, together. Read off the same localStorage key as 12a's GUL_LEGHOLD */
+/* open22 (parent): "From below: her legs kick" showed her legs hanging nearly still (the hold above). For that shot only (KICK_LEN s from its
+   cut, bgBite(4.5)) she kicks: KICK_N big alternating scissor strokes, a knee driven up as the other leg stamps down straight, each stroke
+   slower and smaller than the last as the collar takes her, ending back in the hold's pose. Eased in from just before the cut so the shot
+   opens mid-kick. [thigh swing, knee drive, how much of the swing is left at the end] */
+const KICK_LEN = 1.5, KICK_N = 3.5, KICK_AMP = [0.42, 0.75, 0.3];
+function kick22(P, t) { if (!KICK22 || !BOLD_GULP) return; let t0; try { t0 = bgBite(4.5); } catch (e) { return; }
+  const u = (t - t0) / KICK_LEN; if (u < -0.12 || u > 1.1) return; const uc = clamp(u, 0, 1);
+  const w = sm(-0.12, 0.02, u) * (1 - sm(0.9, 1.1, u)), amp = lerp(1, KICK_AMP[2], sst(uc));
+  const ph = 2 * Math.PI * KICK_N * (uc - 0.3 * uc * uc) / 0.7, s = Math.sin(ph), up1 = Math.max(0, s), up2 = Math.max(0, -s);   // (slowing: the last stroke takes twice the first's time)
+  P.lHip = lerp(P.lHip, -0.45 - KICK_AMP[0] * amp * s, w); P.rHip = lerp(P.rHip, -0.45 + KICK_AMP[0] * amp * s, w);
+  P.lKnee = lerp(P.lKnee, 0.3 + KICK_AMP[1] * amp * up1 * up1, w); P.rKnee = lerp(P.rKnee, 0.3 + KICK_AMP[1] * amp * up2 * up2, w); }
 const LEGHOLD19 = (() => { try { return localStorage.getItem("snaptrap-gul-legs") !== "loose"; } catch (e) { return true; } })();
 function gulLegHold(P, t) { if (!LAB19 || !LEGHOLD19) return;
   const w = 0.92 * sst(sm(T_THROAT + 0.5, T_THROAT + 1.0, t)) * (1 - sst(sm(T_SPHINCTER - 1.4, T_SPHINCTER - 0.6, t))); if (w <= 0) return;
@@ -1275,6 +1286,7 @@ function swallowPose(P, t) {
     spsCompact(P, t);                                                      // (sph18e: the ring that has her forces her compact)
     gulLegHold(P, t);                                                      // (lab19, clamp18's leg hold: her legs pinned, small strained flexes; last, over every stage)
     if (END20) end20Crest(P, t, { chS, cSh, vSh });                        // (end20: her body gives under each wall-only crest; after the leg hold, which would flatten it)
+    kick22(P, t);                                                          // (open22: her kick in "From below: her legs kick", over the hold, in that shot only)
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark

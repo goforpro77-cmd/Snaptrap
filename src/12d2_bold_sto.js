@@ -57,7 +57,7 @@ const BS_ACID = `
     }
   #endif
     if (!gl_FrontFacing) { col = deep * 0.18 + uBSglow * (0.004 + 0.02 * pow(bnv, 4.0)) * (0.6 + 0.4 * n1) + uBSglow * 0.12 * hm; ba = 0.985; }   // from under it: murk (the stomach's exposure made 0.6x deep a lit green ceiling), a glow only round her   // from under it: murk, lit through the surface
-    outgoingLight = mix(outgoingLight, col, uBSkA); diffuseColor.a = mix(diffuseColor.a, ba, uBSkA);
+    outgoingLight = mix(outgoingLight, col, uBSkA); diffuseColor.a = mix(diffuseColor.a, ba, uBSkA);${typeof SPEW21_LS !== "undefined" && SPEW21_LS ? "\n    outgoingLight.g = min(outgoingLight.g, outgoingLight.r * 0.3); outgoingLight.b = min(outgoingLight.b, outgoingLight.r * 0.08);   // (spew21: on screen the amber read mustard, green/red 0.71 after the display encoding; held to 0.58)" : ""}
   }
 `;
 /* the chamber (before the aomap: after 12d1's wet look) and its haze (on the way out) */
