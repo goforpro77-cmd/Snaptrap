@@ -553,7 +553,10 @@ const SPW_EVC = SPRAY_ON && (SPW_HEAD === "mix" || SPW_HEAD === "everter");   //
 /* round 19 ("ev19", 12dx_evbeat.js): the thing in the pool. localStorage `snaptrap-evbeat` = "on" | "off" (default for now; no added time, nothing built or
    drawn). On (the default stomach only), EVB_X scene seconds are inserted at T_EVB0, right before "The everter (close)" */
 const EVB_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evbeat") !== "off"; } catch (e) { return true; } })();
-const EVB_X = EVB_ON ? 16.5 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
+/* round 22 (ev19): THE BLADE FOLLOWED. localStorage `snaptrap-evblade` = "on" (default) | "off": 0.5 s more in the beat: the machete is longer in the air and the lens goes with it
+   to where it sticks; "It looks at her" has her in it; "The wall has the blade" from the blade's side, her face to the lens */
+const EVB_LONG = EVB_ON && (() => { try { return localStorage.getItem("snaptrap-evblade") !== "off"; } catch (e) { return true; } })();
+const EVB_X = EVB_ON ? (EVB_LONG ? 17 : 16.5) : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
 /* round 19 (acid18): the everter sequence, localStorage `snaptrap-evseq` = "on" | "off" (default for now, parent: until batch 2) (then the film is as without it). EVS_X scene
    seconds inserted right after ev19's beat (or where it would be), before "The everter (close)": 12e_evseq. Needs the everters (snaptrap-evx) */
 const EVS_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evseq") !== "off" && localStorage.getItem("snaptrap-evx") !== "off"; } catch (e) { return true; } })();
@@ -575,6 +578,9 @@ const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vi
 const CAMP_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-open-camp") !== "off"; } catch (e) { return true; } })() ? 1.5 : 0, T_CAMP = 5.7, OPEN_S = OPEN_X + CAMP_X;
 /* open21 batch 4: ACTING IN "The last camp (her face)". localStorage `snaptrap-open-campact` = "on" (default) | "off"; needs the camp shot. In its 1.5 s she looks down at the
    skull, swallows, shifts her grip on the machete and her eyes come up (10_pose, 11c_face); her line is split so its second half lands on her face (BARKS) */
+/* round 22 (ev19): THE SKULL READS. localStorage `snaptrap-open-skull` = "on" (default) | "off": the camp's skull is turned so both camp shots see its sockets, has a nose and an
+   upper jaw, is warm on the lantern's side and dim on the other (in its own colours: no light added); "The last camp (her face)" stays on it a second before it rises to her */
+const SKULL22 = CAMP_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-skull") !== "off"; } catch (e) { return true; } })();
 const CAMPACT = CAMP_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-campact") !== "off"; } catch (e) { return true; } })();
 /* open21 batch 1: THE HACK re-posed. localStorage `snaptrap-open-hack` = "on" (default) | "off"; needs the taunt. Through the taunt she lies on her right side, propped on
    that elbow, so the machete arm (the left) is the free one on top; she winds up over her shoulder and cuts a clear arc at the feinting feeler, which whips back out of reach */
@@ -590,6 +596,10 @@ const GULP_X = (() => { try { return localStorage.getItem("snaptrap-open-gulp") 
    act title does not show once she is out, "...not today." is said once. "snaptrap-open-esc" = "off": as before. */
 const ESC21 = (() => { try { return localStorage.getItem("snaptrap-open-esc") !== "off"; } catch (e) { return true; } })(), ESC_BLEND = 0.35;
 const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") !== "off"; } catch (e) { return true; } })();
+/* open22: SHOT FIXES in the opening. localStorage `snaptrap-open-r22` = "on" (default) | "off" (as before): "It comes for her (her face)" starts 0.4 s
+   sooner (it was a 0.4 s shot inside the taunt, qa #37; 0.8 s now, the shot before it 0.9 s), "Please (over the lip)" stands higher and nearer so she
+   is in frame from its first frame (it was mostly lip for 0.1 s). Names and every other start time unchanged. */
+const OPEN22 = (() => { try { return localStorage.getItem("snaptrap-open-r22") !== "off"; } catch (e) { return true; } })(), TAUNT_FACE = OPEN22 ? 0.9 : 1.3;
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
    in the opening (10_pose: poseBase, the slide into the throat, bgStruggle) ran on raw scene time, so each insert moved which frames a kick landed on (clip_check caught a
@@ -2782,6 +2792,16 @@ function updateAmbient(t, real) {
   const sk = new THREE.Mesh(new THREE.SphereGeometry(0.13, lo ? 7 : 18, lo ? 5 : 14), boneM); sk.scale.set(1, 0.86, 1.15); sk.position.set(0.95, 0.06, -0.15); sk.rotation.set(0.35, -0.4, 0.55); sk.castShadow = sk.receiveShadow = true; g.add(sk);
   for (const sx of [-0.05, 0.05]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.032, lo ? 4 : 8, lo ? 3 : 6), lam(0x0a0806)); e.position.set(sx, 0.015, 0.108); sk.add(e); }
   const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.08), boneM); jaw.position.set(0, -0.085, 0.05); sk.add(jaw);
+  if (SKULL22) {
+    sk.position.y = 0.1; sk.rotation.set(0.02, 1.5, 0.16); sk.children[0].scale.set(0.95, 0.85, 0.9); sk.children[1].scale.set(0.95, 0.85, 0.9); jaw.position.set(0, -0.118, 0.06); jaw.scale.set(0.85, 0.7, 1);
+    const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.075, 0.09, 3, 2, 2), boneM); cheek.position.set(0, -0.058, 0.082); sk.add(cheek);
+    const dk = lam(0x0a0806), nose = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.032, 3), dk); nose.position.set(0, -0.034, 0.124); sk.add(nose);
+    for (let k = -2; k <= 2; k++) { const gap = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.024, 0.004), dk); gap.position.set(k * 0.02, -0.084, 0.127); sk.add(gap); }
+    // warm toward the lantern (her side of it), dim and cool away from it
+    const dir = new V(-1, 0.8, -0.1).normalize(), n = new V(), mat = lam(0xffffff); mat.vertexColors = true; g.updateMatrixWorld(true);
+    for (const m of [sk, jaw, cheek]) { m.updateMatrixWorld(true); const N = m.geometry.attributes.normal, C = new Float32Array(N.count * 3);
+      for (let i = 0; i < N.count; i++) { n.fromBufferAttribute(N, i).transformDirection(m.matrixWorld); const w = Math.pow(clamp(0.5 + 0.5 * n.dot(dir), 0, 1), 1.6); C[i * 3] = 0.42 + 1.58 * w; C[i * 3 + 1] = 0.39 + 0.88 * w; C[i * 3 + 2] = 0.37 + 0.23 * w; }
+      m.geometry.setAttribute("color", new THREE.BufferAttribute(C, 3)); m.material = mat; } }
   for (let k = 0; k < 5; k++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.13 - k * 0.012, 0.011, lo ? 3 : 5, lo ? 5 : 12, Math.PI), boneM); rib.position.set(1.2 + k * 0.1, -0.03, 0.1); rib.rotation.set(0, Math.PI / 2, 0.25); rib.castShadow = true; g.add(rib); }
   // bones scattered along the drag line to the pit: this has happened before
   const r = rnd(17);
@@ -7473,6 +7493,13 @@ lampLight.castShadow = true; lampLight.shadow.mapSize.set(256, 256); lampLight.s
 lantern.add(lampLight);
 const pitGlow = new THREE.PointLight(0xff8a6a, 0.6, 6, 1.4); pitGlow.position.copy(PIT).setY(-1.8); scene.add(pitGlow);
 const herLight = new THREE.PointLight(0xffb088, 0, 2.6, 1.6); scene.add(herLight);
+/* (open22, "The last camp (her face)") the lantern's rim on the skull: her lantern is 2.4 m from it and lit it no more than the rest of the ground. A small
+   warm light stands 0.45 m from the skull on the lantern's side, a hand above it, for that shot only (it reaches 1.5 m: the skull, the rib, the dirt
+   round them). Off outside the shot: both ends are cuts. */
+const campRim = OPEN22 && CAMPACT ? new THREE.PointLight(0xffd29a, 0, 1.5, 1.6) : null; if (campRim) scene.add(campRim);
+const CAMP_SK = new V(0.95, 0.1, -0.15).applyAxisAngle(new V(0, 1, 0), -herAz + 0.9).add(new V(GEAR.x, 0, GEAR.z));
+function campRimAt(t) { if (!campRim) return; const on = t >= T_CAMP && t < T_CAMP + CAMP_X && escapeAt === null; campRim.intensity = on ? 1.7 * Math.min(1, lampLight.intensity / 1.2) : 0; if (!on) return;
+  const d = lantern.getWorldPosition(new V()).sub(CAMP_SK).setY(0); if (d.lengthSq() > 1e-6) d.normalize(); campRim.position.copy(CAMP_SK).addScaledVector(d, 0.45).setY(0.34); }
 const ashGlow = new THREE.PointLight(0xff5a2a, 0, 30, 1.2); ashGlow.position.set(6, 6, -14); scene.add(ashGlow);
 
 const machete = new THREE.Group(); scene.add(machete); machete.matrixAutoUpdate = false;
@@ -7795,7 +7822,8 @@ function poseBase(t) {
     if (CAMPACT && t > T_CAMP) {   // (open21, the added look at her over the bones: her head sinks to the skull and stills, a swallow, the machete drawn in against her, then her head comes up)
       const w = t - T_CAMP, down = sm(0.0, 0.45, w) * (1 - sm(1.0, 1.4, w)), gul = sm(0.55, 0.68, w) * (1 - sm(0.72, 0.95, w)), grip = sm(0.7, 0.95, w), upk = sm(1.0, 1.4, w);
       P.headX += 0.2 * down + 0.07 * gul - 0.28 * upk; P.headY = lerp(P.headY, 0.05, Math.max(down, upk)); P.spine += 0.05 * down - 0.04 * upk; P.ear = lerp(P.ear, 0.25, down) + 0.5 * upk;
-      P.lSh = [P.lSh[0] - 0.07 * grip, P.lSh[1] - 0.1 * grip]; P.lEl -= 0.2 * grip * (1 - 0.35 * upk); P.tailBase -= 0.25 * down; }
+      P.lSh = [P.lSh[0] - 0.07 * grip, P.lSh[1] - 0.1 * grip]; P.lEl -= 0.2 * grip * (1 - 0.35 * upk); P.tailBase -= 0.25 * down;
+      if (OPEN22) P.headY += CAMP_TURN * sm(0.8, 1.02, w) * (1 - sm(1.25, 1.48, w)); }   // (open22, face20's ask: a 12 deg turn of her head off the skull at T_CAMP + 0.8, before her eyes come up)
   }
   if (t >= T_SEE && t < T_KNEEL) {                                         // …what's that? stand, turn, creep toward the hole
     const s = spr(T_SEE, 0.45, t, 0.7), ph = 2 * Math.PI * (t - CREEP_T0) / CREEP_TC + Math.PI / 2, a = s * (1 - sm(T_KNEEL - 0.3, T_KNEEL, t));
@@ -9040,7 +9068,7 @@ function swallowPose(P, t) {
 let _escA1 = null, _escA1k = null;
 const escA1 = () => { if (_escA1k !== escapeAt) { const h = poseBase(escapeAt).hip; _escA1k = escapeAt; _escA1 = PIT.clone().addScaledVector(away, Math.max(RIM + 0.75, Math.hypot(h.x - PIT.x, h.z - PIT.z) + 0.35)).setY(0.22); } return _escA1.clone(); };
 const escA2 = () => escA1().addScaledVector(away, 0.45).setY(0.91);
-const ESC_RUN_IN = 0.45;   // (open22: she came up onto her feet at a standstill and was at 3 m/s in the next frame: her feet stayed where they were, her hips were held down by the leg left behind and jumped up 18 cm in four frames as it lifted (root 8-11 cm a frame, the tail thrown 35 deg at +1.65 s). She gets up to speed over this long)
+const CAMP_TURN = 0.21, ESC_RUN_IN = 0.45;   // (open22: she came up onto her feet at a standstill and was at 3 m/s in the next frame: her feet stayed where they were, her hips were held down by the leg left behind and jumped up 18 cm in four frames as it lifted (root 8-11 cm a frame, the tail thrown 35 deg at +1.65 s). She gets up to speed over this long)
 const escRunHip = (A2, r) => { const x = clamp(r - 1.2, 0, 1), r1 = clamp(r, 0, 1.2), g = ESC21 ? (r1 < ESC_RUN_IN ? r1 * r1 / (2 * ESC_RUN_IN) : r1 - ESC_RUN_IN / 2) : r1; return A2.clone().addScaledVector(away, 3.0 * g + 3.0 * (x - x * x / 2)).setY(0); };
 /* branches: escaped (kick free before the lip) / clawed out (over the lip from inside the maw). poseRaw is the keyed performance; pose() (10a) layers feet, hands, gaze, breath and noise on it */
 function escHandOff(P, P0, tau) {                                       // a hand that was on something when she broke free comes off it over a fifth of a second, not in one frame
@@ -12504,27 +12532,27 @@ const W20_COLOR = `
     bool leather = wi == 5 || wi == 6 || wi == 8;
     float w20Late = uW20Y * smoothstep(0.2, 0.6, w20D);   // (and from then to the flood all her marked gear goes on going: worse by the shot)
     float w20L = uW20X * arm;   // (her arms after the deluge, through the close-up of her face: it goes on eating there)
-    float fq = mix(118.0, 40.0, pix), cell = 0.5 * wn(q * fq) + 0.3 * wn(q * fq * 0.41 + 7.0) + 0.2 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0) - (leather ? 0.15 : 0.03) * w20L - (leather ? 0.13 : 0.05) * w20Late * (1.0 - arm);   // (a boot's top edge goes first)
-    float pit = smoothstep(th, th + (leather ? 0.06 : 0.11), cell) * smoothstep(0.03, 0.12, w20D), rim = smoothstep(th - 0.08, th - 0.01, cell) * smoothstep(0.03, 0.12, w20D) - pit;
+    float fq = mix(54.0, 26.0, pix), cell = 0.55 * wn(q * fq) + 0.37 * wn(q * fq * 0.41 + 7.0) + 0.08 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0) - (leather ? 0.15 : 0.03) * w20L - (leather ? 0.13 : 0.05) * w20Late * (1.0 - arm);   // (a boot's top edge goes first)
+    float pit = smoothstep(th, th + (leather ? 0.06 : 0.11), cell) * smoothstep(0.03, 0.12, w20D), rim = smoothstep(th - 0.08, th - 0.01, cell) * smoothstep(0.03, 0.12, w20D) - pit, thr = rim * smoothstep(th - 0.03, th - 0.012, cell) * smoothstep(0.56, 0.7, wf(q * 9.0 + 2.0));   /* (thr: a hairline of dull tan frayed thread, on one side of a patch only) */
     vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.3, 0.55, 0.15));
     if (w20Fur > 0.5) {
       float clump = smoothstep(0.42, 0.6, wf(vec3(q.x * mix(70.0, 40.0, pix), q.y * 6.0, q.z * mix(70.0, 40.0, pix))));   // (wet strings: long down her, narrow across)
       c *= 1.0 - 0.6 * w20D * clump; c = mix(c, c * vec3(1.06, 0.7, 0.62), 0.45 * w20D * (1.0 - hair)); w20Pit = 0.55 * clump * w20D;
     } else if (leather) {
-      c = mix(c, vec3(lum) * vec3(0.62, 0.58, 0.52) + vec3(0.04, 0.035, 0.025), 0.65 * w20D);
-      c = mix(c, vec3(0.5, 0.43, 0.33) * (0.7 + 0.5 * n), 0.6 * pit); c *= 1.0 - 0.3 * rim; w20Pit = 0.0; w20Rim = 0.5 * pit;
+      c = mix(c, mix(c, vec3(lum), 0.35) * vec3(0.66, 0.56, 0.46), 0.7 * w20D);   /* (worn leather: duller and darker, still brown. Grey, it read as lichen) */
+      c = mix(c, vec3(0.15, 0.1, 0.065) * (0.7 + 0.5 * n), 0.85 * pit); c *= 1.0 - 0.45 * rim; w20Pit = 0.45 * pit; w20Rim = 0.0;   /* (eaten leather: dark, wet, sunken. Pale, it read as grey lace) */
     } else {
-      c = mix(c, vec3(lum) * vec3(1.1, 1.03, 0.85) + vec3(0.07, 0.065, 0.05), 0.8 * w20D * (1.0 - pit));
-      c = mix(c, vec3(0.86, 0.8, 0.64), 0.7 * rim); c = mix(c, vec3(0.34, 0.23, 0.14) * (0.7 + 0.6 * n), 0.8 * pit); w20Pit = 0.5 * pit; w20Rim = rim;   // (pitted cloth is mid-brown and soft-edged: near black, on her sleeves, it read as charred flesh)
+      c = mix(c, vec3(lum) * vec3(1.06, 0.95, 0.74) + vec3(0.05, 0.045, 0.03), 0.5 * w20D * (1.0 - pit));
+      c = mix(c, c * vec3(0.5, 0.36, 0.25), 0.8 * rim); c = mix(c, vec3(0.2, 0.13, 0.08) * (0.7 + 0.6 * n), 0.88 * pit); c = mix(c, vec3(0.52, 0.42, 0.28), 0.6 * thr); w20Pit = 0.55 * pit; w20Rim = 0.0;   /* (eaten cloth: a dark soaked centre, a dark-brown rim; no pale ring) */   // (pitted cloth is mid-brown and soft-edged: near black, on her sleeves, it read as charred flesh)
     }
     float w20H = leather ? max(w20L, w20Late) : 0.0;   // (holes: her sleeves and gloves; later her boots' tops and her pack's straps too. Not her shirt's back: that only pits)
-    if (w20H > 0.01 && w20Fur < 0.5) { float hn = wf(q * mix(23.0, 16.0, pix) + 11.0), hth = mix(0.74, 0.56, w20H), hole = smoothstep(hth, hth + 0.025, hn), ring = smoothstep(hth - (wi == 6 ? 0.075 : 0.035), hth - 0.005, hn) - hole;   // (holes eaten through her sleeve and her glove's cuff, wider as it works: her fur under them, matted and dark, and each hole's ragged rim still fizzing)
+    if (w20H > 0.01 && w20Fur < 0.5) { float hn = wf(q * mix(23.0, 16.0, pix) + 11.0), hth = mix(0.74, 0.56, w20H), hole = smoothstep(hth, hth + 0.025, hn), ring = smoothstep(hth - 0.04, hth - 0.005, hn) - hole;   // (holes eaten through her sleeve and her glove's cuff, wider as it works: her fur under them, matted and dark, and each hole's ragged rim still fizzing)
       float mat = smoothstep(0.42, 0.6, wf(vec3(q.x * 60.0, q.y * 6.0, q.z * 60.0)));
-      c = mix(c, (wi == 5 || wi == 8) ? vec3(0.07, 0.045, 0.03) : vec3(0.25, 0.12, 0.04) * (0.45 + 0.55 * mat), hole); c = mix(c, wi == 6 ? vec3(0.93, 0.87, 0.7) : vec3(0.8, 0.74, 0.58), (wi == 6 ? 0.9 : 0.6) * ring);   // (a glove's cuff: a wide pale frayed rim, so it reads off her bandana in the close-up)
-      w20Pit = mix(w20Pit, 0.3, hole); w20Rim = max(w20Rim * (1.0 - hole), ring);
-      w20Fz = ring * smoothstep(0.52, 0.66, wf(q * mix(150.0, 64.0, pix) + vec3(0.0, 0.35 * uW20P.w, 0.0))); }
+      c = mix(c, (wi == 5 || wi == 8) ? vec3(0.07, 0.045, 0.03) : vec3(0.25, 0.12, 0.04) * (0.45 + 0.55 * mat), hole); c = mix(c, c * vec3(0.45, 0.32, 0.22), 0.85 * ring);   // (a glove's cuff: a wide pale frayed rim, so it reads off her bandana in the close-up)
+      w20Pit = mix(w20Pit, 0.3, hole); w20Rim = 0.0;
+      w20Fz = 0.5 * ring * smoothstep(0.52, 0.66, wf(q * mix(150.0, 64.0, pix) + vec3(0.0, 0.35 * uW20P.w, 0.0))); }
     if (w20L > 0.01 && w20Fur > 0.5) { float mn = wf(q * 19.0 + 3.0), m0 = mix(0.72, 0.6, w20L), mp = smoothstep(m0, m0 + 0.14, mn), me = smoothstep(m0 - 0.07, m0, mn) * (1.0 - mp);   // (her arm's fur: wet mid-brown matted patches that spread, each with a paler, dried, frayed edge. Wet fur, not wounds: no red, no black)
-      c = mix(c, c * vec3(0.6, 0.45, 0.33), 0.85 * mp); c = mix(c, min(c * 1.3 + 0.05, vec3(0.92, 0.84, 0.66)), 0.6 * me); w20Pit = max(w20Pit, 0.14 * mp); w20Rim = max(w20Rim, 0.35 * me); }
+      c = mix(c, c * vec3(0.6, 0.45, 0.33), 0.85 * mp); c = mix(c, c * vec3(0.78, 0.66, 0.52), 0.6 * me); w20Pit = max(w20Pit, 0.2 * mp); }
     c = mix(c, vec3(0.74, 0.68, 0.5) * (0.75 + 0.4 * n), 0.42 * tide);
     c *= 1.0 - 0.38 * w20Fr;
     { float fqw = mix(64.0, 36.0, pix), run = smoothstep(0.5, 0.68, wf(vec3(q.x * fqw, q.y * 4.0 + 0.3 * uW20P.w, q.z * fqw)));   // (drenched by the deluge, for the rest of the film: darker, her fur slicked into strings, slow runs down her)
@@ -14131,24 +14159,67 @@ function stwSightSet() { const S = _s19S; S.c.copy(cam.position); let w = 0; S.a
    point keeps its place on screen, so it can never come over her (by construction, not by a guard). Her silhouette is her proxy's 35 capsules
    seen from the lens (camera space, once a frame); a point that sees one of them (inside a silhouette) never moves */
 const STO19_RAY = (() => { try { return localStorage.getItem("snaptrap-sto19-ray") !== "off"; } catch (e) { return true; } })();
-const STO19_RB = 0.6, STO19_RZ = 0.012, STO19_RZB = 0.03, STO19_RS0 = 0.015, STO19_RG = 0, STO19_RCT = 0.15, STO19_RTC = 0.22, STO19_RTO = 0.4, STO19_RBD = 0.014;
+const STO19_RB = 0.6, STO19_RZ = 0.012, STO19_RZB = 0.03, STO19_RS0 = 0.015, STO19_RG = 0, STO19_RCT = 0.15, STO19_RXM = 0.02, STO19_RLP = 0.12, STO19_RTC = 0.22, STO19_RTO = 0.4, STO19_RBD = 0.014;
 const _s19C = { ax: new Float32Array(64), ay: new Float32Array(64), az: new Float32Array(64), bx: new Float32Array(64), by: new Float32Array(64), bz: new Float32Array(64), cut: true, tc: -1e9, pc: new V(), pf: new V() };
 let STW_RY = null, STW_RD = null; const _s19T = new V();
-/* her parts outside her proxy (tail, ears, braids, hair, hat, pack, coat and bandana tails), as spheres from her rig, once a frame: the ray press
-   keeps off them along its whole path (it slid the wall through her tail and ears behind her: clip_check) */
-const _s19X = { n: 0, p: new Float32Array(3 * 512), r: new Float32Array(512) }, _s19Q = new V();
-function stwExtraSet() { const X = _s19X; X.n = 0; if (typeof R === "undefined") return;
-  const add = (o, r) => { if (!o) return; if (Array.isArray(o)) { o.forEach((e) => add(e, r)); return; } if (!o.isObject3D) return;
-    o.traverse((m) => { if (X.n >= 512 || !m.visible) return; m.getWorldPosition(_s19Q); const k = X.n++; X.p[k * 3] = _s19Q.x; X.p[k * 3 + 1] = _s19Q.y; X.p[k * 3 + 2] = _s19Q.z; X.r[k] = r; }); };
-  add(R.tail, 0.08); add(R.ears, 0.08); add(R.braids, 0.07); add(R.hair, 0.09); add(R.hat, 0.12); add(R.pack, 0.13); add(R.bandanaTails, 0.07); add(R.coatB, 0.09); add(R.coatF, 0.09); }
-function stwExtraHit(x, y, z) { const X = _s19X; for (let k = 0; k < X.n; k++) { const dx = x - X.p[k * 3], dy = y - X.p[k * 3 + 1], dz = z - X.p[k * 3 + 2], r = X.r[k]; if (dx * dx + dy * dy + dz * dz < r * r) return true; } return false; }
-function stwRayOk(x, y, z, ex, ey, ez, f) { for (let q = 1; q <= 4; q++) { const g = f * q / 4, ax = x + ex * g, ay = y + ey * g, az = z + ez * g;   // (along the whole path, not only where it ends)
-    if (bodySD(ax, ay, az) < STO19_RBD || stwTS.hit(ax, ay, az) || stwExtraHit(ax, ay, az)) return false; } return true; }
+/* her parts outside her proxy (ears, tail, braids, hair, coat and bandana tails; the hat and the pack), as a fixed small set of spheres picked once
+   from her drawn meshes: per bone of those chains a sphere at the bone as wide as the vertices it carries reach, and up to 3 of those vertices
+   (spread out) skinned each frame (SkinnedMesh.boneTransform: ~100 points, no skinning of her whole mesh); for the hat and the pack 8 vertices each.
+   The ray press keeps off them along its whole path (it slid the wall through her ears and tail: clip_check) */
+const _s19O = { built: false, n: 0, src: [], p: new Float32Array(3 * 320), r: new Float32Array(320), box: new Float32Array(6), fr: 0 }, _s19Q = new V(), _s19Q2 = new V();
+function stwOutlineBuild() { const O = _s19O; O.built = true; if (typeof R === "undefined" || !R.meshes) return;
+  const set = new Set(), addB = (o) => { if (!o) return; if (Array.isArray(o)) { o.forEach(addB); return; } if (o.isObject3D) o.traverse((b) => { if (b.isBone) set.add(b); }); };
+  addB(R.ears); addB(R.tail); addB(R.braids); addB(R.hair); addB(R.coatF); addB(R.coatB); addB(R.bandanaTails);
+  const per = new Map(), bpos = new Map();
+  for (const m of R.meshes) { if (!m.isSkinnedMesh || !m.skeleton) continue; const g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; if (!SI || !SW) continue;
+    const B = m.skeleton.bones, BI = m.skeleton.boneInverses;
+    for (let v = 0; v < P.count; v++) { let jb = 0, wb = -1; for (let c = 0; c < 4; c++) { const w = SW.array[v * 4 + c]; if (w > wb) { wb = w; jb = SI.array[v * 4 + c]; } }
+      const bone = B[jb]; if (!bone || !set.has(bone) || wb < 0.5) continue;
+      _s19Q.fromBufferAttribute(P, v).applyMatrix4(m.bindMatrix); let bp = bpos.get(BI[jb]); if (!bp) bpos.set(BI[jb], (bp = new V().setFromMatrixPosition(new THREE.Matrix4().copy(BI[jb]).invert()))); _s19Q2.copy(bp);
+      const d = _s19Q.distanceTo(_s19Q2); let e = per.get(bone); if (!e) per.set(bone, (e = { r: 0, c: [] })); if (d > e.r) e.r = d; e.c.push([d, m, v, _s19Q.x, _s19Q.y, _s19Q.z]); } }
+  for (const [bone, e] of per) { if (O.src.length >= 300) break; O.src.push({ b: bone, r: Math.min(0.14, e.r + 0.01) });
+    e.c.sort((a, b) => b[0] - a[0]); const pick = []; for (const c of e.c) { if (pick.length >= 3) break; if (pick.every((q) => Math.hypot(q[3] - c[3], q[4] - c[4], q[5] - c[5]) > 0.025)) pick.push(c); }
+    for (const c of pick) O.src.push({ m: c[1], v: c[2], r: 0.03 }); }
+  const rig = (o) => { if (!o) return; o.traverse((m) => { if (!m.isMesh || m.isSkinnedMesh) return; const P = m.geometry.attributes.position; if (!P || !P.count) return; const pk = [0];
+    for (let k = 1; k < 8 && k < P.count; k++) { let bv = 0, bd = -1; for (let v = 0; v < P.count; v += Math.max(1, (P.count / 400) | 0)) { _s19Q.fromBufferAttribute(P, v); let dm = 1e9; for (const q of pk) dm = Math.min(dm, _s19Q.distanceToSquared(_s19Q2.fromBufferAttribute(P, q))); if (dm > bd) { bd = dm; bv = v; } } pk.push(bv); }
+    for (const v of pk) if (O.src.length < 320) O.src.push({ m, v, r: 0.04, rigid: true }); }); };
+  rig(R.hat); rig(R.pack); }
+function stwOutlineSet() { const O = _s19O; if (!O.built) stwOutlineBuild(); if (PHONE.lite && (O.fr++ & 1) && O.n) return;   // (on a phone every other frame)
+  if (typeof char !== "undefined") char.updateMatrixWorld(true); const bx = O.box; bx[0] = bx[1] = bx[2] = 1e9; bx[3] = bx[4] = bx[5] = -1e9; let n = 0;
+  for (const e of O.src) { if (e.b) _s19Q.setFromMatrixPosition(e.b.matrixWorld); else if (e.rigid) { if (!e.m.visible) continue; _s19Q.fromBufferAttribute(e.m.geometry.attributes.position, e.v).applyMatrix4(e.m.matrixWorld); }
+    else { e.m.boneTransform(e.v, _s19Q); _s19Q.applyMatrix4(e.m.matrixWorld); }
+    O.p[n * 3] = _s19Q.x; O.p[n * 3 + 1] = _s19Q.y; O.p[n * 3 + 2] = _s19Q.z; O.r[n] = e.r; n++;
+    bx[0] = Math.min(bx[0], _s19Q.x - e.r); bx[1] = Math.min(bx[1], _s19Q.y - e.r); bx[2] = Math.min(bx[2], _s19Q.z - e.r); bx[3] = Math.max(bx[3], _s19Q.x + e.r); bx[4] = Math.max(bx[4], _s19Q.y + e.r); bx[5] = Math.max(bx[5], _s19Q.z + e.r); }
+  O.n = n; }
+function stwExtraHit(x, y, z) { const O = _s19O, b = O.box, m = STO19_RXM; if (x < b[0] - m || y < b[1] - m || z < b[2] - m || x > b[3] + m || y > b[4] + m || z > b[5] + m) return false;
+  for (let k = 0; k < O.n; k++) { const dx = x - O.p[k * 3], dy = y - O.p[k * 3 + 1], dz = z - O.p[k * 3 + 2], r = O.r[k] + m; if (dx * dx + dy * dy + dz * dz < r * r) return true; } return false; }
+function stwExtraSeg(x, y, z, ex, ey, ez) { const O = _s19O, b = O.box, m = STO19_RXM;   // (the move's segment against her outline spheres, exactly)
+  if (Math.max(x, x + ex) < b[0] - m || Math.max(y, y + ey) < b[1] - m || Math.max(z, z + ez) < b[2] - m || Math.min(x, x + ex) > b[3] + m || Math.min(y, y + ey) > b[4] + m || Math.min(z, z + ez) > b[5] + m) return false;
+  const ll = ex * ex + ey * ey + ez * ez;
+  for (let k = 0; k < O.n; k++) { const px = O.p[k * 3] - x, py = O.p[k * 3 + 1] - y, pz = O.p[k * 3 + 2] - z; let h = ll > 1e-12 ? (px * ex + py * ey + pz * ez) / ll : 0; h = h < 0 ? 0 : h > 1 ? 1 : h;
+    const dx = px - ex * h, dy = py - ey * h, dz = pz - ez * h, r = O.r[k] + m; if (dx * dx + dy * dy + dz * dz < r * r) return true; } return false; }
+function stwRayOk(x, y, z, ex, ey, ez, f) { const ax = x + ex * f, ay = y + ey * f, az = z + ez * f;
+  if (bodySD(ax, ay, az) < STO19_RBD) return false;   // (her proxy: where it ends (the ray's path, outside her silhouette or up to behind her back, never crosses it))
+  if (stwExtraSeg(x, y, z, ex * f, ey * f, ez * f)) return false;
+  const L = Math.sqrt(ex * ex + ey * ey + ez * ez) * f, ns = Math.max(1, Math.ceil(L / 0.03));   // (the tentacles: every 3 cm along it)
+  for (let q = 1; q <= ns; q++) { const g = f * q / ns; if (stwTS.hit(x + ex * g, y + ey * g, z + ez * g)) return false; } return true; }
 function stwRaySet() { const S = _s19S, C = _s19C, n = Math.min(64, BP.n);
   for (let i = 0; i < n; i++) { const o = i * 3; for (let e = 0; e < 2; e++) { const P = e ? BP.b : BP.a, dx = P[o] - S.c.x, dy = P[o + 1] - S.c.y, dz = P[o + 2] - S.c.z;
     const z = dx * S.f.x + dy * S.f.y + dz * S.f.z, x = dx * S.r.x + dy * S.r.y + dz * S.r.z, y = dx * S.u.x + dy * S.u.y + dz * S.u.z;
     if (e) { C.bx[i] = x; C.by[i] = y; C.bz[i] = z; } else { C.ax[i] = x; C.ay[i] = y; C.az[i] = z; } } }
   C.cut = C.pc.distanceTo(S.c) > 0.25 || C.pf.dot(S.f) < 0.95; C.pc.copy(S.c); C.pf.copy(S.f); }
+/* (sto19) what may not be covered: her outline spheres and the tentacles' rings, in camera space once a frame. A wall point whose ray passes within
+   STO19_RLP (a cell of the drawn wall) of one, on screen, may not come in front of it: its triangles to the points beside it would cover it from
+   the lens and leave it outside the wall (clip_check: her tail and ears behind her, the tentacles' spans) */
+const _s19K = { n: 0, x: new Float32Array(8192), y: new Float32Array(8192), z: new Float32Array(8192), r: new Float32Array(8192) };
+function stwOccSet() { const S = _s19S, K = _s19K, O = _s19O, P = stwTS.P; K.n = 0;
+  const put = (x, y, z, r) => { if (K.n >= 8192) return; const dx = x - S.c.x, dy = y - S.c.y, dz = z - S.c.z, pz = dx * S.f.x + dy * S.f.y + dz * S.f.z; if (pz < 0.05) return;
+    const k = K.n++; K.x[k] = (dx * S.r.x + dy * S.r.y + dz * S.r.z) / pz; K.y[k] = (dx * S.u.x + dy * S.u.y + dz * S.u.z) / pz; K.z[k] = pz; K.r[k] = r; };
+  for (let k = 0; k < O.n; k++) put(O.p[k * 3], O.p[k * 3 + 1], O.p[k * 3 + 2], O.r[k] + STO19_RXM);
+  for (let k = 0; k < stwTS.n; k++) put(P[k * 4], P[k * 4 + 1], P[k * 4 + 2], P[k * 4 + 3]); }
+function stwOccFloor(px, py) { const K = _s19K; let zf = 0;
+  for (let k = 0; k < K.n; k++) { const z = K.z[k], dx = (px - K.x[k]) * z, dy = (py - K.y[k]) * z, rr = K.r[k] + STO19_RLP; if (dx * dx + dy * dy < rr * rr) { const f = z + K.r[k] + 0.02; if (f > zf) zf = f; } }
+  return zf; }
 function stwRayTarget(x, y, z) {   // (-> 0..1, the press's weight here; its full target in _s19T (world))
   const S = _s19S, C = _s19C, dx = x - S.c.x, dy = y - S.c.y, dz = z - S.c.z, pz = dx * S.f.x + dy * S.f.y + dz * S.f.z;
   if (pz < 0.1) return 0; const px = (dx * S.r.x + dy * S.r.y + dz * S.r.z) / pz, py = (dx * S.u.x + dy * S.u.y + dz * S.u.z) / pz;
@@ -14167,6 +14238,7 @@ function stwRayTarget(x, y, z) {   // (-> 0..1, the press's weight here; its ful
     const rr = (dl * zc - best) / zc;   // (her capsule's radius on screen)
     tpx = sx + (px - sx) / dl * (rr + (dl - rr) * kk); tpy = sy + (py - sy) / dl * (rr + (dl - rr) * kk);
     tz = Math.min(pz, zc + STO19_RZ + 0.5 * best * best / STO19_RB); }
+  { const zf = stwOccFloor(px, py); if (zf > tz) { tz = zf; if (pz <= tz) return 0; } }   // (never in front of her tail, ears, hat, nor a tentacle near its ray)
   const X = tpx * tz, Y = tpy * tz;
   _s19T.set(S.c.x + S.r.x * X + S.u.x * Y + S.f.x * tz, S.c.y + S.r.y * X + S.u.y * Y + S.f.y * tz, S.c.z + S.r.z * X + S.u.z * Y + S.f.z * tz);
   return w; }
@@ -14307,8 +14379,8 @@ function stoWaveApply(t, near) {
 function stwRayShow(t) {
   const W = stoWall, WS = W.WS, n = W.nF, NW = stoF.NW, S = _s19S, NS = STW_NS, py = poolYAt(t), dX = STO_AX.d.x, dY = STO_AX.d.y, dZ = STO_AX.d.z, aX = STO_AX.A.x, aY = STO_AX.A.y, aZ = STO_AX.A.z, L = STO_AX.L;
   if (!STW_RY || STW_RY.length !== n) { STW_RY = new Float32Array(n).fill(-1); STW_RD = new Float32Array(n * 3); }
-  if (typeof XR !== "undefined" && XR.mode !== "off") { STW_RY.fill(0); return 0; }   // (not in an X-ray or a section: the cut shows the wall's true place)
-  stwRaySet(); stwExtraSet(); if (!STW.dt) STW_RY.fill(-1); else if (_s19C.cut) { STW_RY.fill(0); _s19C.tc = t; }   // (on a cut mid-squeeze the press starts from nothing and eases in over STO19_RCT: no pop on the new lens)
+  if ((typeof XR !== "undefined" && XR.mode !== "off") || !gutS.lensIn) { STW_RY.fill(0); _s19C.cut = true; _s19C.tc = t; return 0; }   // (only with the lens inside the chamber: not in an X-ray or a section, nor from a lens out in the earth (126.3-127.5: the cutaway), whose rays come in through the wall)   // (not in an X-ray or a section: the cut shows the wall's true place)
+  stwRaySet(); stwOutlineSet(); stwOccSet(); if (!STW.dt) STW_RY.fill(-1); else if (_s19C.cut) { STW_RY.fill(0); _s19C.tc = t; }   // (on a cut mid-squeeze the press starts from nothing and eases in over STO19_RCT: no pop on the new lens)
   const qH = STW.ry, pH = STW.pH, ce = t - _s19C.tc < STO19_RCT * 2 ? sst((t - _s19C.tc) / STO19_RCT) : 1; let moved = 0;
   for (let vi = 0; vi < n; vi++) { if (NW[vi] > 0) continue;
     const o = vi * 3, x = WS[o], y = WS[o + 1], z = WS[o + 2], s = ((x - aX) * dX + (y - aY) * dY + (z - aZ) * dZ) / L;
@@ -17028,6 +17100,12 @@ const tents = TN_SPEC.map((s, i) => {
   return T;
 });
 if (BOLD_STO) for (const T of tents) T.r0 *= T.key === "W" ? 1.1 : 1.3;   // (W, the waist, less: thicker it crossed the lens's line to her face at 64.9)                            // (bold: thicker, heavier muscle)
+/* round 22 (ev19), SEEKFIX: a rope laid afresh starts from what it was when the page opened, not from its last visit (its stretch, its wind, its eased rings): arrays zeroed or put
+   back, fields it has gathered since dropped. In a straight play the first lay finds just that, so the film is the same */
+const TN_INIT = tents.map((T) => [T, T.rings, T.rings2].filter(Boolean).map((o) => [o, new Map(Object.entries(o).map(([k, v]) => [k, ArrayBuffer.isView(v) || v instanceof V ? v.clone ? v.clone() : v.slice() : v]))]));
+function tnForget() {
+  for (const L of TN_INIT) for (const [o, M] of L) { for (const k of Object.keys(o)) if (!M.has(k)) delete o[k];
+    for (const [k, v] of M) { const c = o[k]; if (ArrayBuffer.isView(v)) { if (c.length === v.length) c.set(v); else o[k] = v.slice(); } else if (v instanceof V) c.copy(v); else o[k] = v; } } }
 const tnByKey = {}; tents.forEach((T) => { tnByKey[T.key] = T; });
 { // static uvs: u round (belly at 0.5), v along the rest length
   for (const T of tents) for (const [mesh, k0] of [[T.mesh, 0], [T.mesh2, T.kc + 1]]) { if (!mesh) continue; const uv = mesh.geometry.attributes.uv.array, NR = mesh.userData.NR;
@@ -18077,6 +18155,7 @@ function tentAnim(t) {
   tnWallGrid();                                                               // collisions are against the wall as it is DRAWN this frame (its triangles), after the soft body's last clamp
   tnSight(); tnEvCaps(t);
   const key = String(escapeAt) + branch, dt = tnLast === null ? 1 : t - tnLast, reset = tnLast === null || dt < 0 || dt > 0.25 || key !== tnKey;
+  if (reset && SEEKFIX) tnForget();
   tnLast = t; tnKey = key; tnDt = reset ? 0 : dt; tnReset = reset;
   let steps = 0;
   let hr0 = 1;
@@ -18769,6 +18848,7 @@ function gutFluids(t) {
    Nothing touches her. Its jaws stay >= 0.4 m off her. 12dz's spewers are drawn back into their walls for the whole beat.
    Keyed in u, seconds from T_EVB0, through springs; pure in t. Frame EVF: origin on the wall behind her, x her right, y up, z out into the chamber. */
 const EVB = { rise: 0.35, jaws: 3.0, seen: 4.7, come: 5.9, pull: 6.2, wall: 7.9, lunge: 8.45, cut: 8.92, under: 10.2, breath: 11.6, turn: 12.5, slip: 13.2, stab: 14.05, hit: 13.86, land: 14.36, look: 14.72, haul: 15.62 };
+if (EVB_LONG) Object.assign(EVB, { land: 14.56, look: 15.1, haul: 16.1 });
 const EVF = (() => { const a = 197 * Math.PI / 180, z = new V().addScaledVector(away, -Math.cos(a)).addScaledVector(side, -Math.sin(a)).normalize(), yaw = Math.atan2(z.x, z.z);
   return { o: STO.clone().addScaledVector(z, -1.85), z, x: rightOf(yaw), yaw }; })();
 const evbPt = (x, y, z, out) => (out || new V()).copy(EVF.o).addScaledVector(EVF.x, x).addScaledVector(EVF.z, z).add(_ebU.set(0, y, 0)), _ebU = new V();
@@ -18787,6 +18867,7 @@ const EVH = [
   [EVB.cut + 1.1, 0.5, 0.7, { yw: -0.35, r: 0.3, p: -0.45, j: 0.3 }], [EVB.under - 0.1, 0.8, 0.9, { y: 0.2, p: -0.55, j: 0.6 }], [EVB.under + 0.3, 2.3, 0.97, { y: -0.95, z: 2.1, p: -0.75 }], [EVB.under + 0.4, 0.7, 0.8, { yw: 0.25, r: -0.25 }],   // it goes down backwards, its jaws last
   [EVB.look - 0.32, 0.5, 0.95, { x: 0.0, y: 0.1, z: 1.75, p: -0.08, yw: -0.55, r: 0.12, j: 0.1 }], [EVB.look + 0.12, 0.6, 0.97, { yw: 0.42, r: -0.06, p: 0.02 }], [EVB.haul - 0.05, 1.0, 0.95, { y: -0.95, p: -0.2, j: 0.03 }],   // (r22) it has struck: it comes up, turns its head to her, slowly, and looks; and is gone
 ];
+if (EVB_LONG) for (const k of EVH) if (Math.abs(k[0] - EVB.look + 0.32) < 1e-6) Object.assign(k[3], { y: 0.24, z: 2.04, x: -0.08 }); if (EVB_LONG) { EVH.splice(-1, 0, [EVB.look + 0.05, 1.0, 0.98, { y: 0.46 }], [EVB.look + 0.4, 0.8, 0.98, { z: 2.24, x: -0.2 }]); }   // (and it stays up as the pool drops away under it: it stands between the lens and her, and draws off as it sinks: 0.4 m from her legs, which it passed at 0.08)
 const _ebh = {}, evbHead = (u) => evbTrack(EVH, u, Object.assign(_ebh, EVH0));
 /* ---- the machete: 0 in the wall .. 1 in her left hand ---- */
 const EVB_WR = 0.55;
@@ -18802,7 +18883,7 @@ function evbMachete(t) {
   R.armL.hand.updateWorldMatrix(true, false); _emM.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); _emM.decompose(_emB, _emR, _emS); machete.matrix.decompose(_emA, _emQ, _emS);
   { const aim = sst((evbU(t) - EVB.slip + 0.05) / 0.75); if (aim > 0) { _emS.set(0, -1, 0).applyQuaternion(_emR); _epF.set(0, -1, 0).applyQuaternion(_emQ); _emR.premultiply(_emT.identity().slerp(_emU.setFromUnitVectors(_emS, _epF), aim)); } }   // (r21, qa19: she brings the point round to the wall as she winds up: it goes in the way it is already pointing, never flipped in her fist)
   /* (r21, qa20 #13: the lash strikes her wrist: the blade leaves her hand, turns once over on an arc, and goes into the wall) */
-  { const f = clamp((evbU(t) - EVB.hit) / (EVB.land - EVB.hit), 0, 1); if (f > 0) { _emB.lerp(_emA, f).addScaledVector(EVF.x, -0.1 * Math.sin(Math.PI * f)).addScaledVector(EVF.z, 0.08 * Math.sin(Math.PI * f)).y += 0.38 * 4 * f * (1 - f); _emR.slerp(_emQ, sst(f)).multiply(_emT.setFromAxisAngle(_xA, -2 * Math.PI * f)); } }
+  { const f = clamp((evbU(t) - EVB.hit) / (EVB.land - EVB.hit), 0, 1); if (f > 0) { _emB.lerp(_emA, f).addScaledVector(EVF.x, -0.1 * Math.sin(Math.PI * f)).addScaledVector(EVF.z, 0.08 * Math.sin(Math.PI * f)).y += (EVB_LONG ? 0.36 : 0.38) * 4 * f * (1 - f); _emR.slerp(_emQ, sst(f)).multiply(_emT.setFromAxisAngle(_xA, -2 * Math.PI * f)); } }
   machete.matrix.compose(_emA.lerp(_emB, g), _emQ.slerp(_emR, g), _ms.set(1, 1, 1));
 }
 /* ---- her ---- */
@@ -18821,7 +18902,7 @@ function evbPose(P, t) {
   if (!evbOn(t)) return P; const u = evbU(t), w = sst((u - EVB.seen + 1.2) / 1.1), H0 = P.ikL ? P.ikL.p.clone() : null;
   const HL = P.ikL && P.ikL.hint ? P.ikL.hint.clone() : null, HR = P.ikR && P.ikR.hint ? P.ikR.hint.clone() : null;
   { const k = sst((u - 2.2) / 0.9) * (1 - sst((u - EVB.come) / 1.0)); P.headY = lerp(P.headY, -0.7, 0.6 * k); P.fear = Math.max(P.fear || 0, k); }   // (she hears it: her head comes round)
-  const gq = sst((u - EVB.seen + 1.2) / 1.1), re = sst((u - EVB.look - 0.1) / 0.75), wb = sst((u - EVB.come - 0.1) / (EVB.wall - EVB.come)) * (1 - 0.9 * re);   // (gq: her hand on the grip itself, and she has stepped in to reach it; she holds on to the beat's last frame, a cut, where the film's own hold takes over)
+  const gq = sst((u - EVB.seen + 1.2) / 1.1), re = EVB_LONG ? sst((u - EVB.look - 0.55) / 0.5) : sst((u - EVB.look - 0.1) / 0.75), wb = sst((u - EVB.come - 0.1) / (EVB.wall - EVB.come)) * (1 - 0.9 * re);   // (gq: her hand on the grip itself, and she has stepped in to reach it; she holds on to the beat's last frame, a cut, where the film's own hold takes over)
   if (w <= 0 && gq <= 0) return P;
   P.hip = P.hip.clone().addScaledVector(EVF.z, -(u < EVB.slip - 0.3 ? 0.36 : 0.3 * re) * gq * (1 - w * wb));   // (after the stab she already hangs off it, close)
   const h = evbHead(u), py = poolYAt(t) - STO.y, k = (a) => kick(T_EVB0 + a, 0.14, t); evbPt(h.x, py + Math.max(h.y, -0.1) + 0.15, h.z - 0.5, _epF);
@@ -18834,10 +18915,11 @@ function evbPose(P, t) {
   P.hip = P.hip.clone().addScaledVector(EVF.z, 0.045 * hv + 0.055 * sst((u - EVB.hit) / 0.35) * (1 - sst((u - EVB.look - 0.25) / 0.6))); P.spine -= 0.26 * hv; P.headX -= 0.18 * hv;   // (two wrenches at it; it does not come)
   for (const [k, h] of [["ikL", HL], ["ikR", HR]]) { const q = k === "ikL" ? w * sst((u - EVB.pull - 0.2) / 0.6) * (1 - re) : w;   // (her left elbow stays down under the handle while her hand is on it, not out sideways)
     if (P[k] && h && q < 1) { const a = h.normalize(), b = P[k].hint.normalize(); P[k].hint = slerpDir(a, b, q).clone(); } }   // (her elbows swing over to the new way with w, not in a frame)
-  if (re > 0 && P.ikL && P.ikL.hint) P.ikL.hint = slerpDir(P.ikL.hint.clone().normalize(), new V(0, -1, 0).addScaledVector(EVF.x, 0.25).addScaledVector(EVF.z, 0.2).normalize(), re).clone();   // (her elbow down under the grip to haul)
+  if (re > 0 && P.ikL && P.ikL.hint) P.ikL.hint = slerpDir(P.ikL.hint.clone().normalize(), (EVB_LONG ? new V().crossVectors(EVF.x, new V(0, -1, 0).addScaledVector(EVF.z, 0.5)) : new V(0, -1, 0).addScaledVector(EVF.x, 0.25).addScaledVector(EVF.z, 0.2)).normalize(), re).clone();   // (her elbow down under the grip to haul; r22: the hint is the hinge's AXIS, so "down" put the elbow straight out at the lens, a cone)
   for (const k of ["ikFootL", "ikFootR"]) if (P[k] && w > 0) P[k] = Object.assign({}, P[k], { flat: (P[k].flat ?? 1) * (1 - w) ** 3 });   // (her soles take their set last, once her legs are there: no foot turned the long way round in a frame)
   { const tk = w * sst((u - EVB.come - 0.3) / 0.7); P.tailBase = lerp(P.tailBase, 0.8, 0.85 * tk); P.tailSide = -1.3 * tk; }   // (her tail laid out sideways along the wall behind her: straight back, the wall pushed it through under her to the front)
   { const e = sst((u - EVB.hit - 0.06) / 0.2) * (1 - sst((u - EVB.haul) / 0.6)), a = sst((u - EVB.slip) / 0.4) * (1 - e); P.headY = lerp(P.headY, 0.3, 0.8 * a); P.headY = lerp(P.headY, 0.62, 0.85 * e); P.headX = lerp(P.headX, 0.1, 0.8 * e) - 0.3 * e * (1 - sst((u - EVB.hit - 0.26) / 0.24)); }   // (she looks where she means to put it; then her face goes up after the blade and down with it to the wall)
+  if (EVB_LONG) { const lk = sst((u - EVB.look + 0.12) / 0.22) * (1 - sst((u - EVB.look - 0.7) / 0.35)); P.headY = lerp(P.headY, -0.55, lk); P.headX = lerp(P.headX, 0.4, lk); }   // (and round to it, when it comes up; she does not move while it looks)
   // the cut goes through her whole body: wound up away from it, then round and through
   const wind = sst((u - EVB.lunge + 0.1) / 0.35) * (1 - sst((u - EVB.cut + 0.13) / 0.14)), thr = sst((u - EVB.cut + 0.13) / 0.18) * (1 - sst((u - EVB.cut - 0.45) / 0.7));
   P.twist = (P.twist || 0) + 0.45 * wind - 0.6 * thr; P.spine += 0.4 * thr - 0.12 * wind; P.roll += 0.1 * thr; P.headY -= 0.3 * wind - 0.4 * thr;
@@ -18991,6 +19073,13 @@ function evbShots(t, out) {
   add("It goes under", EVB.under - 0.1, () => [L(-0.85, 0.52, 1.2), evbPt(0.28, dr(0.06, -0.12, 10.3, 11.4), 1.75)]);
   add("A breath", EVB.breath - 0.1, () => sprFaceLens(t, pose(t), 28, 0.54, 0.12));
   add("The stomach turns on her", EVB.turn + 0.1, () => [L(dr(0.0, 0.12, 12.6, 14.7), dr(0.62, 0.58, 12.6, 14.7), dr(2.0, 2.15, 12.6, 14.0)), evbPt(0.22, 0.46 + 0.24 * sst((u - EVB.hit + 0.35) / 0.5) * (1 - sst((u - EVB.land + 0.1) / 0.4)), 0.55)]);   // (r22: from in front of her: the tail, the blow, the blade over her head and her face after it)
+  if (EVB_LONG) {
+    out.pop(); add("The stomach turns on her", EVB.turn + 0.1, () => { const h = EVB.hit, k = sst((u - h - 0.06) / 0.72);   // from in front of her; as the blade leaves her hand the lens goes round to her right with it, to where it sticks
+      const kz = sst((u - h + 0.3) / 0.62);   // (in first, then across: round the inside of the falling acid)
+      return [L(lerp(dr(0.0, 0.1, 12.6, h), 0.92, k), lerp(0.6, 0.56, k), lerp(dr(2.0, 2.12, 12.6, h), 1.47, kz)), evbPt(lerp(0.12, 0.26, k), 0.46 + 0.3 * sst((u - h + 0.35) / 0.5) * (1 - sst((u - EVB.land + 0.3) / 0.42)) - 0.06 * k, lerp(0.55, 0.38, k))]; });
+    add("It looks at her", EVB.look, () => [L(-0.42, 0.5, dr(2.62, 2.54, EVB.look, EVB.haul)), evbPt(0.05, 0.16, 0.9)]);
+    add("The wall has the blade", EVB.haul, () => [L(1.12, 0.52, 0.8), evbPt(0.2, 0.49, 0.4)]);
+    return; }
   add("It looks at her", EVB.look, () => [L(-0.52, 0.2, 0.86), evbPt(0, dr(-0.42, -0.38, 14.7, 15.6), 1.7)]);
   add("The wall has the blade", EVB.haul, () => [L(1.1, 0.72, 0.85), evbPt(0.36, dr(0.5, 0.48, 15.6, 16.5), 0.36)]);
 }
@@ -21355,7 +21444,8 @@ const S21 = !SPEW21 ? null : (() => {
         _bi.copy(F.out).multiplyScalar((bLeft ? 1 : -1) * (0.3 + 0.6 * hk(1))).addScaledVector(F.fr, -0.3 - 0.6 * hk(2)).normalize();
         _t1.copy(shR).lerp(bLeft ? F.eL : F.eR, 0.1 + 0.1 * hk(3)); _t2.set(0, 0.9, 0).addScaledVector(_bi, 0.4).normalize(); onHer(_t1, _t2, _p0);
         const len = 0.14 + 0.16 * hk(4), n = pathHer(_p0, _bi, len, k * 2.9 + 4); ribbon(bkRun, n, len, a, B.fl * 0.8, 1.0 + 0.6 * hk(5), 0.009 + 0.006 * hk(6), k * 4.3 + 6, t, 0.014); }
-      DBG.B = { dy: +(LB.y - F.hd.y).toFixed(2), tf: +B.tf.toFixed(3), L: LB.toArray().map((v) => +v.toFixed(3)), gapHead: +LB.distanceTo(F.hd).toFixed(3) }; }
+      { let c = 9; const M = st.M, tf = B.tf; for (let q = 0; q <= 14; q++) { const u = q / 14 * tf; _t3.set(M.x + (LB.x - M.x) * q / 14, M.y + (LB.y - M.y) * q / 14 + 4.9 * u * (tf - u), M.z + (LB.z - M.z) * q / 14); c = Math.min(c, _t3.distanceTo(F.hd)); } DBG.Bc = +c.toFixed(3); }
+      DBG.B = { clr: DBG.Bc, dy: +(LB.y - F.hd.y).toFixed(2), tf: +B.tf.toFixed(3), L: LB.toArray().map((v) => +v.toFixed(3)), gapHead: +LB.distanceTo(F.hd).toFixed(3) }; }
     /* --- the deluge: onto her hunched upper back and the wall behind her --- */
     if (ok(D) && t > D.tg - 0.5 && t < D.tg + D.fl + 5.5) { const st = SPW_ST[D.i], age = t - D.tg, R = LO ? 0.115 : 0.125;
       _t1.copy(F.mid).addScaledVector(F.fr, -0.1); _t1.y += 0.02; const zh = _t2.copy(F.hd).sub(Q.o).dot(Q.z) - 0.19, zq = _t2.copy(_t1).sub(Q.o).dot(Q.z), zc = Math.min(0.14, zh); if (zq > zc) _t1.addScaledVector(Q.z, zc - zq);   // (her hunched shoulders and upper back, at least 19 cm behind her crown, by the wall)
@@ -21393,7 +21483,7 @@ const S21 = !SPEW21 ? null : (() => {
   function landAt(t) { LOUT.length = 0; let n = 0;
     for (const [tl, sg, pl] of LAND) { const a = t - tl; if (a < 0 || a > 2.5) continue; const P = PL[pl]; if (n >= 6) break; const o = LP[n++]; o.x = P.x; o.z = P.z; o.age = a; o.strength = sg; LOUT.push(o); }
     LOUT.sort((a, b) => b.strength - a.strength); return LOUT; }
-  const AIM = { A: LA, B: LB, D: LD };
+  const AIM = { A: TA, Ah: LA, B: LB, D: LD };   // (A: where the stream is landing now, its walk off her included; Ah: the spot on her shoulder)
   window.__spew21 = { on: true, T: { gulp: typeof T_GULP !== "undefined" ? T_GULP : -1, splash: T_SPLASH, rise: T_RISE, flood: T_FLOOD, sub: T_SUB, still: T_STILL, evs0: T_EVS0, evs1: T_EVS1 }, A, B, D, dbg: () => ({ run: DBG.run, lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
   return { A, B, D, ok, frame, poolFrame, landAt, grp, AIM };
 })();
@@ -22928,7 +23018,9 @@ function shotList(t, P) {
     //  at knee height: 1.3 s of her back and tail with the camp hidden behind her. A cut, not a 0.5 s blend: the new lens is 4 m from the wide's)
     ["The last camp", T_GEAR + 0.1, () => [GEAR.clone().addScaledVector(side, -1.4).addScaledVector(away, 1.1).add(up(0.55)), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.4)), 0.35)], 0.5],
     ...(CAMP_X > 0 ? [["The last camp (her face)", T_CAMP, () => (CAMPACT ? (() => { const sk = new V(0.95, 0.1, -0.15).applyAxisAngle(new V(0, 1, 0), -herAz + 0.9).add(new V(GEAR.x, 0, GEAR.z)), fc = her.clone().add(up(0.62)), d = sk.clone().sub(fc).setY(0).normalize(), q = new V(d.z, 0, -d.x);   // (open21: the skull she is looking at is the near foreground, low and to the left, soft; her face three-quarter above it)
-      const g = sm(T_CAMP + 0.1, T_CAMP + CAMP_X - 0.1, t);   // (her face is 2.4 m from the skull and the film's lens does not zoom: the shot opens on the skull with her beyond it and eases over it toward her, so the skull is what the eye has first and her face is what it ends on)
+      if (SKULL22) { const g = sm(T_CAMP + 0.7, T_CAMP + CAMP_X, t), e = d.clone().applyAxisAngle(new V(0, 1, 0), -0.45 * (1 - g)); return [sk.clone().addScaledVector(e, 0.82 - 1.0 * g).addScaledVector(q, CAMP_SKQ * g).setY(0.2 + 0.2 * g), fc.clone().lerp(sk, 0.68 * (1 - g))]; }   // (r22: a second on it, its sockets three-quarter to us, her beyond)
+      const g = OPEN22 ? sm(T_CAMP + 0.5, T_CAMP + CAMP_X - 0.02, t) : sm(T_CAMP + 0.1, T_CAMP + CAMP_X - 0.1, t);   // (open22: the lens waits half a second on the skull before it goes over it: the skull was in frame 0.6 s)
+        // (her face is 2.4 m from the skull and the film's lens does not zoom: the shot opens on the skull with her beyond it and eases over it toward her, so the skull is what the eye has first and her face is what it ends on)
       return [sk.clone().addScaledVector(d, 0.5 - 0.8 * g).addScaledVector(q, CAMP_SKQ).setY(0.13 + 0.25 * g), fc.clone().lerp(sk, 0.3 * (1 - g))]; })() : [pitPt(3.2 - 0.14 * sm(T_CAMP, T_CAMP + CAMP_X, t), 2.7, 0.5), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.3)), 0.5)]), 0]] : []),   // (open20, added: from past the camp, low, her face over the bones and the pack)
     ["Her face: what's that?", T_SEE - 0.1, () => [her.clone().addScaledVector(away, -1.1).addScaledVector(side, 0.5).add(up(0.45 + 0.5 * sm(T_SEE, T_SEE + 0.5, t))), her.clone().add(up(0.2 + 0.4 * sm(T_SEE, T_SEE + 0.5, t)))], 0],
     ["Creeping to the hole", T_SEE + 0.95, () => [K.clone().addScaledVector(away, 2.8).addScaledVector(side, -1.6).add(up(1.3)), PIT.clone().addScaledVector(away, 1.2).add(up(0.2))], 0],   // holds on her face until the line is out
@@ -22952,12 +23044,12 @@ function shotList(t, P) {
       const hs = her.clone().addScaledVector(away, 0.61).setY(0.68), F = HACK_F, Lq = HACK_L;
       return [
         ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.4).addScaledVector(side, -0.6).setY(0.42)), lerp3(hs, hs.clone().addScaledVector(away, -1.0).add(up(0.35)), 0.45)], 0],
-        ["It comes for her (her face)", T_TAUNT + 1.3, () => [fernClear(hs.clone().addScaledVector(away, 0.72 - 0.1 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, -0.8).setY(0.62)), hs.clone().lerp(vbTipW(2), 0.25)], 0],
+        ["It comes for her (her face)", T_TAUNT + TAUNT_FACE, () => [fernClear(hs.clone().addScaledVector(away, 0.72 - 0.1 * sm(T_TAUNT + TAUNT_FACE, TAUNT_FEINT, t)).addScaledVector(side, -0.8).setY(0.62)), hs.clone().lerp(vbTipW(2), 0.25)], 0],
         ["The feint (side)", TAUNT_FEINT - 0.42, () => [fernClear(hs.clone().addScaledVector(Lq, 1.55).addScaledVector(F, 0.3).setY(0.8)), hs.clone().addScaledVector(F, 0.3).add(up(0.12))], 0],
         ["The hack (it misses)", TAUNT_FEINT + 0.1, () => [fernClear(hs.clone().addScaledVector(F, 0.95).addScaledVector(Lq, 1.2).setY(0.95)), hs.clone().addScaledVector(F, 0.5).add(up(0.3 - 0.2 * sm(TAUNT_FEINT + 0.62, TAUNT_FEINT + 1.0, t))).lerp(P.ikL ? P.ikL.p.clone().lerp(vbTipW(2), 0.5) : hs, 0.7 * sm(TAUNT_FEINT + 0.36, TAUNT_FEINT + 0.56, t) * (1 - sm(TAUNT_FEINT + 0.85, TAUNT_FEINT + 1.15, t)))], 0],   // (it settles with her after the miss)
       ]; })() : OPEN_X > 0 ? [
       ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.3).addScaledVector(side, 0.6).setY(0.2)), lerp3(headW(), headW().addScaledVector(away, -1.0).add(up(0.3)), 0.45)], 0],   // (low and close: they stand over her)
-      ["It comes for her (her face)", T_TAUNT + 1.3, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 1.1 - 0.12 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, 0.9).setY(0.25)), h.clone().lerp(vbTipW(2), 0.25)]; }, 0],
+      ["It comes for her (her face)", T_TAUNT + TAUNT_FACE, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 1.1 - 0.12 * sm(T_TAUNT + TAUNT_FACE, TAUNT_FEINT, t)).addScaledVector(side, 0.9).setY(0.25)), h.clone().lerp(vbTipW(2), 0.25)]; }, 0],
       ["The feint (side)", TAUNT_FEINT - 0.42, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 0.2).addScaledVector(side, 1.5).setY(0.75)), h.clone().lerp(vbTipW(2), 0.4)]; }, 0],
       ["The hack (it misses)", TAUNT_FEINT + 0.1, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.6).setY(h.y + 0.7)), h.clone().lerp(vbTipW(2), 0.5)]; }, 0],   // (from the feeler's side, over it: her face, the blade's arc across the frame, the feeler swaying back out of reach)
     ] : []),
@@ -22981,7 +23073,8 @@ function shotList(t, P) {
       const h = headW(), wr = wp(R.armL.hand), p = h.clone().addScaledVector(side, BITE_CAM[0]).addScaledVector(away, BITE_CAM[1]).add(up(BITE_CAM[2])), dx = p.x - PIT.x, dz = p.z - PIT.z, r = Math.hypot(dx, dz), rm = funnelR(clamp(p.y, -3.6, 0)) - 0.24;
       if (r > rm) { p.x = PIT.x + dx * rm / r; p.z = PIT.z + dz * rm / r; } return [p, h.clone().lerp(wr, 0.35)]; }, 0],
     ["The lunge (over the lip)", T_LUNGE - 0.02, () => [PIT.clone().addScaledVector(away, 0.7).addScaledVector(side, 0.95).add(up(1.25)), GRIP_R.clone().lerp(her.clone().add(up(0.5)), 0.45)], 0],
-    ["Please (over the lip)", T_LUNGE - 0.01, () => { const h = headW(); return [pitPt(1.85, 0.25, 0.62).lerp(h, 0.18 * sm(T_LUNGE + 0.02, T_LUNGE + 0.24, t)), h]; }, 0],   // her hand out at us through the gap, then in a little (it came in half the way, down to the lip's edge: the lip and her face swapped frame to frame as she was yanked), so her face is not lost behind the arm   // her hand out at us through the gap
+    ["Please (over the lip)", T_LUNGE - 0.01, () => { const h = headW(); if (OPEN22) return [pitPt(1.85, 0.25, 0.9).lerp(h, 0.4), h];   // (open22: from higher and 40% of the way in, held: she fills the gap between the petals from the first frame; from 0.62 m up and outside, the lip was most of the frame for the first 0.1 s)
+      return [pitPt(1.85, 0.25, 0.62).lerp(h, 0.18 * sm(T_LUNGE + 0.02, T_LUNGE + 0.24, t)), h]; }, 0],   // her hand out at us through the gap, then in a little (it came in half the way, down to the lip's edge: the lip and her face swapped frame to frame as she was yanked), so her face is not lost behind the arm   // her hand out at us through the gap
     ["Her eyes: the sky closes", T_POV - 0.25, () => [PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.1).add(up(-0.35)), her.clone().add(up(0.62))], 0],
     ["POV: the sky closes", T_POV, () => { const h = wp(R.head), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_camQ)), sv = new V().crossVectors(f, up(1)); if (sv.lengthSq() < 0.09) sv.copy(side); sv.normalize();
       return [h.clone().add(up(0.04)).addScaledVector(f, 0.2).addScaledVector(sv, 0.1), h.clone().add(up(6)).addScaledVector(away, -0.9).addScaledVector(side, -0.6)]; }, 0],   // (4 cm up and 10 cm aside, not 12 cm up: a petal whipping shut swept within 3-6 cm of the old lens and filled the frame for a frame, 18.40; here it stays 12 cm off and crosses as a wipe)   // from just in front of her eyes (inside her head the lens looked through her fringe)
@@ -25936,7 +26029,7 @@ function frameBody(now, force) {
   { const fx = $("impact-fx"), o = imp > 0 ? (0.35 * Math.pow(imp, 1.5)).toFixed(3) : "0"; if (fx.style.opacity !== o) fx.style.opacity = o; }   // the starburst lands with the blow and fades with it (it was on at full, then off: a hard pop on and off at every impact)
   scene.updateMatrixWorld(true);
   updateVines(t, vineTargets());
-  lanternAt(t); macheteAt(t); toothAt(t);
+  lanternAt(t); campRimAt(t); macheteAt(t); toothAt(t);
   updateAmbient(t, real);
   applySky(t, real); vhs80Frame(t, real);
   updateDust(t); updateSpores(real); updateBirds(t);
@@ -26007,7 +26100,7 @@ function frameBody(now, force) {
     if (END20) fade = Math.max(fade, 0.2 * sm(T_BONES_END - 0.7, T_BONES_END - 0.2, t) * (1 - sm(T_AFTER + 0.2, T_AFTER + 0.6, t)));   // (end20, qa20 Q43: black twice in 5 s made the ending blink. "Later" dims to a fifth and the clearing comes up from there: a dip for the time passing, not a second black)
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
   }
-  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, FIX18 ? 0.09 : 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
+  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, FIX18 ? 0.06 : 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
   if (escapeAt === null && t >= T_SLAM && t < T_SLAM + SLAM_BLACK) { fade = Math.min(fade, 0.45); flash = 0; }   // the slam: the picture drops to a dim beat under the starburst (the thud and her ears ringing carry it; r12: it was a full black frame that read as a dropped frame)
   if (escapeAt === null && t > T_GULP - 0.2 && t < T_FALL + 0.3) post.uniforms.vigAmt.value += 0.22 * Math.max(0.75 * gulSq(t), chokeSt(t));   // the frame closes in with the rings
   post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
@@ -26229,6 +26322,7 @@ const SETUP_LIST = [
   ["snaptrap-open-phase", "Her struggle keeps its timing when shots are inserted (round 21)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-ease", "Opening: joint pops eased", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-esc", "Escape endings: blended from her live pose", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-r22", "Opening shot fixes (round 22): the face shot in the taunt 0.8 s, she is in frame from the first frame over the lip", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-gulp", "The gulp look (a held second in the throat's mouth)", [["on", "On: 1 s longer; the funnel's gulp seen from above"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
@@ -26261,7 +26355,7 @@ const SETUP_LIST = [
   ["snaptrap-stopace", "Stomach pace", [["slow", "Slow"], ["classic", "Classic"]], "Stomach"],
   ["snaptrap-stowave", "Stomach waves", [["waves", "Rolling"], ["classic", "Classic"]], "Stomach"],
   ["snaptrap-evseq", "Everter sequence (new, +20 s, in progress)", [["on", "On"], ["off", "Off"]], "Stomach"],
-  ["snaptrap-evbeat", "Pool creature beat (new, +16.5 s)", [["on", "On"], ["off", "Off"]], "Stomach"],
+  ["snaptrap-evbeat", "Pool creature beat (new, +17 s)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-end20", "Last act fixes (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Stomach"],
   ["snaptrap-sprayers", "Acid sprayers", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-wear20", "Acid wear on her gear (pits, bleach, steam)", [["on", "On"], ["off", "Off"]], "Stomach"],
@@ -26304,6 +26398,8 @@ const SETUP_LIST = [
   ["snaptrap-snd20", "Sound engine (round 20: cues on the audio clock, voices cut on seek and pause, phone resume)", [["on", "On"], ["off", "Off (v40.90)"]], "Sound"],
   ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
   ["snaptrap-fix18", "Regression fixes (fix18: rounds 18-20)", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
+  ["snaptrap-open-skull", "The camp's skull turned to the lens and held longer", [["on", "On"], ["off", "Off (v41.06)"]], "Opening"],
+  ["snaptrap-evblade", "The blade knocked from her hand: followed to the wall (0.5 s longer)", [["on", "On"], ["off", "Off (v41.06)"]], "Stomach"],
   ["snaptrap-seekfix", "Same picture after any jump in time", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };

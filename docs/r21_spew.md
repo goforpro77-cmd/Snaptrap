@@ -308,3 +308,14 @@ forearm on its way; its clearance from her head along the path is not measured, 
 visibly sweep with the stream (acid18's motion); wear20's marks on her still assume the old 1.3 s dwell.
 
 Stills: `img/r21/spew/b16_AB_ps1.jpg`.
+
+## Batch 17: the live landing point exported; B's clearance measured
+
+- `spew21Aim("A")` now returns where A's stream is landing this frame (her shoulder, then its walk to the wall); `spew21Aim("Ah")` is
+  the spot on her shoulder as before. Values are from the last drawn frame.
+- B's stream, sampled along its whole path at 115.2 .. 116.0 every 0.1 s: never closer than 0.49 m to her head on detailed, 0.50 m on
+  ps1 (`__spew21.dbg().B.clr`). Sampled times, not every frame.
+- Looked at A and B on detailed (114.2 .. 116.0): `img/r21/spew/b17_AB_detailed.jpg`.
+
+Gates: seek_test OK both; still_ab toggle off vs dev head, ps1 only, 6/6 0.000%. clip_check, cost and detailed still_ab not re-run
+(no drawn geometry changed since batch 16).
