@@ -264,3 +264,26 @@ clip_check 119–135 with the press on fails:
 With it off: 0 / 0.
 
 Cause: her ears, tail, braid, hair and coat stand well outside her capsule proxy. The rig-node spheres sit at group origins and don't cover them. Next (put to the parent): a hash of her real skinned geometry during the squeezes.
+
+## Batch 11 (r20, WIP, opt-in): her real outline for the ray press (parent's option 1). Merged with dev v41.06
+
+- **Outline samples:** built once from her drawn meshes. Each extra bone gets a sphere sized to the vertices it carries, plus up to 3 skinned samples (`boneTransform`). The extra bones are the ears, tail, braids, hair, coat and bandana tails. The hat and pack get 8 farthest-point vertices each. That's 224 spheres on detailed and 152 on ps1. They're updated each frame during the squeezes (half rate on phones) and cover 97–100% of her tail, ear, braid and hair vertices.
+- **No frame lag:** the samples taken during the wall pass match her drawn pose exactly.
+- **Path tests:** a move is tested exactly against the spheres along its segment, and against the tentacle hash every 3 cm.
+- **Screen-space floor:** a point whose ray passes within 12 cm (one wall cell) of an outline sphere or tentacle ring, on screen, stays behind it. Without this, the triangles between moved points covered her tail and ears from the lens and left them outside the wall.
+- **Lens inside only:** the press is off unless the lens is inside the chamber. The 126.3–127.5 cutaway's lens is out in the earth, and the press moved the wall through her pelvis there (−28 cm).
+
+clip_check 119–135, press on:
+- **detailed:** 3 stomach steps, the nose and jaw at 127.5–127.6. These come from batch 8's hold: they also show with the ray press off, and are new on v41.06. Plus 4 tentacle steps (W at 123.65).
+- **ps1:** stomach 0, plus 1 tentacle step.
+
+Film-lens probe at the peaks:
+
+| | median gap | within 10 cm |
+|---|---|---|
+| clench off | 50 cm | 1% |
+| clip-safe press (12 cm pad) | 36 cm | 1% |
+| 6 cm pad (clip_check worse: 5/7 stomach steps) | 32 cm | — |
+| unsafe press (batch 10) | 20–25 cm | — |
+
+The tentacles bind her flanks 3 cm off her, and the wall must stay behind them, so the safe press can't reach her outline there. The parent's target (≤ 12 cm, ≥ 50% within 10 cm) isn't reachable with 0 clip steps on this mesh.
