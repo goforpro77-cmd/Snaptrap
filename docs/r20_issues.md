@@ -870,3 +870,22 @@ PS1 whole film: only the three opening hip steps are left mid-shot (14.05 "The s
 | Q43 | 133.0-134.0 | One second of full black before "Later" | Still `v106_last_act_122-144_ps1.jpg` | end20 | Low |
 | E6 | Clawed at 19.0 | "ACT III THE MAW" title still shows as she climbs out | Still `v106_esc_clawed_at19_ps1.jpg` | open21 | Low |
 | 26 | 122-125 | Not re-checked | | ev19 | Low |
+
+## The phone half-rate experiment (branch claude/r20-mob, 4c94449): do not offer it yet
+
+**What was run.** That branch's `snaptrap.html`, built here. Phone mode on, PS1, continuous play from 24 s, one rendered frame per 1/60 s, a screenshot of every frame: portrait 390x844 for 26-100 s and landscape 844x390 for 26-76 s (the landscape pair was stopped there), each with `snaptrap-phone-half` on and off. The two runs share a clock, so frame N on is compared with frame N off, pixel by pixel. No page errors.
+
+**Verdict: not in this state.** One fault, large and easy to see:
+
+| What | Measured |
+|---|---|
+| **In every shot filmed from inside the tube the wall goes dark on every other frame**, a 30-a-second flicker of the whole wall | Picture brightness, on / off, consecutive frames at 30.9 s "Dragged under (held)": 50/50, 40/53, 54/55, 38/55, 54/54, 34/52. At 60.9 s "From below: the bulbs": 21/38, 39/40, 22/41, 42/42. So the skipped frames are 25 to 45% darker |
+| How much of the frame | On skipped frames 10 to 32% of pixels differ by more than 40 levels on average in those shots, up to 54% (portrait) and 46% (landscape). On the frames where the gut does run, under 0.5% |
+| Shots hit (portrait, mean % of pixels changed on skipped frames) | Drawn down (from below) 32; From below: the bulbs 30; It pulls her down (her face) 28; Dragged under (held) 22; Her face: the second mouth 17; Her face: the ring closes 13; Dragged away (held) 12; The duct 11; It lets up 11; The side chamber 11; Dragged down (one take) 10; Stuck in the throat 10; The nozzle 8 |
+| Shots not hit | Every cutaway and section shot (under 1% on skipped frames), and the whole stomach from 68 s (under 0.6%) |
+
+Still: `mob_half_rate_off_on_difference_portrait.jpg` (off, on, difference x3).
+
+**The things you asked me to look for.** They are small next to the flicker. A one-frame-old wall shows only as a thin fringe at her outline on the skipped frames (see the first difference row). In the section shots, where the flicker is absent, the ring's bite and the coils on her differ by under 1% of pixels between on and off, and I saw no gap open and no coil slide at that level. The stomach tentacles likewise.
+
+**Likely cause, for mob20.** Something that lights or shades the inner wall is set inside the gut pass each frame and is left stale or reset on the skipped frame (a light, a uniform or a visibility flag tied to the inside-view lens), since geometry alone would not darken the whole wall. If that one value is carried over on skipped frames, the experiment may well pass; it needs this same test again.
