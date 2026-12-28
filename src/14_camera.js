@@ -258,6 +258,11 @@ const _stg = { n: -1, t: NaN, P: null, st: "", L: null, on: (() => { try { retur
 function stagedShots(t, P) { if (!_stg.on) return stagedShots0(t, P);
   if (_stg.n === FRAME_N && _stg.t === t && _stg.P === P && _stg.st === S.staging) return _stg.L;
   const L = stagedShots0(t, P); _stg.n = FRAME_N; _stg.t = t; _stg.P = P; _stg.st = S.staging; _stg.L = L; return L; }
+/* round 22 (ev19), SEEKFIX: the frame's first shotIndex runs before she is posed, so the list (whose section lenses aim at her head as it is built) was made on LAST frame's
+   head and kept for the frame. In play that is one frame; after a jump it is wherever she was before: "Shoved on (cutaway)", "The coil (from its heart)" and "Under (section)"
+   opened on bare earth. On a jump the list is dropped once she is posed (17_game, after applyPose) */
+let _stgT = null;
+function stgPosed(t) { const jump = _stgT === null || t < _stgT || t - _stgT > 0.25; _stgT = t; if (jump && SEEKFIX) _stg.n = -1; }
 function stagedShots0(t, P) { const clear = S.staging === "clear"; return c19FaceSects(withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P))).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
 /* cam19 (qa20 detailed pass, parent's face rule: a shot named for her face holds her face at 15%+ of the frame's height, lit, for most of it):
    the tube's face shots look down the gullet onto her crown, or at a dot 1.6 m down it (her arms overhead keep the tube lens back). With the

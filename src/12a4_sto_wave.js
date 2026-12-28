@@ -96,6 +96,7 @@ function stoWave(t) {
   O.churn = stowRise(t, STOW_CH[0], STOW_CH[1]) * (1 - stowRise(t, STOW_CH[2], STOW_CH[3]));
   O.churnAngle = stowChurnAngle(t);
   O.clamp = stowRise(t, stowT(T_FLOOD, 0.35), stowT(T_RISE, 0.3)) * (1 - 0.35 * stowRise(t, stowT(T_STILL, 0.3), stowT(T_BLACK, -0.1)));
+  if (LATER22 && _sw.t >= T_EPI) O.clamp *= LATER_CLAMP;
   O.exitShut = Math.max(O.exitShut, O.clamp);
   return O;
 }
@@ -270,7 +271,7 @@ function stwPrep(t, W) {
   const NS = STW_NS, NA = STW_NA, C = STW_C, CW = STW_CW, PR = STW_PR, RH = STW_RH, Q = STW_Q;
   CW.fill(0); RH.fill(0); if (STO19) STW_RT.fill(0); STW.her = gutS.body && BP.t !== null; STW.t = t;
   for (let i = 0; i < NS; i++) { const si = STW_SA + i * STW_DS; Q[i] = Math.max(stwSqueezeS(W, si), W.exitShut * sst((si - 0.88) / 0.1)); }   // (the exit's pucker too: her hand at the exit holds it off)
-  if (!STW.her) { PR.fill(0); return; }
+  if (!STW.her) { PR.fill(0); if (LATER22) for (let j = 0; j < NS; j++) { stoAxisPt(STW_SA + j * STW_DS, _stwA); C[j * 3] = _stwA.x; C[j * 3 + 1] = _stwA.y; C[j * 3 + 2] = _stwA.z; } return; }   // (ev19: round the chamber's own axis, not where she last was: 01_core LATER22)
   const A = BP.a, B = BP.b;
   for (let i = 0, o = 0; i < BP.n; i++, o += 3) { const ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o] - ax, by = B[o + 1] - ay, bz = B[o + 2] - az, L = hyp3(bx, by, bz), m = Math.max(1, Math.ceil(L / 0.03)), w = BP.r[i] * BP.r[i];
     for (let k = 0; k <= m; k++) { const f = k / m; _stwP.set(ax + bx * f, ay + by * f, az + bz * f); const fi = (stoAxisS(_stwP) - STW_SA) / STW_DS, j = Math.round(fi); if (j < 0 || j >= NS) continue;

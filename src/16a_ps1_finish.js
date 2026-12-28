@@ -41,3 +41,19 @@ if (LOOK.ps1) {
   });
 }
 ps1Set();
+/* round 22 (ev19), STO22: the ps1 fog's 14 bands drew their own edge on the stomach's dark smooth wall (a flat purple dome behind the creature, 88-92 s): no bands in there (the everter
+   sequence keeps them) */
+if (LOOK.ps1 && STO22) envTickers.push((t) => { PS1U.uPs1Fog.value = escapeAt === null && t >= T_FALL && t < T_BONES_END && !(t >= T_EVS0 && t < T_CLENCH) ? 0 : PS1.fogBands; });
+/* round 22 (ev19), LATER22: "Aftermath: the lantern": her lantern and hat lie on the ground (their lowest points 5-8 mm over it), but the sun's shadow starts clear of them (its
+   bias), and the ps1 set has none, so both looked to hang in the air. A soft dark patch where each one touches, from the aftermath's first frame */
+if (LATER22) { document.body.classList.add("later22");
+  const tx = canvasTex(32, 32, (g, w, h) => { const grd = g.createRadialGradient(16, 16, 1, 16, 16, 16); grd.addColorStop(0, "rgba(0,0,0,1)"); grd.addColorStop(0.5, "rgba(0,0,0,.75)"); grd.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = grd; g.fillRect(0, 0, w, h); });
+  const mk = (sx, sz, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: op, depthWrite: false, color: 0x0a0612, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.rotation.order = "YXZ"; m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.renderOrder = 1; m.visible = false; noOutline.add(m); return m; };
+  const pl = mk(0.44, 0.34, 0.9), ph = mk(0.7, 0.66, 0.85), c = new V(), ax = new V(), q = new THREE.Quaternion();
+  envTickers.push((t) => { const on = escapeAt === null && t >= T_AFTER; pl.visible = ph.visible = on; if (!on) return;
+    lantern.updateWorldMatrix(true, true); LAT_BOX.setFromObject(lantern).getCenter(c); pl.position.set(c.x, groundH(c.x, c.z) + 0.006, c.z);
+    ax.set(0, 1, 0).applyQuaternion(lantern.getWorldQuaternion(q)); pl.rotation.y = Math.atan2(-ax.z, ax.x);   // (along the lying lantern)
+    R.hat.updateWorldMatrix(true, true); LAT_BOX.setFromObject(R.hat).getCenter(c); ph.position.set(c.x, groundH(c.x, c.z) + 0.006, c.z); });
+}
+const LAT_BOX = new THREE.Box3();

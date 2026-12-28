@@ -209,6 +209,7 @@ function buildStrands() {
   const P = new Float32Array(nv * 3), N = new Float32Array(P.length), C = new Float32Array(P.length), I = []; let hardI = 0;
   for (const s of strands) {
     for (let k = 0; k < s.n * STR_S; k++) C.set(s.col, (s.v0 + k) * 3);
+    if (STO22 && s.stoCap) for (let k = 0; k < s.n; k++) { const e = Math.min(1, Math.min(k, s.n - 1 - k) / (0.3 * s.n)), w = [0.4, 0.12, 0.13], m = [0.6, 0.38, 0.36]; for (let j = 0; j < STR_S; j++) for (let c = 0; c < 3; c++) C[(s.v0 + k * STR_S + j) * 3 + c] = w[c] + (m[c] - w[c]) * e * e; }   // (ev19: the wall's own red at their roots)
     for (let k = 0; k < s.n - 1; k++) for (let j = 0; j < STR_S; j++) { const a = s.v0 + k * STR_S + j, bb = s.v0 + k * STR_S + (j + 1) % STR_S, c = a + STR_S, d = bb + STR_S; I.push(a, c, bb, bb, c, d); }
     if (!s.soft) hardI = I.length;
   }
@@ -613,13 +614,16 @@ function writeStrand(s) {
   if (sm3 && !s.stoCap && char.visible && BP.t === strandNow) { const q = strandSmooth(p, n);   // (fix18, the gullet's webs: a rope any of whose smoothed nodes would come within 2 cm of her is drawn as the drawn pass left it)
     for (let k = 1; k < n - 1; k++) if (bodySD(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]) - STR_HER_M < R[k] + 0.02) { sm3 = false; break; } }
   if (sm3) { const q = strandSmooth(p, n);   // (a smoothed node that a clenched fold would put through the wall is drawn in toward the chamber's middle, the rope's radius inside it)
-    for (let k = 0; k < n; k++) { const o = k * 3; if (s.stoCap && k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
+    for (let k = 0; k < n; k++) { const o = k * 3; if (s.stoCap && k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; }
+    if (STO22 && s.stoCap) for (const [k, w] of [[0, 1], [n - 1, 1], [1, 0.3], [n - 2, 0.3]]) { const o = k * 3, x = p[o] - STO.x, y = p[o + 1] - STO.y, z = p[o + 2] - STO.z, qo = strOut(p[o], p[o + 1], p[o + 2]);   // (ev19: its roots go on into the wall)
+      if (qo < 0.04 && qo > -0.3) { const l = Math.hypot(x, y, z), f = 1 + w * (0.04 - qo) / l; p[o] = STO.x + x * f; p[o + 1] = STO.y + y * f; p[o + 2] = STO.z + z * f; } } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
   if (s.f18keep && s.vis && char.visible && BP.t === strandNow) for (let k = 1; k < n - 1; k++) { const o = k * 3; _f18p.set(p[o], p[o + 1], p[o + 2]);   // (fix18: a kept stomach rope does not snap off her
       if (bodyPushOut(_f18p, Math.min(R[k], s.stoCap || R[k]) + STR_HER_M + 0.018)) { p[o] = _f18p.x; p[o + 1] = _f18p.y; p[o + 2] = _f18p.z; } }   //  as it did: where she presses into one, its drawn nodes are set out on her skin)
   for (let k = 0; k < n; k++) {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
     if (s.stoCap && rad > s.stoCap) rad = s.stoCap;
+    if (STO22 && s.stoCap && sm3) { const e = Math.min(k, n - 1 - k); if (e < 3) rad *= [2.6, 1.7, 1.2][e]; }   // (ev19: and flare where they leave it)
     if (s.f18cut && s.kb >= 0) rad *= 1 - sm(0.05, 0.45, strandNow - s.st[1] / RP_HZ);   // (fix18: a cardia rope she snaps melts back into the lip over 0.4 s: its halves stood out of the wall round her as pale sticks, 52-55.5)
     if (FIX18 && MAW_LO && s.i === 127 && s.set === "gut80") rad *= 1 - sm(39.55, 39.85, strandNow) * (1 - sm(41.93, 42.23, strandNow));   // (fix18: the choke shots (39.7-42.08): this web hangs across the lens beside her face as a pale bar; faded out over 0.3 s about each cut)   // (round 17, bold stomach: slack ropes thickened at constant volume into fat flesh-red pillars round her, a forest of spikes: kept threads)
     _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
