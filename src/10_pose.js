@@ -93,7 +93,8 @@ function poseBase(t) {
     if (CAMPACT && t > T_CAMP) {   // (open21, the added look at her over the bones: her head sinks to the skull and stills, a swallow, the machete drawn in against her, then her head comes up)
       const w = t - T_CAMP, down = sm(0.0, 0.45, w) * (1 - sm(1.0, 1.4, w)), gul = sm(0.55, 0.68, w) * (1 - sm(0.72, 0.95, w)), grip = sm(0.7, 0.95, w), upk = sm(1.0, 1.4, w);
       P.headX += 0.2 * down + 0.07 * gul - 0.28 * upk; P.headY = lerp(P.headY, 0.05, Math.max(down, upk)); P.spine += 0.05 * down - 0.04 * upk; P.ear = lerp(P.ear, 0.25, down) + 0.5 * upk;
-      P.lSh = [P.lSh[0] - 0.07 * grip, P.lSh[1] - 0.1 * grip]; P.lEl -= 0.2 * grip * (1 - 0.35 * upk); P.tailBase -= 0.25 * down; }
+      P.lSh = [P.lSh[0] - 0.07 * grip, P.lSh[1] - 0.1 * grip]; P.lEl -= 0.2 * grip * (1 - 0.35 * upk); P.tailBase -= 0.25 * down;
+      if (OPEN22) P.headY += CAMP_TURN * sm(0.8, 1.02, w) * (1 - sm(1.25, 1.48, w)); }   // (open22, face20's ask: a 12 deg turn of her head off the skull at T_CAMP + 0.8, before her eyes come up)
   }
   if (t >= T_SEE && t < T_KNEEL) {                                         // …what's that? stand, turn, creep toward the hole
     const s = spr(T_SEE, 0.45, t, 0.7), ph = 2 * Math.PI * (t - CREEP_T0) / CREEP_TC + Math.PI / 2, a = s * (1 - sm(T_KNEEL - 0.3, T_KNEEL, t));
@@ -1338,7 +1339,7 @@ function swallowPose(P, t) {
 let _escA1 = null, _escA1k = null;
 const escA1 = () => { if (_escA1k !== escapeAt) { const h = poseBase(escapeAt).hip; _escA1k = escapeAt; _escA1 = PIT.clone().addScaledVector(away, Math.max(RIM + 0.75, Math.hypot(h.x - PIT.x, h.z - PIT.z) + 0.35)).setY(0.22); } return _escA1.clone(); };
 const escA2 = () => escA1().addScaledVector(away, 0.45).setY(0.91);
-const ESC_RUN_IN = 0.45;   // (open22: she came up onto her feet at a standstill and was at 3 m/s in the next frame: her feet stayed where they were, her hips were held down by the leg left behind and jumped up 18 cm in four frames as it lifted (root 8-11 cm a frame, the tail thrown 35 deg at +1.65 s). She gets up to speed over this long)
+const CAMP_TURN = 0.21, ESC_RUN_IN = 0.45;   // (open22: she came up onto her feet at a standstill and was at 3 m/s in the next frame: her feet stayed where they were, her hips were held down by the leg left behind and jumped up 18 cm in four frames as it lifted (root 8-11 cm a frame, the tail thrown 35 deg at +1.65 s). She gets up to speed over this long)
 const escRunHip = (A2, r) => { const x = clamp(r - 1.2, 0, 1), r1 = clamp(r, 0, 1.2), g = ESC21 ? (r1 < ESC_RUN_IN ? r1 * r1 / (2 * ESC_RUN_IN) : r1 - ESC_RUN_IN / 2) : r1; return A2.clone().addScaledVector(away, 3.0 * g + 3.0 * (x - x * x / 2)).setY(0); };
 /* branches: escaped (kick free before the lip) / clawed out (over the lip from inside the maw). poseRaw is the keyed performance; pose() (10a) layers feet, hands, gaze, breath and noise on it */
 function escHandOff(P, P0, tau) {                                       // a hand that was on something when she broke free comes off it over a fifth of a second, not in one frame
