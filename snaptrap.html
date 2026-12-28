@@ -14067,6 +14067,18 @@ function stoSqueezeAt(t, p) {
    STW_GAP), tented across bearings and along the axis so a limb is a tent, never a spike: the ring closes onto her all round, whatever
    part of her it is over. Elsewhere a ring closes to STW_RMIN round the axis: a waist. The exit (the far pole) puckers shut by exitShut.
    Not below the acid (the floor and the pool's rim stay), not the neck's rows, never across the lens. */
+/* (sto19 r20, user: "the stomach doesn't seem to have waves at all") the churn that never stops: from the fall to the end, slow muscular
+   waves travel the wall from the cardia end to the far end (STO19_PWL in s apart: 2-3 on the wall at once, STO19_PT s each, STO19_PA deep at
+   a crest, a little uneven round the wall), over a slower whole-chamber squeeze and relax (STO19_PSQ every STO19_PST s), half as strong
+   again round the clench. Inward only, never past her outline or a tentacle's sheath (the wall's own target, tg), not below the acid, never
+   near the lens. Pure in t: seek-safe. localStorage `snaptrap-sto19-peri` = on (default) | off (exactly the wall before it) */
+const STO19_PERI = (() => { try { return localStorage.getItem("snaptrap-sto19-peri") !== "off"; } catch (e) { return true; } })() && STO19;
+const STO19_PWL = 0.42, STO19_PT = 3.6, STO19_PA = 0.12, STO19_PSQ = 0.05, STO19_PST = 11, STO19_POUT = 0.3, STO19_POM = 0.05;   // (POUT: between crests the wall gives outward, up to STO19_POM: it moves even where it is clamped onto her)
+function stoPeriEnv(t) { if (!STO19_PERI || !STOWAVE) return 0; return sm(T_FALL - 7, T_FALL - 3, t) * (1 + 0.5 * sm(T_CLENCH - 2, T_CLENCH, t) * (1 - sm(T_STILL, T_BLACK, t))); }
+/* the crest at axis place s (0..1) and the depth in (m) at s and bearing ang: smooth in both, low-frequency in t (no jitter) */
+const stoPeriCrest = (t, s) => { const c = 0.5 + 0.5 * Math.cos(2 * Math.PI * (s / STO19_PWL - t / STO19_PT)); return c * c * sm(-0.12, 0.08, s) * (1 - sm(0.95, 1.12, s)); };
+function stoPeriAt(t, s, ang) { const e = stoPeriEnv(t); if (e <= 0) return 0;
+  return e * (STO19_PA * (stoPeriCrest(t, s) - STO19_POUT * sm(-0.12, 0.08, s) * (1 - sm(0.95, 1.12, s))) * (0.72 + 0.28 * Math.cos(ang - 0.35 * t)) + STO19_PSQ * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / STO19_PST)) * sm(-0.1, 0.15, s) * (1 - sm(0.9, 1.1, s))); }
 const STW_DS = 0.025, STW_SA = -0.2, STW_NS = Math.round(1.45 / STW_DS) + 1, STW_NA = 48, STW_GAP = STO_LO ? 0.06 : 0.05, STW_RMIN = 0.2, STW_FALL = 0.055, STW_SLOPE = 0.045, STW_ROLL = 2.4;
 const STW_RH = new Float32Array(STW_NS * STW_NA), STW_TMP = new Float32Array(STW_NS * STW_NA), STW_C = new Float32Array(STW_NS * 3), STW_CW = new Float32Array(STW_NS * 4), STW_Q = new Float32Array(STW_NS), STW_PR = new Float32Array(STW_NS);
 const STW_E1 = new V(0, 1, 0).addScaledVector(STO_AX.d, -STO_AX.d.y).normalize(), STW_E2 = new V().crossVectors(STO_AX.d, STW_E1).normalize();
@@ -14226,7 +14238,7 @@ function stwPrep(t, W) {
       RH[j * NA + a] = bodyRayExit(cx, cy, cz, dx, dy, dz, STW_GAP, 3, 0, STO_PAD, STO_TPAD); } }
   // the tentacles (every drawn ring, as last drawn, roots too: the squeeze only ever brings the wall in, so a root's tent holds it where it is and cannot run away): the
   // ring closes over them as a sheath, never through, in every slice a squeeze is on
-  const qh19 = sto19Hold(t); stwTS.clear();   // (sto19: in the hold the sheaths stand STO19_TSH wider: the rings are last frame's, and the hold is where the wall stays on them)
+  const qh19 = sto19Hold(t), pt19 = qh19 > 0 || stoPeriEnv(t) > 0; stwTS.clear();   // (pt19: and for the churn's waves, r20)   // (sto19: in the hold the sheaths stand STO19_TSH wider: the rings are last frame's, and the hold is where the wall stays on them)
   if (typeof tents !== "undefined" && tnGroup.visible) for (const T of tents) { if (STO19) { if (!T.on || !T.mesh.visible) { STW_TON.delete(T); STW_TIP.delete(T); } else { if (!STW_TON.has(T) || STW_TON.get(T) > t) STW_TON.set(T, t);
       const R1 = T.rings; if (R1 && R1.n) { const o = (R1.n - 1) * 3, p = STW_TIP.get(T); if (p && t > p[3] && t - p[3] < 0.2 && hyp3(R1.c[o] - p[0], R1.c[o + 1] - p[1], R1.c[o + 2] - p[2]) > STO19_TVS * (t - p[3])) STW_LASH.set(T, t);   // (a lashing tip is given the same berth, its last third)
         STW_TIP.set(T, [R1.c[o], R1.c[o + 1], R1.c[o + 2], t]); } } }
@@ -14234,7 +14246,7 @@ function stwPrep(t, W) {
     for (const RG of [T.rings, T.mesh2 && T.mesh2.visible ? T.rings2 : null]) { if (!RG) continue;
       let pv = qh19 > 0 && STO19_CL ? STW_RPV.get(RG) : null; if (qh19 > 0 && STO19_CL && (!pv || pv.length < RG.n * 3)) { pv = null; STW_RPV.set(RG, new Float32Array(RG.c.length)); }
       for (let q = 0; q < RG.n; q++) { const tw19 = Math.max(tw0, q > 0.66 * RG.n ? twL : 0);
-        if (qh19 > 0) { const rd = STO19_CL ? RG.r[q] * (q < 2 ? 1.7 : 1.2) : RG.r[q];   // (sto19 clench: as drawn (sph18: up to 1.16 r along it, 1.7 r at the root), and where it will be: these are last frame's rings)
+        if (pt19) { const rd = STO19_CL ? RG.r[q] * (q < 2 ? 1.7 : 1.2) : RG.r[q];   // (sto19 clench: as drawn (sph18: up to 1.16 r along it, 1.7 r at the root), and where it will be: these are last frame's rings)
           stwTS.add(RG.c[q * 3], RG.c[q * 3 + 1], RG.c[q * 3 + 2], rd + STO19_TPP + tw19);
           if (pv) { const vx = RG.c[q * 3] - pv[q * 3], vy = RG.c[q * 3 + 1] - pv[q * 3 + 1], vz = RG.c[q * 3 + 2] - pv[q * 3 + 2]; if (vx * vx + vy * vy + vz * vz > 1e-4 && vx * vx + vy * vy + vz * vz < 0.09) stwTS.add(RG.c[q * 3] + vx, RG.c[q * 3 + 1] + vy, RG.c[q * 3 + 2] + vz, rd + STO19_TPP + tw19); } }
         _stwP.set(RG.c[q * 3], RG.c[q * 3 + 1], RG.c[q * 3 + 2]); const rr = RG.r[q] + STW_GAP * 1.2 + STO19_TSH * qh19, sq = stoAxisS(_stwP), jc = (sq - STW_SA) / STW_DS, dj = Math.ceil((rr + tw19) / (STW_DS * STO_AX.L));
@@ -14265,7 +14277,8 @@ function stoWaveApply(t, near) {
   const sc19 = qH > 0 && STW.her ? stwSightSet() : false;
   const ol19 = sc19 && STO19_CL; if (ol19) stwOutlineSet();
   STW.ry = sc19 && STO19_RAY ? qH : 0; STW.pH = pH;   // (sto19: the ray press, on what is drawn: stwRayShow)
-  if (!(Wv.rings.length || Wv.crush > 0 || Wv.clamp > 0 || Wv.churn > 0 || Wv.exitShut > 0 || qH > 0)) { STW.n = 0; return; }
+  const pe19 = stoPeriEnv(t);
+  if (!(Wv.rings.length || Wv.crush > 0 || Wv.clamp > 0 || Wv.churn > 0 || Wv.exitShut > 0 || qH > 0 || pe19 > 0)) { STW.n = 0; return; }
   stwPrep(t, Wv);
   const py = poolYAt(t), cp = GUT_REST.lens || cam.position, lens = gutS.lensIn || !!GUT_REST.lens, dX = STO_AX.d.x, dY = STO_AX.d.y, dZ = STO_AX.d.z, aX = STO_AX.A.x, aY = STO_AX.A.y, aZ = STO_AX.A.z, L = STO_AX.L;
   let moved = 0;
@@ -14276,7 +14289,7 @@ function stoWaveApply(t, near) {
     let wH = 0; if (qH > 0 && STW.her && (STW.dt > 0 || !STO19_LP)) {   // (not on a frame with no time step (a seek, a re-step): taken at once, without its low-pass and rate cap, the hold closed 1.6 m over the lens at 124.6 (still_ab); after a seek it closes at its capped rate once play resumes)
       const fh = clamp((s - STW_SA) / STW_DS, 0, NS - 1.001), jh = Math.floor(fh); wH = qH * (STW_PR[jh] + (STW_PR[jh + 1] - STW_PR[jh]) * (fh - jh)); }   // (sto19: the clench's hold, where she lies)
     const qx = Wv.exitShut * sst((s - 0.88) / 0.1);                            // the exit: the far pole puckers shut round the axis
-    if (q <= 0 && qx <= 0 && wH <= 0) continue;
+    if (q <= 0 && qx <= 0 && wH <= 0 && pe19 <= 0) continue;
     const wet = sm(py - 0.01, py + 0.1, y); q *= wet;                         // (not below the acid: the floor and the pool's rim stay; in over the first 10 cm above it)
     if (lens) { const dl = hyp3(x - cp.x, y - cp.y, z - cp.z); if (dl < 0.8) q *= sst((dl - 0.32) / 0.48); }   // (never closing over the lens)
     STO_RGS[vi] = Math.min(1, rq * wet * 1.1);                                 // (a ring's muscle shows dark: 12a's shading)
@@ -14298,9 +14311,17 @@ function stoWaveApply(t, near) {
       if (!(STW.dt > 0) || ds < 0) ds = dn; else { ds += (dn - ds) * (1 - Math.exp(-STW.dt / STO19_TAU)); if (ds < STW_HD[o2] - STO19_VO * STW.dt) ds = STW_HD[o2] - STO19_VO * STW.dt; if (ds > STW_HD[o2] + STO19_VC * STW.dt) ds = STW_HD[o2] + STO19_VC * STW.dt; }
       ds = Math.max(0, Math.min(ds, r - Math.max(STW_RMIN * 0.5, stwTentAt(j0, j1, f, vx, vy, vz), STW.her ? hh : 0))); STW_HD[o2] = ds; rn = Math.min(r - ds, rn0); }   // (never further out than the wall without the clench)
     else if (STO19_LP) STW_HD[vi] = -1;
+    if (pe19 > 0) { const u = vx * STW_E1.x + vy * STW_E1.y + vz * STW_E1.z, w2 = vx * STW_E2.x + vy * STW_E2.y + vz * STW_E2.z, lw = lens ? sst((hyp3(x - cp.x, y - cp.y, z - cp.z) - 0.4) / 0.5) : 1;
+      const dP0 = stoPeriAt(t, s, Math.atan2(w2, u)) * wet * lw, dP = Math.min(dP0, Math.max(0, r - tg - 0.02));
+      if (dP0 < 0 && rn >= r - 1e-5 && t > T_FALL) rn = r + Math.min(STO19_POM, -dP0) * sm(T_FALL, T_FALL + 1, t) * sm(0.6, 1.2, hyp3(x - STO_TOP.x, y - STO_TOP.y, z - STO_TOP.z));   // (between crests: out, where nothing else holds it in; not before she is down in it: out round the neck while her tail was still in the throat, 65.85)
+      const ct = hyp3(x - STO_TOP.x, y - STO_TOP.y, z - STO_TOP.z);   // (not round the cardia's mouth: she comes through it (66.0, her tail))
+      let dQ = Math.min(dP * sm(0.6, 1.2, ct), Math.max(0, r - stwTentAt(j0, j1, f, vx, vy, vz) - 0.02));
+      if (dQ > 1e-4 && dQ > r - rn) for (let it = 0; it < 4; it++) { const kq = (r - dQ) / r, ux = cx + dX * al + vx * kq, uy = cy + dY * al + vy * kq, uz = cz + dZ * al + vz * kq;
+        if ((BP.t === null || stoSDw(ux, uy, uz) >= 0.06) && !stwTS.hit(ux, uy, uz)) break; dQ = it === 3 ? 0 : dQ * 0.5; }   // (never onto her drawn surface (her ears' and tail's pads, 124.9) nor into a tentacle (125.15))   // (never onto her drawn surface: her ears' and tail's pads stand outside her outline (124.9, -58 mm))
+      if (dQ > 1e-4) { rn = Math.min(rn, r - dQ); STO_RGS[vi] = Math.max(STO_RGS[vi], Math.min(1, 0.85 * stoPeriCrest(t, s) * wet * Math.min(1, pe19))); } }   // (sto19 r20: the churn that never stops; its crest's muscle shows dark)
     const pw = wH > 0 && STO19_PK > 0 && gutS.lensIn ? STO19_PK * wH * pH * wet * (lens ? sst((hyp3(x - cp.x, y - cp.y, z - cp.z) - 0.32) / 0.48) : 1) * (sc19 ? sm(0.4, 0.6, hyp3(x - _s19S.a[1].x, y - _s19S.a[1].y, z - _s19S.a[1].z)) : 1) : 0;   // (not round her head: it pressed through her crown, 127.55)
-    if (rn >= r - 1e-5 && pw <= 0 && !(STW_PD && (STW_PD[vi * 3] || STW_PD[vi * 3 + 1] || STW_PD[vi * 3 + 2]))) continue;
-    const k = Math.min(1, rn / r); let nx = cx + dX * al + vx * k, ny = cy + dY * al + vy * k, nz = cz + dZ * al + vz * k;
+    if (rn >= r - 1e-5 && rn <= r + 1e-5 && pw <= 0 && !(STW_PD && (STW_PD[vi * 3] || STW_PD[vi * 3 + 1] || STW_PD[vi * 3 + 2]))) continue;
+    const k = rn > r ? rn / r : Math.min(1, rn / r); let nx = cx + dX * al + vx * k, ny = cy + dY * al + vy * k, nz = cz + dZ * al + vz * k;
     if (STO19_PK > 0 && STW_PD) {   // (sto19, issue 18: the squeeze presses onto her trunk: drawn toward the nearest of her torso's capsules to STO19_PM off it,
       //  in full within STO19_PN and fading out by STO19_PF (monotone in the distance: the sheet never folds); low-passed and rate-capped as the
       //  hold; never into a tentacle's rings (stwTS), and never into her drawn surface, the tail's fur and her braid included (stoSDw))
