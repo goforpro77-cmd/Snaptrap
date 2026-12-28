@@ -544,3 +544,12 @@ Not mine, reported: mid-shot pops at 74.121 and 75.321 (ps1) are identical with 
 
 Gates: seek_test OK both. still_ab end20 off 0.000 % at 114.4, 115.0, 115.6. bone_turn 112 .. 118: 0 off cuts, both. clip_check 111 .. 118: 0 bad steps, both.
 Clip: `b29_cower_113.9-116.4_ps1_before-after.mp4`.
+
+## Batch 30: the two mid-shot pops at 74.1 and 75.3 (lab19's look-backs, fixed here on the parent's word)
+
+Measured per frame in play (ps1): the cut to "Bones (her face)" is at 74.1000 and her head turned 91 degrees (spine 39) at 74.1125; the cut to "It uncoils over her" is at 75.3000 and her head turned 89 degrees (spine 36) at 75.3125: each one frame INTO the new shot. Identical with end20 off.
+Cause: 10b lk19Shot keys her look-backs to SPW_SHOT, which 14_camera sets after she is posed, so on a cut's own frame the pose still read the shot before and let its look go as a step on the next frame.
+Fix: 14 also records the next shot and its start (SPW_SHOT.n1, t1); from that time on lk19Shot reads the next shot. Both changes now fall on the cut frame (74.1000: 93 degrees, 75.3000: 89), where the cut hides them. Under end20 (off = as before).
+
+Gates: seek_test OK both. bone_turn 70 .. 78: 0 frames off cuts on both models (was 2 on ps1). still_ab end20 off 0.000 % at 74.1, 74.6, 75.35.
+Hooks outside my files: 14_camera.js (two fields on SPW_SHOT), 10b_stomach_pose.js lk19Shot (lab19's).

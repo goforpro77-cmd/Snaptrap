@@ -276,7 +276,10 @@ const _alF = new V(), _alR = new V();
    shot). Their starts as 14's list has them (tsto(T_STAB, 0.22 / 1.4)) no longer match the cuts in play (v41.06: 72.6 / 74.1 against
    76.9 / 77.7 on screen), so the looks keyed to them came before either shot. d, b: 0..1, eased in over 0.3 s from each cut */
 const _lkH = new V();
-function lk19Shot(t) { const S2 = typeof SPW_SHOT !== "undefined" ? SPW_SHOT : null, n = S2 && S2.name, u = S2 ? t - S2.t0 : 0;
+/* (end20, the parent's bone_turn: SPW_SHOT is LAST frame's shot (14 sets it after she is posed), so on a cut's own frame the look still belonged
+   to the shot before, and it was let go as a step on the new shot's second frame: 74.1125 head 91 degrees, spine 39; 75.3125 head 89, spine 36,
+   mid-shot. From the cut's time on (SPW_SHOT.t1, the next shot's start as 14 listed it) this reads the next shot: both changes fall on the cut) */
+function lk19Shot(t) { const S2 = typeof SPW_SHOT !== "undefined" ? SPW_SHOT : null, nx = END20 && S2 && S2.n1 && t >= S2.t1 && t < S2.t1 + 0.1, n = S2 && (nx ? S2.n1 : S2.name), u = S2 ? t - (nx ? S2.t1 : S2.t0) : 0;
   return { d: n === "Die, just die (her face)" ? sst(clamp((u + 0.1) / 0.4, 0, 1)) : 0, b: n === "Bones (her face)" ? sst(clamp((u + 0.05) / 0.35, 0, 1)) : 0 }; }
 function stoLookArm(P, t) {
   if (!LAB19) return; const B = TNB, d0 = tsto(T_STAB, 0.22), b0 = tsto(T_STAB, 1.4);
