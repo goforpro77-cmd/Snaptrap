@@ -166,7 +166,7 @@ She is her film model, standing in the pool with one arm up. Her elbow is a hing
 
 ## The gut lab: gullets, sphincters, stomachs
 
-Test pieces for choosing from; none of it is in the film. Source: `tools/tentacle_concepts/gut.js`; checks: `node tools/gut_check.js [design ...]`.
+Test pieces for choosing from; none of it is in the film. Source: `tools/tentacle_concepts/gut.js`; checks: `node tools/gut_lab_check.js [design ...]`.
 
 Her hips and shoulders are two weights on a rod; the wall is a lattice of springy muscle that presses on her, and that pressure holds, pushes and turns her. Her hands and boots really grip the wall and tire. How far she gets is not on a timer. The wall is wrapped on her actual outline and cut open on the camera's side. She has no hat in the tubes, so her face can be seen from above.
 
