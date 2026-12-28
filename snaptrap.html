@@ -25880,7 +25880,7 @@ function frameBody(now, force) {
   pitAnim(t); if (END20) armCalm(t, true);
   /* (mob20 batch 17, EXPERIMENT, phone mode, "snaptrap-phone-half" = "on", default off: the whole gut pass (walls, tentacles, ropes) on every
      other rendered frame while playing; on the frames between, last frame's buffers stand: she is drawn against a wall one frame old) */
-  if (PH_HALF && playing && !force && (FRAME_N & 1) && PH_HALF_ST.t !== null && t > PH_HALF_ST.t && t - PH_HALF_ST.t < 0.12 && PH_HALF_ST.k === String(escapeAt) + branch) PH_HALF_ST.skipped++;
+  if (PH_HALF && playing && (FRAME_N & 1) && PH_HALF_ST.t !== null && t > PH_HALF_ST.t && t - PH_HALF_ST.t < 0.12 && PH_HALF_ST.k === String(escapeAt) + branch) PH_HALF_ST.skipped++;
   else { gutAnim(t, real); PH_HALF_ST.t = t; PH_HALF_ST.k = String(escapeAt) + branch; }
   dreadLight(t); hzFrame(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
