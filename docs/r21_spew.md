@@ -258,3 +258,20 @@ Still wrong: I could not see the meniscus in any still at the film's lens (12 mm
 still leans yellow where its texture is bright. No new clip this batch; stills only. Flood rise and gulp strings not started.
 
 Stills: `img/r21/spew/b13_stills_both.jpg`, `b13_pool_off_on_and_fluid.jpg`.
+
+## Batch 14: the deluge as the biggest fluid event; a dark edge line
+
+- Deluge column: radius 10.5 -> 12.5 cm (11.5 on phones), no thin neck at the mouth (0.8 of full, full width by 45% of its length),
+  fewer and shallower pinches, so it is about 25 cm across at her shoulders while it pours.
+- Its crown, tongues and thrown drops now leave from where the column really lands (her forearms or shoulders when they are in the way),
+  not the aim point; crown wider and taller; thrown drops 38 -> 52 (18 -> 22 on phones), thrown further; runoff ribbons on her wider.
+- Shader: a thin dark line at the silhouette of anything with body (reads on the bright wall and on her gear); wide-mass alpha cap 0.8.
+
+Gates on the merged build (dev 807fcff): seek_test OK both; still_ab toggle off vs dev head, 6 times 80 .. 128, 0.000% both; clip_check
+95 .. 125 both, 0 bad steps; cost detailed 0.1 .. 1.0 ms (one sample at 1.0), ps1 <= 0.6.
+
+Still wrong: stills only, no real-speed clip this batch. The mouth sits so close above her that the column is short: the event reads
+as splash more than as a pour. Several thrown sheets are flat angular plates, close to the banned spiky look, worse on ps1. The dark
+edge line is hard to make out at film size. Meniscus still unverified; flood rise and gulp strings not started.
+
+Stills: `img/r21/spew/b14_deluge_detailed.jpg`, `b14_deluge_ps1.jpg` (116.4 .. 117.4 every 0.2 s).
