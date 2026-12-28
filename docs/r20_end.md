@@ -491,7 +491,7 @@ Clock on this merge: T_FALL 68.60, T_CLENCH 122.55, T_FLOOD 125.15, T_SUB 129.42
 **The burn's forearm (the parent's ask), in the same commit:** her left hand goes 19 cm further back, beside her ear and behind the plane of her face (body point -0.27, 0.66, 0.01; was -0.31, 0.66, 0.20), and it is open with hooked fingers, not a fist: a new `open` field on a hand's IK target, read in 11_apply_pose (hook, under end20; off = the old grip exactly).
 **Not judged from the burn's own lens**, because that lens is broken on dev in real play (reported, face20's): at the shot's first frame it is 10 m from her head, outside the plant, and eases in from behind her over 1.2 s; her face is never seen. Clip `b26_burn-hand_…` shows the wide before it instead.
 
-**The doubled cower of batch 25:** looked at on a 30 fps strip against end20 off (114.6 .. 116.3): she folds lower and her head drops between her arms before each slug; it reads, no pop.
+**The doubled cower of batch 25:** looked at on a 30 fps strip against end20 off (114.6 .. 116.3): no pop, but at this wide lens the difference from off is slight: her arms are already over her head in both, and the extra fold is a few centimetres of a figure a sixth of the frame tall. It does not yet read as a new beat; it needs a bigger change of silhouette (open question for the next batch), not more of the same.
 
 Gates (against the dev head merged for this batch): seek_test OK on both models. still_ab with end20 off: 0.000 % at 75.0, 87.6, 94.0, 115.4, 120.0, 121.0. bone_turn 70 .. 100 and 116 .. 123: 0 frames over 25 degrees outside cuts, both models. clip_check 70 .. 123: 0 bad steps, both models (stomach worst -0.2 mm ps1 at 86.1 against dev's +0.6; +4.6 mm detailed).
 
