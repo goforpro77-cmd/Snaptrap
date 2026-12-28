@@ -237,3 +237,9 @@ Gates: still_ab off vs a v41.06-head build (off) at 29.5 30.3 21.6 65.8: 0.000%;
 acid18 now rears S4 0.7-0.8 m over her before the deluge: the bulb left the frame's top. The lens is now framed from what must be in it: S4's mouth (+0.12 m) to her hips, aimed at their middle, at the distance that fits that span in the frame (inside the bars), along the shot's own direction, 0.1 m low, eased 0.3 s: S4's mouth at the top, the whole falling mass, her ducked figure whole at the bottom, both models. Clips `53_roof_lets_go_reared_{detailed,ps1}_before_after.mp4`.
 
 Gates: still_ab off vs a v41.07-head build (off) at 116.5 117.1: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 19 ("Bones (her face)" on her face's side)
+
+The parent did not allow the back view. With lab18's head direction (her head's +z, chin up ~24 deg): the lens out along her face's line, 0.85 m, 0.15 m to her right (away from the arm gripping the machete) and 0.08 m under her eyes, aimed at her head; her face's line eased 0.6 s, the lens and aim 0.3 s. Her face front on and lit, mouth open, the grip below her chin, from the first frame to the last, both models; < 0.013 m, 0.9 deg a frame. Clips `54_bones_face_side_{detailed,ps1}_before_after.mp4`.
+
+Gates: still_ab off vs a v41.07-head build (off) at 74.4 74.9: 0.000%. seek_test ps1 and detailed: OK.
