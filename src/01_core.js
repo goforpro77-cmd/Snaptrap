@@ -93,6 +93,9 @@ const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vi
 const CAMP_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-open-camp") !== "off"; } catch (e) { return true; } })() ? 1.5 : 0, T_CAMP = 5.7, OPEN_S = OPEN_X + CAMP_X;
 /* open21 batch 4: ACTING IN "The last camp (her face)". localStorage `snaptrap-open-campact` = "on" (default) | "off"; needs the camp shot. In its 1.5 s she looks down at the
    skull, swallows, shifts her grip on the machete and her eyes come up (10_pose, 11c_face); her line is split so its second half lands on her face (BARKS) */
+/* round 22 (ev19): THE SKULL READS. localStorage `snaptrap-open-skull` = "on" (default) | "off": the camp's skull is turned so both camp shots see its sockets, has a nose and an
+   upper jaw, is warm on the lantern's side and dim on the other (in its own colours: no light added); "The last camp (her face)" stays on it a second before it rises to her */
+const SKULL22 = CAMP_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-skull") !== "off"; } catch (e) { return true; } })();
 const CAMPACT = CAMP_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-campact") !== "off"; } catch (e) { return true; } })();
 /* open21 batch 1: THE HACK re-posed. localStorage `snaptrap-open-hack` = "on" (default) | "off"; needs the taunt. Through the taunt she lies on her right side, propped on
    that elbow, so the machete arm (the left) is the free one on top; she winds up over her shoulder and cuts a clear arc at the feinting feeler, which whips back out of reach */
