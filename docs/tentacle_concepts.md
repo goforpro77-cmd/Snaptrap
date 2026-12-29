@@ -174,13 +174,13 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 **Empty** runs a design without her. **Inside** puts the lens in there with her. **Copy settings** gives one line that says exactly what is on screen.
 
-**Flatten** sets how far she gives. At 0 the wall bulges around her; at 1 whatever part of her the muscle is on is pressed flat: legs straight and together, arms folded tight to her chest, shoulders rolled in, ears pushed together. Her skull hardly gives. While her arms or legs are pressed she loses her grip, so **Her strength** counts for much less than it did. Gullets and sphincters only. A thin wave squeezed hard mostly holds her where she is; a wide one has a real hold on her and hauls her down with it. The acid never comes above her shins.
+**Flatten** sets how far she gives. At 0 the wall bulges around her; at 1 whatever part of her the muscle is on is pressed flat: legs straight and together, arms folded tight to her chest, shoulders rolled in, ears pushed together, to about half her width. **Squeeze** adds to it. Her skull gives least. While her arms or legs are pressed she loses her grip, so **Her strength** counts for much less than it did. Gullets and sphincters only. A thin wave squeezed hard mostly holds her where she is; a wide one has a real hold on her and hauls her down with it. The acid never comes above her shins.
 
 ### Wave gullet
 
-**What makes it read:** rings of muscle travel down the tube, broad enough to close on about a third of her. When one crosses her it closes her up: legs straight and together, arms flat to her chest, ears pressed together. Between rings she gets her knees and hands out again. At the bottom by about 10 s.
+**What makes it read:** rings of muscle travel down the tube, broad enough to close on about a third of her. When one crosses her it closes her up: legs straight and together, arms flat to her chest, ears pressed together. Between rings she gets her knees and hands out again. At the bottom by about 7 s.
 
-**Try:** wave width 0.3 with squeeze 1.5: a thin ring that nearly stops her. Wave width 3: one long squeeze over all of her. A thin wave squeezed hard mostly holds her where she is; a wide one has a real hold on her and hauls her down with it.
+**Try:** squeeze 1.8 for the hardest crush. Wave width 3: one long squeeze over all of her; 0.3 with squeeze 1.5: a thin ring that shoots her down in 5 s. Squeeze harder and she is crushed further, so she slips through more than she sticks; slime 0.5 is what slows her.
 
 **For the film:** the closest to a real swallow, and the easiest to cut to a heartbeat.
 
@@ -208,9 +208,9 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Purse-string
 
-**What makes it read:** a pleated ring that clenches hard, gapes for under half a second, and clenches again. It cinches her legs, then waist, chest and neck. About 13 s.
+**What makes it read:** a pleated ring that clenches hard, gapes for under half a second, and clenches again. It cinches her legs, then waist, chest and neck. About 11 s.
 
-**Try:** opening 0.8: she stays stuck in it. Slime 2: through in about two seconds.
+**Try:** opening 0.8: a tighter fit, about 14 s. Slime 2: through in about three seconds.
 
 **For the film:** closest to the rings the film has now, so it is the fair comparison.
 
@@ -218,7 +218,7 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Iris
 
-**What makes it read:** six thick flaps that slide over each other and twist shut like a camera iris. They bend down round her and press her flat as she passes. About 9 s.
+**What makes it read:** six thick flaps that slide over each other and twist shut like a camera iris. They bend down round her and press her flat as she passes. About 10 s.
 
 **Try:** Empty and Inside together, to watch the flaps close. Opening 0.8 and she stays stuck.
 
@@ -228,9 +228,9 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Toothed ring
 
-**What makes it read:** three uneven rows of hooked teeth that snap about once a second and point the way she is going. They fold flat against the wall where she is, then stand up again behind her. About 11 s.
+**What makes it read:** three uneven rows of hooked teeth that snap about once a second and point the way she is going. They fold flat against the wall where she is, then stand up again behind her. About 12 s.
 
-**Try:** squeeze 1.5: it holds her by the neck. Slime 2: through in about three seconds.
+**Try:** Slime 2: through in about three seconds. Tempo 1.6 for a chewing gate.
 
 **For the film:** the most violent. The teeth grip and scrape; they do not cut her.
 
@@ -238,9 +238,9 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Double gate
 
-**What makes it read:** two rings that take turns. When the first opens the second is shut, so she drops into the gap, the first closes over her head, and then the second takes her boots. About 14 s for both.
+**What makes it read:** two rings that take turns. When the first opens the second is shut, so she drops into the gap, the first closes over her head, and then the second takes her boots. About 12 s for both.
 
-**Try:** squeeze 1.5: she never gets past the second.
+**Try:** squeeze 1.5 for a harder crush at each ring. It no longer stops her.
 
 **For the film:** the only one with a beat in the middle where she thinks she is through.
 
@@ -302,11 +302,11 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Suction
 
-**What makes it read:** the tube snaps thin and pleats round her, flattens her, and yanks her down in gasps about every two seconds. About 2.2 m.
+**What makes it read:** the tube snaps thin and pleats round her, flattens her, and yanks her down in gasps about every two seconds. About 2.3 m in 15 s.
 
 **What moves her:** a pull that only works while her body seals the tube, so a tighter fit pulls harder and also holds harder.
 
-**Try:** squeeze 1.5: held at 1.5 m. Weight 0.5: she stays near the top.
+**Try:** squeeze 1.5: slower, about 1.8 m in 15 s. Weight 0.5: she stays near the top.
 
 **For the film:** jerks make strong cuts, and it needs a sound: a wet gulp of air.
 
@@ -314,11 +314,11 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Stretch sock
 
-**What makes it read:** thin wet skin far too small for her. She is pressed flat the whole way, arms folded in and ears together, and slides down evenly. At the bottom by about 12 s.
+**What makes it read:** thin wet skin far too small for her. She is pressed flat the whole way, arms folded in and ears together, and slides down evenly. At the bottom by about 9 s.
 
 **What moves her:** the skin is weak but always stretched, so it has all of her at once. Nothing to push off.
 
-**Try:** slime 0.5: she does not move at all. Flatten 0 against 1 shows the difference most clearly here.
+**Try:** slime 0.5: she creeps, about a metre in 15 s. Flatten 0 against 1 shows the difference most clearly here.
 
 **For the film:** the best outside view. Seen from outside the creature this is the bulge travelling down its neck.
 
@@ -402,7 +402,7 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 **What moves her:** the twist flattens and turns her, then lets go in the middle, and that is when she drops.
 
-**Try:** squeeze 1.5: held at 0.6 m and wrung.
+**Try:** squeeze 1.5: slower, and wrung harder.
 
 **For the film:** an ugly, muscular motion nobody will have seen. Better in short shots.
 
