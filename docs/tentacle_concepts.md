@@ -168,29 +168,29 @@ She is her film model, standing in the pool with one arm up. Her elbow is a hing
 
 Test pieces for choosing from; none of it is in the film. Source: `tools/tentacle_concepts/gut.js`; checks: `node tools/gut_lab_check.js [design ...]`.
 
-Her hips and shoulders are two weights on a rod; the wall is a lattice of springy muscle that presses on her, and that pressure holds, pushes and turns her. Her hands and boots really grip the wall and tire. How far she gets is not on a timer. The wall is wrapped on her actual outline and cut open on the camera's side. She has no hat in the tubes, so her face can be seen from above.
+Her hips and shoulders are two weights on a rod; the wall is a lattice of springy muscle that presses on her, and that pressure holds, pushes and turns her. Her hands and boots really grip the wall and tire. How far she gets is not on a timer. In the gullets and sphincters her body gives way under it. The wall is wrapped on her actual outline and cut open on the camera's side. She has no hat in the tubes, so her face can be seen from above.
 
 **Wall stiffness** and **Her weight** are sliders too: a heavier her goes further down, a lighter one can mostly hold on near the top, except where the wall itself carries her (Hand over hand, Feeler carpet).
 
 **Empty** runs a design without her. **Inside** puts the lens in there with her. **Copy settings** gives one line that says exactly what is on screen.
 
-In a tube, **squeezing harder holds her where she is**; it does not push her down faster. What sends her down is slime, a wider opening, or her getting tired. The acid never comes above her shins.
+**Flatten** sets how far she gives. At 0 the wall bulges around her; at 1 whatever part of her the muscle is on is pressed flat: legs straight and together, arms folded tight to her chest, shoulders rolled in, ears pushed together. Her skull hardly gives. While her arms or legs are pressed she loses her grip, so **Her strength** counts for much less than it did. Gullets and sphincters only. In a tube, **squeezing harder holds her where she is**; it does not push her down faster. What sends her down is slime, a wider opening, or her getting tired. The acid never comes above her shins.
 
 ### Wave gullet
 
-**What makes it read:** rings of muscle travel down the tube, one about every two seconds. The tube narrows behind her and goes slack ahead. She braces her knees, claws up a hand's width and loses it again on the next wave. She ends about 1.2 m down.
+**What makes it read:** rings of muscle travel down the tube, one about every two seconds. When one crosses her it closes her up: legs straight and together, arms flat to her chest, ears pressed together. Between rings she gets her knees and hands out again. About 2 m in 15 s.
 
-**Try:** slime up to 2 and she is at the bottom long before the end; slime down to 0.5 and she hardly moves. In a tube, **squeezing harder holds her where she is**; it does not push her down faster. What sends her down is slime, a wider opening, or her getting tired.
+**Try:** squeeze 1.5: the ring stops her instead, at 0.2 m. Slime 0.5 does the same. In a tube, **squeezing harder holds her where she is**; it does not push her down faster. What sends her down is slime, a wider opening, or her getting tired.
 
 **For the film:** the closest to a real swallow, and the easiest to cut to a heartbeat.
 
-**Cost:** about 12.2 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+**Cost:** about 13.4 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
 
 ### Barbed gullet
 
-**What makes it read:** horny barbs all point down, like a sea turtle's throat. They lie flat while she slides and stand up when she climbs, so every bit of ground she loses is hard to win back. She goes about 1.9 m down, the furthest of the three.
+**What makes it read:** horny barbs all point down, like a sea turtle's throat. They lie flat while she slides and stand up when she climbs, so ground she loses stays lost. The closing ring takes her to the bottom in about 6 s.
 
-**Try:** the Inside view: this one is built for it. Turn her strength up and she still does not get out.
+**Try:** the Inside view: this one is built for it. Hardly any setting stops her; slime 0.5 still lets her down 2 m.
 
 **For the film:** it says 'one way only' without a word. The barbs catch and scrape; they never pierce.
 
@@ -198,9 +198,9 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Corkscrew gullet
 
-**What makes it read:** one thick fold winds down the tube and turns. It walks her down like a screw and turns her as she goes, about 1.3 m and a third of a turn.
+**What makes it read:** one thick fold winds down the tube and turns while a ring closes over it, so she is pressed flat and walked down like a screw. About 1.9 m.
 
-**Try:** tempo 1.6 for a frantic version, squeeze 0.6 to let her slip past the fold.
+**Try:** squeeze 0.6 to let her slip past the fold; wall stiffness 2.2 to hold her at 0.8 m.
 
 **For the film:** the most alien of the three, and it gives a reason for her to face the lens and then turn away.
 
@@ -208,17 +208,17 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Purse-string
 
-**What makes it read:** a pleated ring that clenches hard, gapes for under half a second, and clenches again. She goes through in stages (legs, waist, chest, neck) in about 12 s.
+**What makes it read:** a pleated ring that clenches hard, gapes for under half a second, and clenches again. It cinches her legs, then waist, chest and neck. About 13 s.
 
-**Try:** squeeze 1.5: it holds her at the chest and never lets her through. Slime 2: she shoots through in half a second.
+**Try:** opening 0.8: she stays stuck in it. Slime 2: through in about two seconds.
 
 **For the film:** closest to the rings the film has now, so it is the fair comparison.
 
-**Cost:** about 12 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+**Cost:** about 13 ms of CPU a frame for physics and mesh, 109k triangles, 30 draws, explorer included (cloud machine, not a phone).
 
 ### Iris
 
-**What makes it read:** six thick flaps that slide over each other and twist shut like a camera iris. They bend down round her as she passes. About 13 s.
+**What makes it read:** six thick flaps that slide over each other and twist shut like a camera iris. They bend down round her and press her flat as she passes. About 9 s.
 
 **Try:** Empty and Inside together, to watch the flaps close. Opening 0.8 and she stays stuck.
 
@@ -228,9 +228,9 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Toothed ring
 
-**What makes it read:** three uneven rows of hooked teeth that snap about once a second and point the way she is going. They fold flat against the wall where she is, then stand up again behind her. About 9 s, the quickest.
+**What makes it read:** three uneven rows of hooked teeth that snap about once a second and point the way she is going. They fold flat against the wall where she is, then stand up again behind her. About 11 s.
 
-**Try:** tempo 1.6 with squeeze 1.3 for a chewing gate.
+**Try:** squeeze 1.5: it holds her by the neck. Slime 2: through in about three seconds.
 
 **For the film:** the most violent. The teeth grip and scrape; they do not cut her.
 
@@ -240,7 +240,7 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 **What makes it read:** two rings that take turns. When the first opens the second is shut, so she drops into the gap, the first closes over her head, and then the second takes her boots. About 14 s for both.
 
-**Try:** squeeze 1.5: she never gets past the first.
+**Try:** squeeze 1.5: she never gets past the second.
 
 **For the film:** the only one with a beat in the middle where she thinks she is through.
 
@@ -278,7 +278,7 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Hand over hand
 
-**What makes it read:** clamps take turns like two hands on a rope. One shuts, carries her down about a hand's length, lets go and goes back for more. She is at the bottom by about 9 s.
+**What makes it read:** clamps take turns like two hands on a rope. One shuts and folds up whatever part of her it has, carries her down, lets go and goes back for more. At the bottom by about 7 s.
 
 **What moves her:** the wall itself travels while it grips, so her handholds go down with it. Climbing hard barely helps.
 
@@ -290,23 +290,23 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Feeler carpet
 
-**What makes it read:** the whole lining is soft feelers that stroke down fast and bend back slowly, row after row. She rides down on them at a steady pace, at the bottom by about 9 s.
+**What makes it read:** the whole lining is soft feelers that stroke down fast and bend back slowly, with a closing ring behind them. She rides down at a steady pace, at the bottom by about 9 s.
 
-**What moves her:** a constant drift of the wall under her, with very little squeeze.
+**What moves her:** a constant drift of the wall under her, plus the ring.
 
 **Try:** folds 2 for long feelers, 0 for stubble. Inside is the view for this one.
 
-**For the film:** good for a slow scene: no crush, just no way to stay put. It is the heaviest to draw.
+**For the film:** good for a slow scene: there is just no way to stay put. It is the heaviest to draw.
 
-**Cost:** about 12.1 ms of CPU a frame for physics and mesh, 195k triangles, 31 draws, explorer included (cloud machine, not a phone).
+**Cost:** about 13.6 ms of CPU a frame for physics and mesh, 198k triangles, 32 draws, explorer included (cloud machine, not a phone).
 
 ### Suction
 
-**What makes it read:** nothing pushes. The tube snaps thin and pleats around her, and she is yanked down in gasps about every two seconds. About 1.7 m.
+**What makes it read:** the tube snaps thin and pleats round her, flattens her, and yanks her down in gasps about every two seconds. About 2.2 m.
 
 **What moves her:** a pull that only works while her body seals the tube, so a tighter fit pulls harder and also holds harder.
 
-**Try:** squeeze 0.6 and she drops to the bottom; 1.5 and the pleats hold her halfway.
+**Try:** squeeze 1.5: held at 1.5 m. Weight 0.5: she stays near the top.
 
 **For the film:** jerks make strong cuts, and it needs a sound: a wet gulp of air.
 
@@ -314,11 +314,11 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Stretch sock
 
-**What makes it read:** thin wet skin far too small for her, stretched so tight you can read her outline, elbows and knees through it. Slowest of the set, about 1.0 m.
+**What makes it read:** thin wet skin far too small for her. She is pressed flat the whole way, arms folded in and ears together, and slides down evenly. At the bottom by about 12 s.
 
-**What moves her:** the skin is weak but always stretched, so pressure is the same everywhere. Nothing to push off.
+**What moves her:** the skin is weak but always stretched, so it has all of her at once. Nothing to push off.
 
-**Try:** wall stiffness 0.4 and 2.2: one lets her slide 2 m, the other stops her at 0.4 m.
+**Try:** slime 0.5: she does not move at all. Flatten 0 against 1 shows the difference most clearly here.
 
 **For the film:** the best outside view. Seen from outside the creature this is the bulge travelling down its neck.
 
@@ -326,11 +326,11 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Gristle hoops
 
-**What makes it read:** stiff rings every 27 cm with soft wall between. She stops on each one and then pops through to the next. About 1.4 m.
+**What makes it read:** stiff rings every 27 cm with soft wall between. Each one cinches the part of her it is on, then lets it through. At the bottom by about 12 s.
 
-**What moves her:** the rings are hard edges she can hold on to, so she keeps a real grip, then loses it all at once.
+**What moves her:** the rings are hard edges she can hold on to between squeezes.
 
-**Try:** squeeze 1.5: stuck in the first few. Weight 1.7: she bangs through all of them.
+**Try:** squeeze 1.5 or opening 0.8: stuck in the first ones.
 
 **For the film:** a ladder she could plausibly climb. Good if you want her to nearly get out.
 
@@ -338,23 +338,23 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Slime chute
 
-**What makes it read:** a slick tube with gentle bulges and no swallowing at all. She holds and slithers for three or four seconds, then loses it and falls about a metre and a half in one go.
+**What makes it read:** a slick tube with gentle bulges and a light closing ring. The smoothest and nearly the fastest way down, at the bottom by about 8 s.
 
-**What moves her:** only gravity against her grip.
+**What moves her:** gravity and slime, with a light ring to keep her folded.
 
-**Try:** slime 0.5 and she can nearly hold; her strength 1.7 stops her a metre short.
+**Try:** opening 0.8 and she wedges at 0.2 m.
 
-**For the film:** the sudden drop. It would work as the moment the film's own gullet lets go of her.
+**For the film:** the calm one: use it between two harder shots.
 
 **Cost:** about 12.4 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
 
 ### Pouches
 
-**What makes it read:** a string of chambers with a tight neck between each. She has room to move, then the neck below opens and she is fed into the next. About 1.5 m.
+**What makes it read:** a string of chambers with a tight neck between each. She has room to move, then the neck below opens and she is fed into the next. About 1.9 m.
 
 **What moves her:** necks opening on their own clocks; she waits in the pouch until one lets her through.
 
-**Try:** opening 0.8 for tighter necks, tempo 0.5 for longer waits.
+**Try:** squeeze 1.5: the first neck never lets her through. Wall stiffness 2.2: half a metre.
 
 **For the film:** gives you pauses for acting. The pouch closing over her head is a shot.
 
@@ -362,11 +362,11 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Flat press
 
-**What makes it read:** the tube is a flat slit that slowly twists on the way down and presses from two sides only. It turns her to fit. About 2.0 m.
+**What makes it read:** the tube is a flat slit that slowly twists on the way down and presses from two sides, with a ring closing over that. At the bottom by about 7 s.
 
 **What moves her:** front-and-back pressure with open space at the sides, plus the twist.
 
-**Try:** squeeze 1.5: pinned at 0.7 m.
+**Try:** squeeze 1.5 or opening 0.8: pinned where she starts.
 
 **For the film:** reads as claustrophobic straight away, and the wide side leaves her face and hands clear to the camera.
 
@@ -376,31 +376,31 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 **What makes it read:** blunt lumps of muscle punch in and out all over, each on its own clock, so she is knocked side to side on the way. About 1.9 m.
 
-**What moves her:** many small uneven shoves instead of rings.
+**What moves her:** many small uneven shoves, with a ring closing over them.
 
-**Try:** tempo 1.7 for a beating; wall stiffness 2.2 to make each knock land.
+**Try:** tempo 1.7 for a beating; wall stiffness 2.2 and the knocks hold her at 0.6 m.
 
 **For the film:** the roughest ride. Good for a creature that is angry, or chewing with its throat.
 
-**Cost:** about 16.7 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
+**Cost:** about 15.9 ms of CPU a frame for physics and mesh, 109k triangles, 30 draws, explorer included (cloud machine, not a phone).
 
 ### Gag reflex
 
-**What makes it read:** it swallows her, chokes on her, and heaves her back up, over and over. Each heave throws her up as much as a metre; she still ends about 1.4 m down.
+**What makes it read:** it swallows her, chokes on her, and heaves her back up, over and over. She is flattened going down and again coming up. She reaches the bottom by about 5 s, and later heaves lift her only a little.
 
 **What moves her:** the swallow runs backwards for about a second and a half in every five and a half.
 
-**Try:** slime 0.5: it brings her up higher than she started. That is your spit-out.
+**Try:** opening 0.8: she ends slightly above where she started. That is your spit-out.
 
-**For the film:** the only one where she can win. It pairs with her fighting, or jamming something in it.
+**For the film:** the only one that sends her back up. It pairs with her fighting, or jamming something in it.
 
 **Cost:** about 12.5 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
 
 ### Wringer
 
-**What makes it read:** spiral folds twist one way and then the other like a wrung cloth, tightening at each end of the twist. About 2.0 m.
+**What makes it read:** spiral folds twist one way and then the other like a wrung cloth, flattening her at each end of the twist. About 2 m in 15 s.
 
-**What moves her:** the twist grips and turns her, then lets go in the middle, and that is when she drops.
+**What moves her:** the twist flattens and turns her, then lets go in the middle, and that is when she drops.
 
 **Try:** squeeze 1.5: held at 0.6 m and wrung.
 
@@ -410,7 +410,7 @@ In a tube, **squeezing harder holds her where she is**; it does not push her dow
 
 ### Writhing gullet
 
-**What makes it read:** the whole tube snakes from side to side and she is bent along with it. About 1.5 m.
+**What makes it read:** the whole tube snakes from side to side with a ring closing down it, and she is bent and pressed along with it. At the bottom by about 5 s.
 
 **What moves her:** the middle of the tube moves, so her hips and shoulders are shoved in different directions.
 
