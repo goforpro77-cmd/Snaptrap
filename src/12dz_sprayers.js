@@ -361,13 +361,14 @@ const SPW_EVK = (t) => sm(T_EVC, T_EVC + 0.1, t) * (1 - sm(T_CLENCH - 0.15, T_CL
    on the detailed models (SPW_LIT, not ps1); same material, same parent (hidden with the head) */
 const SPW_ROPE = SPW_LIT && SPW_EVC && !SPR_PS1 && SPW_H && SPW_H[0] ? new SPHD.Surf(64, 28, SPHD.acidMat, SPW_H[0].w) : null;
 if (SPW_ROPE) SPW_ROPE.hide(true);
-const SPW_GLOW = SPW_LIT ? { p: { value: new V(0, PARK_Y, 0) }, c: { value: new THREE.Vector4(1.0, 0.8, 0.6, 0) }, k: { value: 5 } } : null;
+const SPW_GLOW = SPW_LIT ? { p: { value: new V(0, PARK_Y, 0) }, c: { value: new THREE.Vector4(1.0, 0.8, 0.6, 0) }, k: { value: 5 }, dk: { value: 0 } } : null;
 if (SPW_GLOW) {
   const ob = Object.getOwnPropertyDescriptor(stomachMat, "onBeforeCompile"), ok = Object.getOwnPropertyDescriptor(stomachMat, "customProgramCacheKey");
   const glow = (sh) => { sh.uniforms.uSgP = SPW_GLOW.p; sh.uniforms.uSgC = SPW_GLOW.c; sh.uniforms.uSgK = SPW_GLOW.k;
-    sh.fragmentShader = "uniform vec3 uSgP; uniform vec4 uSgC; uniform float uSgK;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 sgD = vFlW - uSgP; totalEmissiveRadiance += diffuseColor.rgb * uSgC.rgb * (uSgC.a * exp(-dot(sgD, sgD) * uSgK)); }"); };
+    sh.fragmentShader = "uniform vec3 uSgP; uniform vec4 uSgC; uniform float uSgK;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 sgD = vFlW - uSgP; totalEmissiveRadiance += diffuseColor.rgb * uSgC.rgb * (uSgC.a * exp(-dot(sgD, sgD) * uSgK)); }");
+    if (SPHD && SPHD.LAB) { sh.uniforms.uSgDk = SPW_GLOW.dk; sh.fragmentShader = "uniform float uSgDk;\n" + sh.fragmentShader.replace("#include <aomap_fragment>", "{ vec3 sgE = vFlW - uSgP; float sgK = 1.0 - uSgDk * exp(-dot(sgE, sgE) * uSgK * 0.7); reflectedLight.directDiffuse *= sgK; reflectedLight.indirectDiffuse *= sgK; reflectedLight.directSpecular *= sgK; }\n#include <aomap_fragment>"); } };   // (fix18 r21, spwlab: the reverse: a dark patch behind the lit head, the lab's figure on a dark ground)
   Object.defineProperty(stomachMat, "onBeforeCompile", { configurable: true, get: () => { const f = ob.get.call(stomachMat); return (sh, r) => { f(sh, r); glow(sh); }; }, set: (f) => ob.set.call(stomachMat, f) });
-  Object.defineProperty(stomachMat, "customProgramCacheKey", { configurable: true, get: () => { const f = ok.get.call(stomachMat); return () => f() + "|spwglow"; }, set: (f) => ok.set.call(stomachMat, f) });
+  Object.defineProperty(stomachMat, "customProgramCacheKey", { configurable: true, get: () => { const f = ok.get.call(stomachMat); return () => f() + "|spwglow" + (SPHD && SPHD.LAB ? "dk" : ""); }, set: (f) => ok.set.call(stomachMat, f) });
 }
 function spwLights(t) {
   if (!spwKeyL) return;
@@ -386,21 +387,24 @@ function spwLights(t) {
 }
 /* fix18 r21 (12dy SPW_LAB, the lab's look): the lab's lights on the head the lens is on. A warm-white key SPOT (the lab's lamp: 1.6 m off,
    from the stomach's middle and above, a fixed world direction, so a cut never swings it; its cone sized to the head, so her face stays out
-   of it). spwKeyL stays as it was (it lights her too: her look unchanged); the lab's red rim is 12dy's shader rim, in the lab's red. The head is the largest on screen (>= 6% of frame
-   height, full at 12%), kept for the whole shot; the light eases with that size, never steps. Ps1 and detailed both */
+   of it). spwKeyL stays as it was (it lights her too: her look unchanged); the lab's red rim is 12dy's shader rim, in the lab's red. The head is the largest on screen (>= 3% of frame
+   height, full at 6%), kept for the whole shot; the light eases with that size, never steps. Ps1 and detailed both */
 const SPW_LABL = !!spwKeyL && !!SPHD.LAB, spwLabK = SPW_LABL ? new THREE.SpotLight(0xffe8dc, 0, 5, 0.3, 0.7, 1.6) : null;
 if (spwLabK) scene.add(spwLabK, spwLabK.target);
 const _lb9A = new V(), _lb9B = new V(), SPW_LABS = { shot: null, i: -1, dir: new V(0, 1, 0) };
 function spwLabSize(i) { const st = SPW_ST[i]; if (!st.on) return 0; _lb9A.copy(st.H).applyMatrix4(cam.matrixWorldInverse); if (_lb9A.z > -0.05) return 0;
   _lb9B.copy(st.H).project(cam); if (Math.abs(_lb9B.x) > 1.2 || Math.abs(_lb9B.y) > 1.2) return 0;
-  return (0.2 * (st.k || 1)) / (-_lb9A.z * Math.tan(cam.fov * Math.PI / 360)); }   // (fraction of frame height, roughly: the head's ~0.2 m bulb)
+  return (0.1 * (st.k || 1)) / (-_lb9A.z * Math.tan(cam.fov * Math.PI / 360)); }   // (fraction of frame height: the head's ~0.2 m bulb over the frame's 2 tan(fov/2) d)
 function spwLabLights(t) {
+  let dk0 = 0; const gw0 = SPW_GLOW ? SPW_GLOW.c.value.w : 0, wl0 = spwWallL.intensity; if (SPW_GLOW) { dk0 = 0.7 * Math.min(1, gw0 / 14); SPW_GLOW.dk.value = 0; }   // (the wall behind the head darkened, not lit: spwLights placed it; no glow, its wall light down)
   let i = SPW_LABS.i; const sz = SPW.map((_, j) => spwLabSize(j));
-  if (SPW_SHOT.name !== SPW_LABS.shot || i < 0 || sz[i] < 0.04) { SPW_LABS.shot = SPW_SHOT.name; i = -1; let b = 0.04; sz.forEach((v, j) => { if (v > b) { b = v; i = j; } }); SPW_LABS.i = i;
+  if (SPW_SHOT.name !== SPW_LABS.shot || i < 0 || sz[i] < 0.02) { SPW_LABS.shot = SPW_SHOT.name; i = -1; let b = 0.02; sz.forEach((v, j) => { if (v > b) { b = v; i = j; } }); SPW_LABS.i = i;
     if (i >= 0) { const H = SPW_ST[i].H; _lb9A.copy(STO).add(new V(0, 1.2, 0)).sub(H).normalize(); _lb9B.copy(cam.position).sub(H).normalize();   // (the lab's lamp: lens side and above; fixed for the shot, from its first frame)
       SPW_LABS.dir.copy(_lb9A).add(_lb9B).add(new V(0, 0.6, 0)).normalize(); } }
   if (i < 0) { spwLabK.intensity = 0; return; }
-  const st = SPW_ST[i], k = st.k || 1, w = sm(0.06, 0.12, sz[i]), hw = headW();
+  const st = SPW_ST[i], k = st.k || 1, w = sm(0.03, 0.06, sz[i]), hw = headW();
+  if (SPW_GLOW && dk0 > 0) { _lb9B.copy(SPW_GLOW.p.value).project(cam); const px = _lb9B.x, py = _lb9B.y; _lb9B.copy(hw).project(cam);   // (head shots only: not where the patch would sit behind her on screen, and only with the head large)
+    const dsc = Math.hypot((px - _lb9B.x) * cam.aspect, py - _lb9B.y) * 0.5; const f = /her face/i.test(SPW_SHOT.name || "") ? 0 : sm(0.06, 0.125, sz[i]) * sm(0.3, 0.5, dsc); SPW_GLOW.dk.value = dk0 * f; SPW_GLOW.c.value.w = gw0 * (1 - f); spwWallL.intensity = wl0 * (1 - 0.7 * f); }   // (elsewhere the old glow and wall light, as they were)
   _lb9A.copy(SPW_LABS.dir);
   spwLabK.position.copy(st.H).addScaledVector(_lb9A, 1.6); spwLabK.target.position.copy(st.H); spwLabK.target.updateMatrixWorld();
   spwLabK.angle = Math.atan((0.24 * k) / 1.6) + 0.04;
