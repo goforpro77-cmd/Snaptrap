@@ -4947,7 +4947,8 @@ function psMesh(S, C) {
   for (let a = 0; a < NB; a++) for (let k = 0; k < NR - 1; k++) { const q = a * NR + k, r = q + NR; idx.push(q, r, q + 1, q + 1, r, r + 1); }
   geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
   const mesh = new THREE.Mesh(geo, bulbMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); scene.add(mesh);
-  if (S === SPHW.thr && typeof xrCapAdd === "function") xrCapAdd(mesh);   // (batch 2, slam: its section cap, 15b)
+  if (S === SPHW.thr && typeof xrCapAdd === "function") xrCapAdd(mesh);
+  if (typeof xrRingFill === "function") xrRingFill(mesh, NB, NR);   // (parent: the ring's cut face in a section, 15b)   // (batch 2, slam: its section cap, 15b)
   C.ps = { mesh, map: Array.from({ length: NB + 1 }, (_, a) => S.cols(a / NB * 2 * Math.PI)), band: new Float32Array(PS_BY * PS_BA), by: new Float32Array(PS_BY), has: false, rows: Array.from({ length: PS_BY }, () => ({ H: null })), gap: new Float32Array(PS_BA + 1), grip: new Float32Array(PS_BA + 1),
     R: new Float32Array(NR), Y: new Float32Array(NR), W: new Float32Array(NR), A: new Float32Array(NR), RW: new Float32Array(NR), PH: new Float32Array(NR), lip: new Float32Array(NB + 1) };
   S.drawn = mesh; return C.ps;
@@ -25422,6 +25423,23 @@ const xrCapMatB = FIX18 && xrCapMatF ? new THREE.ShaderMaterial({ uniforms: Obje
   vertexShader: xrCapMatF.vertexShader, fragmentShader: xrCapMatF.fragmentShader.replace("s < -0.09) discard;", "s < -0.03) discard;").replace("smoothstep(0.5 * uXW, 0.09, -s)", "smoothstep(0.5 * uXW, 0.03, -s)") }) : null;
 function xrCapAdd(m) { if (!xrCapMatF) return; const c = new THREE.Mesh(m.geometry, xrCapMatB || xrCapMatF); c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1;
   c.position.copy(m.position); c.quaternion.copy(m.quaternion); scene.add(c); xrCaps.push(c); }
+/* (parent, the user: "the sphincter physics really need some work for the entrance and how they conform around her"; localStorage
+   snaptrap-ring-cut = on (default) | off) the rings' flesh had no cut face: the purse-string band (07d psMesh) is a sheet, wall -> lip on
+   her -> wall, and a section sliced it away and drew nothing where it was cut, so in a section the ring that has her was not there at all:
+   her trunk squeezed narrow with dark air between it and the tube's cut wall. Its cut is now filled: at every bearing the band's own
+   profile, fanned from its wall edge (the band's live vertices, no copy), drawn only in a thin slab just behind the section's plane: a
+   solid face of flesh from the lip on her out to the wall, both sides of her */
+const RING_CUT = (() => { try { return localStorage.getItem("snaptrap-ring-cut") !== "off"; } catch (e) { return true; } })();
+function xrRingFill(m, NB, NR) { if (!RING_CUT || !XRAY_ON) return; const geo = new THREE.BufferGeometry(), idx = []; geo.setAttribute("position", m.geometry.attributes.position);
+  for (let a = 0; a <= NB; a++) for (let k = 1; k < NR - 1; k++) idx.push(a * NR, a * NR + k, a * NR + k + 1);
+  geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
+  const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, XRU), side: THREE.DoubleSide, fog: false,
+    vertexShader: "varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: XRAY_GLSL + `varying vec3 vW;
+      void main() { if (uXMode < 1.5) discard; vec3 q = vW - uXP; float a = dot(q, uXT), off = length(q - uXT * a), pl = dot(q, uXN) + 0.5 * (1.0 - uXL.z);
+        if (pl > 0.0 || pl < -0.035 || abs(a) > uXL.x || off > uXL.y) discard;
+        gl_FragColor = vec4(uXCap * (0.78 + 0.045 * sin(off * 160.0)) * mix(1.0, 0.8, smoothstep(0.0, 0.035, -pl)), 1.0); }` });
+  const c = new THREE.Mesh(geo, mat); c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; c.position.copy(m.position); c.quaternion.copy(m.quaternion); scene.add(c); xrCaps.push(c); }
 /* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
 /* round 11: the live flashlight from ABOVE the ground cut a hole in it, and through the hole showed the sky dome's below-horizon haze (a flat
    purple disc). From up there the earth is drawn only inside the beam and below the horizon (uShaft 1): the hole looks down a shaft of packed
@@ -27103,6 +27121,7 @@ const SETUP_LIST = [
   ["snaptrap-gul-release", "Gullet clamp lets go", [["late", "After the cut to the second mouth"], ["classic", "Before it (v40.90)"]], "Throat and gullet"],
   ["snaptrap-gul-glint", "Gullet lining glints", [["soft", "Soft (no white shards)"], ["sharp", "Sharp (v40.97)"]], "Throat and gullet"],
   ["snaptrap-sph-skin", "The rings on her body (both sphincters)", [["on", "On her drawn body (closes onto her as drawn)"], ["classic", "Classic (her collision capsules)"]], "Throat and gullet"],
+  ["snaptrap-ring-cut", "Sections: the ring's flesh shows where it is cut (closed on her, out to the wall)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sphmuscle", "The rings as muscle (forced open by her, snap shut behind her, dragged along)", [["on", "On"], ["off", "Off (as before)"]], "Throat and gullet"],
   ["snaptrap-chewsoft", "The rings' chew while she passes through", [["off", "Full slam sweep"], ["on", "Softer (half the sweep along the tube)"]], "Throat and gullet"],
   ["snaptrap-gul-skin", "The gullet on her body", [["classic", "Classic (her collision capsules)"], ["on", "On her drawn body (as squashed; tighter, shakes more)"]], "Throat and gullet"],

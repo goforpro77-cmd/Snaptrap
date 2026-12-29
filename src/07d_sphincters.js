@@ -298,7 +298,8 @@ function psMesh(S, C) {
   for (let a = 0; a < NB; a++) for (let k = 0; k < NR - 1; k++) { const q = a * NR + k, r = q + NR; idx.push(q, r, q + 1, q + 1, r, r + 1); }
   geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
   const mesh = new THREE.Mesh(geo, bulbMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); scene.add(mesh);
-  if (S === SPHW.thr && typeof xrCapAdd === "function") xrCapAdd(mesh);   // (batch 2, slam: its section cap, 15b)
+  if (S === SPHW.thr && typeof xrCapAdd === "function") xrCapAdd(mesh);
+  if (typeof xrRingFill === "function") xrRingFill(mesh, NB, NR);   // (parent: the ring's cut face in a section, 15b)   // (batch 2, slam: its section cap, 15b)
   C.ps = { mesh, map: Array.from({ length: NB + 1 }, (_, a) => S.cols(a / NB * 2 * Math.PI)), band: new Float32Array(PS_BY * PS_BA), by: new Float32Array(PS_BY), has: false, rows: Array.from({ length: PS_BY }, () => ({ H: null })), gap: new Float32Array(PS_BA + 1), grip: new Float32Array(PS_BA + 1),
     R: new Float32Array(NR), Y: new Float32Array(NR), W: new Float32Array(NR), A: new Float32Array(NR), RW: new Float32Array(NR), PH: new Float32Array(NR), lip: new Float32Array(NB + 1) };
   S.drawn = mesh; return C.ps;
