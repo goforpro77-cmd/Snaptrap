@@ -8977,6 +8977,14 @@ const gulPinOn = (t) => (SPH_SLAM ? Math.max(sm(T_SQUEEZE - 0.15, T_SQUEEZE + 0.
 /* sph18 batch 3 (slam): from the gulp the throat clamps her: her arms pinned in against her body as soon as she is through the ring (as
    under gul18's grip, which takes over at the squeeze), the wall laid onto her drawn surface the whole way (12a gulThrClamp) */
 const THR_CL0 = T_THROAT + 0.4, THR_CL1 = T_THROAT + 0.9;
+/* (parent, the user: "always force that [her arms] and her tail against her body"; localStorage snaptrap-arms-tight = on (default) | off)
+   through the gullet's waves an arm that is not up over her head is held along her side: her elbow no more than a few degrees bent, her
+   upper arm no more than a few degrees off her trunk. Each crest used to fold her elbows ~100 degrees with her upper arms at her sides,
+   so her forearms stood straight out from her body and the wall tented round them (the coil shot, 42-45 s) */
+const ARMS_TIGHT = (() => { try { return localStorage.getItem("snaptrap-arms-tight") !== "off"; } catch (e) { return true; } })();
+function gulArmTight(P, t) { const on = sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t) * (1 - sm(T_SPHINCTER - 0.95, T_SPHINCTER - 0.05, t)); if (on <= 0) return;   // (the choke too: its fold stood her forearms straight out, 42.8 / 45.2)
+  for (const [k, e, sg] of [["lSh", "lEl", 1], ["rSh", "rEl", -1]]) { const a = P[k], w = on * sm(-1.7, -1.1, a[0]); if (w <= 0) continue;
+    P[k] = [lerp(a[0], Math.max(a[0], -0.12), w), lerp(a[1], sg * Math.min(0.06, Math.abs(a[1])), w)]; P[e] = lerp(P[e], Math.max(P[e], -0.2), w); } }
 function gulGripPin(P, t) {
   let wa, wl, wt; if (GUL_PERI) { const Q = periPinQ(t); wa = WRP_PIN * Q.a; wl = WRP_PIN * Q.l; wt = WRP_PIN * Q.tl; } else wa = wl = wt = WRP_PIN * gulPinOn(t);
   const w = Math.max(wa, wl, wt); if (w <= 0) return;
@@ -9177,9 +9185,11 @@ function swallowPose(P, t) {
     spsSlide(P, t);                                                        // (sph18: the slow slide out of the cardia)
     spsLegs(P, t);                                                         // (sph18b: no wide-split legs through the cardia)
     spsCompact(P, t);                                                      // (sph18e: the ring that has her forces her compact)
-    gulLegHold(P, t);                                                      // (lab19, clamp18's leg hold: her legs pinned, small strained flexes; last, over every stage)
+    gulLegHold(P, t);
+                                                      // (lab19, clamp18's leg hold: her legs pinned, small strained flexes; last, over every stage)
     if (END20) end20Crest(P, t, { chS, cSh, vSh });                        // (end20: her body gives under each wall-only crest; after the leg hold, which would flatten it)
     kick22(P, t);                                                          // (open22: her kick in "From below: her legs kick", over the hold, in that shot only)
+    if (ARMS_TIGHT) gulArmTight(P, t);   // (parent: last, after the crest's give: that folded her elbows again)
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark
@@ -27083,6 +27093,7 @@ const SETUP_LIST = [
   ["snaptrap-sph", "Classic grip style (needs Grip (sphincters): Classic)", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
   ["snaptrap-bold-gul", "Gullet", [["peri", "Peristalsis (waves crush and release)"], ["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-peri-vis", "Gullet waves (peristalsis)", [["bold", "Bold: a neck running the whole tube every ~2.7 s, fat bulges, the wall off her between"], ["on", "On (b17: subtle)"], ["classic", "Classic (4 waves, v41.06)"]], "Throat and gullet"],
+  ["snaptrap-arms-tight", "Gullet: her arms stay along her sides through the waves (no forearms standing out)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-peri-hold", "Gullet: the wall rests on her between waves (the coil shot)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-peri-folds", "Folds section (peristalsis)", [["early", "Starts 1.5 s earlier (longer film)"], ["classic", "Classic timing"]], "Throat and gullet"],
   ["snaptrap-gul-sacs", "Gullet side chambers in the folds (peristalsis)", [["shut", "Drawn shut on her"], ["open", "Open beside her (v40.81)"]], "Throat and gullet"],
