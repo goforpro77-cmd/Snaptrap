@@ -174,13 +174,13 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 **Empty** runs a design without her. **Inside** puts the lens in there with her. **Copy settings** gives one line that says exactly what is on screen.
 
-**Flatten** sets how far she gives. At 0 the wall bulges around her; at 1 whatever part of her the muscle is on is pressed flat: legs straight and together, arms folded tight to her chest, shoulders rolled in, ears pushed together. Her skull hardly gives. While her arms or legs are pressed she loses her grip, so **Her strength** counts for much less than it did. Gullets and sphincters only. In a tube, **squeezing harder holds her where she is**; it does not push her down faster. What sends her down is slime, a wider opening, or her getting tired. The acid never comes above her shins.
+**Flatten** sets how far she gives. At 0 the wall bulges around her; at 1 whatever part of her the muscle is on is pressed flat: legs straight and together, arms folded tight to her chest, shoulders rolled in, ears pushed together. Her skull hardly gives. While her arms or legs are pressed she loses her grip, so **Her strength** counts for much less than it did. Gullets and sphincters only. A thin wave squeezed hard mostly holds her where she is; a wide one has a real hold on her and hauls her down with it. The acid never comes above her shins.
 
 ### Wave gullet
 
-**What makes it read:** rings of muscle travel down the tube, one about every two seconds. When one crosses her it closes her up: legs straight and together, arms flat to her chest, ears pressed together. Between rings she gets her knees and hands out again. About 2 m in 15 s.
+**What makes it read:** rings of muscle travel down the tube, broad enough to close on about a third of her. When one crosses her it closes her up: legs straight and together, arms flat to her chest, ears pressed together. Between rings she gets her knees and hands out again. At the bottom by about 10 s.
 
-**Try:** squeeze 1.5: the ring stops her instead, at 0.2 m. Slime 0.5 does the same. In a tube, **squeezing harder holds her where she is**; it does not push her down faster. What sends her down is slime, a wider opening, or her getting tired.
+**Try:** wave width 0.3 with squeeze 1.5: a thin ring that nearly stops her. Wave width 3: one long squeeze over all of her. A thin wave squeezed hard mostly holds her where she is; a wide one has a real hold on her and hauls her down with it.
 
 **For the film:** the closest to a real swallow, and the easiest to cut to a heartbeat.
 
@@ -190,7 +190,7 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 **What makes it read:** horny barbs all point down, like a sea turtle's throat. They lie flat while she slides and stand up when she climbs, so ground she loses stays lost. The closing ring takes her to the bottom in about 6 s.
 
-**Try:** the Inside view: this one is built for it. Hardly any setting stops her; slime 0.5 still lets her down 2 m.
+**Try:** the Inside view: this one is built for it. Hardly any setting stops her.
 
 **For the film:** it says 'one way only' without a word. The barbs catch and scrape; they never pierce.
 
@@ -198,9 +198,9 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Corkscrew gullet
 
-**What makes it read:** one thick fold winds down the tube and turns while a ring closes over it, so she is pressed flat and walked down like a screw. About 1.9 m.
+**What makes it read:** one thick fold winds down the tube and turns while a ring closes over it, so she is pressed flat and walked down like a screw. At the bottom by about 12 s.
 
-**Try:** squeeze 0.6 to let her slip past the fold; wall stiffness 2.2 to hold her at 0.8 m.
+**Try:** squeeze 0.6 to let her slip past the fold: down in 4 s. Wave width 3 for a fold with no way round it.
 
 **For the film:** the most alien of the three, and it gives a reason for her to face the lens and then turn away.
 
@@ -278,7 +278,7 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Hand over hand
 
-**What makes it read:** clamps take turns like two hands on a rope. One shuts and folds up whatever part of her it has, carries her down, lets go and goes back for more. At the bottom by about 7 s.
+**What makes it read:** clamps take turns like two hands on a rope. One shuts and folds up whatever part of her it has, carries her down, lets go and goes back for more. At the bottom by about 11 s.
 
 **What moves her:** the wall itself travels while it grips, so her handholds go down with it. Climbing hard barely helps.
 
@@ -290,7 +290,7 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Feeler carpet
 
-**What makes it read:** the whole lining is soft feelers that stroke down fast and bend back slowly, with a closing ring behind them. She rides down at a steady pace, at the bottom by about 9 s.
+**What makes it read:** the whole lining is soft feelers that stroke down fast and bend back slowly, with a closing ring behind them. She rides down at a steady pace, at the bottom by about 7 s.
 
 **What moves her:** a constant drift of the wall under her, plus the ring.
 
@@ -326,11 +326,11 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Gristle hoops
 
-**What makes it read:** stiff rings every 27 cm with soft wall between. Each one cinches the part of her it is on, then lets it through. At the bottom by about 12 s.
+**What makes it read:** stiff rings every 27 cm with soft wall between. Each one cinches the part of her it is on, then lets it through. At the bottom by about 7 s.
 
 **What moves her:** the rings are hard edges she can hold on to between squeezes.
 
-**Try:** squeeze 1.5 or opening 0.8: stuck in the first ones.
+**Try:** squeeze 1.5 or opening 0.8: she takes twice as long.
 
 **For the film:** a ladder she could plausibly climb. Good if you want her to nearly get out.
 
@@ -338,11 +338,11 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Slime chute
 
-**What makes it read:** a slick tube with gentle bulges and a light closing ring. The smoothest and nearly the fastest way down, at the bottom by about 8 s.
+**What makes it read:** a slick tube with gentle bulges and a light closing ring. The smoothest and nearly the fastest way down, at the bottom by about 6 s.
 
 **What moves her:** gravity and slime, with a light ring to keep her folded.
 
-**Try:** opening 0.8 and she wedges at 0.2 m.
+**Try:** opening 0.8: a tight fit, and more than twice as slow.
 
 **For the film:** the calm one: use it between two harder shots.
 
@@ -350,11 +350,11 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Pouches
 
-**What makes it read:** a string of chambers with a tight neck between each. She has room to move, then the neck below opens and she is fed into the next. About 1.9 m.
+**What makes it read:** a string of chambers with a tight neck between each. She has room to move, then the neck below opens and she is fed into the next. At the bottom by about 12 s.
 
 **What moves her:** necks opening on their own clocks; she waits in the pouch until one lets her through.
 
-**Try:** squeeze 1.5: the first neck never lets her through. Wall stiffness 2.2: half a metre.
+**Try:** wave width 3 for long necks and hardly any pouch; 0.3 for thin pinches and room between.
 
 **For the film:** gives you pauses for acting. The pouch closing over her head is a shot.
 
@@ -362,11 +362,11 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Flat press
 
-**What makes it read:** the tube is a flat slit that slowly twists on the way down and presses from two sides, with a ring closing over that. At the bottom by about 7 s.
+**What makes it read:** the tube is a flat slit that slowly twists on the way down and presses from two sides, with a ring closing over that. At the bottom by about 8 s.
 
 **What moves her:** front-and-back pressure with open space at the sides, plus the twist.
 
-**Try:** squeeze 1.5 or opening 0.8: pinned where she starts.
+**Try:** squeeze 1.5 or opening 0.8: nearly twice as slow.
 
 **For the film:** reads as claustrophobic straight away, and the wide side leaves her face and hands clear to the camera.
 
@@ -374,11 +374,11 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Knuckles
 
-**What makes it read:** blunt lumps of muscle punch in and out all over, each on its own clock, so she is knocked side to side on the way. About 1.9 m.
+**What makes it read:** blunt lumps of muscle punch in and out all over, each on its own clock, so she is knocked side to side on the way. At the bottom by about 11 s.
 
 **What moves her:** many small uneven shoves, with a ring closing over them.
 
-**Try:** tempo 1.7 for a beating; wall stiffness 2.2 and the knocks hold her at 0.6 m.
+**Try:** tempo 1.7 for a beating. Wave width 0.3 leaves mostly the knocks.
 
 **For the film:** the roughest ride. Good for a creature that is angry, or chewing with its throat.
 
@@ -386,11 +386,11 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 
 ### Gag reflex
 
-**What makes it read:** it swallows her, chokes on her, and heaves her back up, over and over. She is flattened going down and again coming up. She reaches the bottom by about 5 s, and later heaves lift her only a little.
+**What makes it read:** it swallows her, chokes on her, and heaves her back up, over and over. She is flattened going down and again coming up. She reaches the bottom by about 6 s, and later heaves lift her only a little.
 
 **What moves her:** the swallow runs backwards for about a second and a half in every five and a half.
 
-**Try:** opening 0.8: she ends slightly above where she started. That is your spit-out.
+**Try:** opening 0.8: the heaves show more, and she is slower to go down.
 
 **For the film:** the only one that sends her back up. It pairs with her fighting, or jamming something in it.
 
