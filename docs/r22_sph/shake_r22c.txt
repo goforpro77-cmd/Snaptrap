@@ -1,0 +1,14 @@
+ps1      thr entry  | base   29.2  9.6/16.6 | m7   18.5  5.9/ 9.1 | vI   16.3  4.3/ 8.0
+ps1      thr hold   | base   20.6  7.8/10.6 | m7   18.3  5.8/ 8.3 | vI    8.0  4.6/ 6.7
+ps1      thr exit   | base  123.9  8.9/13.3 | m7   66.0  7.4/10.4 | vI   69.5  7.4/10.4
+ps1      car pre    | base   15.0  3.6/ 9.6 | m7   10.7  1.8/ 5.4 | vI    3.3  1.2/ 4.2
+ps1      car entry  | base   23.4  9.5/16.2 | m7   16.8  4.5/ 7.3 | vI    7.2  3.9/ 5.6
+ps1      car hold   | base   25.9  7.1/11.3 | m7   19.1  5.3/ 8.6 | vI    7.8  4.1/ 5.5
+ps1      car exit   | base   70.3 10.2/17.3 | m7  124.9  9.0/12.5 | vI  130.1  7.8/10.2
+detailed thr entry  | base    8.5  3.7/ 6.9 | m7   16.1  5.9/10.7 | vI    9.3  3.7/ 6.4
+detailed thr hold   | base    4.9  3.7/ 5.3 | m7   17.1  4.8/ 9.7 | vI    5.2  3.2/ 5.3
+detailed thr exit   | base   62.3  4.4/ 7.4 | m7   61.2  5.9/10.4 | vI   63.9  5.9/ 8.9
+detailed car pre    | base    1.3  1.8/ 3.6 | m7    8.1  1.8/ 5.4 | vI    2.5  1.2/ 4.2
+detailed car entry  | base    5.3  3.4/ 5.6 | m7   16.5  4.5/ 7.8 | vI    5.6  3.4/ 5.6
+detailed car hold   | base    4.8  3.5/ 4.7 | m7   18.9  5.3/ 9.0 | vI    4.6  3.0/ 4.6
+detailed car exit   | base   10.6  4.8/ 7.2 | m7  122.5  7.2/10.8 | vI  129.1  6.0/ 9.0

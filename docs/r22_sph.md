@@ -113,3 +113,18 @@ The decomposition (tools/sph22_passage.js now also gives the radial / axial part
 - The muscle's own state, at points on her: median 1 mm/frame; its p99 (about 40) is the opening rate (1.6 m/s) at frames where her section at a row grows, which it must follow to stay out of her.
 - Camera cuts at 30.737, 31.137, 31.562 and 68.75 (the follow lens jumps 0.7-4.2 m): the throat-exit spikes, and her pose jumping 18 cm at 31.13, are at a cut.
 - The cardia at 68.45-68.85: her trunk comes back up through the lip (her upstream end +7 to +16 cm), so the latch (trunk through) does not hold; the rim stays round her trunk.
+
+## Round 22c: shake (reversals), the fix, and the softer chew (toggle)
+
+The parent: speed isn't jitter (the chew's sweep is intended); measure SHAKE: per rim vertex, the radial second difference and the flips of its radial velocity per second, camera cuts left out (tools/sph22_shake.js). Target in hold: reversal p99 ≤ 6 mm, ≤ 4 flips/s.
+
+Found: the muscle's "never inside her" floor shook it. It took her widest point over a ±2.7 cm slice of her sparse drawn points, called the guarded rim inside her where it was not, and flickered with those points, kicking the rim out each frame (instrumented: most reversals > 8 mm had the floor active). With the muscle passing its target straight through, the shake was dev's. Fix: no floor (clamp18's guard before the muscle keeps the rim off her); a row counts as touching her within ±3 cm of its height (a row the chew slides along her does not flip between hugging her and pursing); the closing spring damped 0.85; the lens zone narrowed to 0.85-1.15 x LOBE_LENS.
+
+Reversal p99 (mm) and flips/s p50/p95, dev / merged muscle / now (shake_r22c.txt):
+- detailed hold: throat 4.9 / 17.1 / 5.2, cardia 4.8 / 18.9 / 4.6; flips 3.7 / 4.8 / 3.2 and 3.5 / 5.3 / 3.0 (met)
+- ps1 hold: throat 20.6 / 18.3 / 8.0, cardia 25.9 / 19.1 / 7.8; flips 7.8 / 5.8 / 4.6 and 7.1 / 5.3 / 4.1 (better than dev, over 6 mm)
+- exits stay high (throat 64-70: camera cuts the tool does not catch at 31.13; cardia 130: her drop, routed to lab18)
+
+Softer chew (localStorage `snaptrap-chewsoft`, default off; Run setup row): the lip's drag and the slam's quiver along the tube travel half as far while she is in the ring, eased in and out. Clip for the user: r22_sph/r22c_chewsoft_throat_24.4_31.4.mp4 (film lens, real speed, slam | softer).
+
+Gates (build of this commit): still_ab ps1 with snaptrap-sphmuscle off (chewsoft default off) 0.000% at 24.3, 25.2, 28, 30.9, 31.2, 55.5, 58, 62, 66, 68.6, 69.5; seek_test OK both models; clip_check 54.4-70 0 steps, 23.5-32 the dev funnel/braid step at 23.55 only.
