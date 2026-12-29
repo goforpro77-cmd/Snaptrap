@@ -15921,7 +15921,7 @@ const PERI_VIS = PV_MODE !== "classic", PV_BOLD = PV_MODE === "bold";
    (PERI_VR m/s past her, never periRel's speed-up away from her: through the empty tube they swept a vertex shut and open in 3 frames, 53.9). */
 const PV_A = PV_BOLD ? 0.12 : 0.07, PV_DB = PV_BOLD ? 0.34 : 0.3, PV_SB = PV_BOLD ? 0.15 : 0.13, PV_SP = PV_BOLD ? 0.13 : 0.11, PV_PIN = 0.9, PV_HER = 1.0, PV_MG = 0.012, PV_TS = 0.12, PV_T = { t: null },
   PV_RUN = 7.5, PV_SHUT = 0.05, PV_REL = 0.04;
-let PV_X = null, PV_V = null, PV_RQ = null, PV_BG = null;
+let PV_X = null, PV_V = null, PV_RQ = null, PV_BG = null, PV_H = null;
 /* (parent, the user: "start on the coil shot wall"; localStorage snaptrap-peri-hold = on (default) | off) between crests, where no clamp holds
    the wall (the coil, ~42-45 s: it stood 30 cm off her), the wall on her own stretch is marched in to her drawn body like a crest's pinch
    and rests PV_REL off it: on her all the way down, the crests still the only thing that closes the last of it. Where a clamp already has
@@ -15938,7 +15938,7 @@ function periVisCrests(t) { const L = _pvC; L.length = 0; const on = pvOn(t); _p
     const d = on * sst((r + b0) / 0.4) * (1 - sst((r - g0 + 0.6) / 0.6)); if (d <= 1e-4) return; if (ms !== ms) ms = periMs(t); L.push(ms + r, d, PV_BOLD ? 1 : x); };
   for (const tc of PERI_TC) add(tc, 0); for (const tc of PERI_VTC) add(tc, 1); return L; }
 function periVis(t, rows, cols, base, iR, WS, GC, GT) { const C = periVisCrests(t), dt = t - PV_T.t, fr = PV_T.t === null || !(dt >= 0 && dt <= 0.1); PV_T.t = t; if (!C.length) { if (PV_X) PV_X.fill(0); return; } const hm = herM(t);
-  if (!PV_X || PV_X.length !== rows * cols) { PV_X = new Float32Array(rows * cols); PV_V = new Float32Array(rows * cols); PV_RQ = new Float32Array(rows); PV_BG = new Float32Array(rows); }
+  if (!PV_X || PV_X.length !== rows * cols) { PV_X = new Float32Array(rows * cols); PV_V = new Float32Array(rows * cols); PV_RQ = new Float32Array(rows); PV_BG = new Float32Array(rows); PV_H = new Float32Array(rows * cols); }
   for (let i = 1; i < rows - 1; i++) { const um = i / (rows - 1) * GUL_LEN, dh = Math.abs(um - hm - 0.1), wh = 1 - sm(PV_HER, PV_HER + 0.35, dh), we = PV_BOLD ? sm(0.15, 0.55, um) * (1 - sm(GUL_LEN - 0.7, GUL_LEN - 0.3, um)) : wh;   // (bold: the whole tube, not its welds)
     PV_RQ[i] = PV_BG[i] = 0; if (we <= 0) { PV_X.fill(0, i * cols, (i + 1) * cols); continue; }
     let bu = 0, pn = 0; for (let c = 0; c < C.length; c += 3) { const d = um - C[c], de = C[c + 1]; bu = Math.max(bu, de * (Math.exp(-(((d - PV_DB) / PV_SB) ** 2)) + Math.exp(-(((d + PV_DB) / PV_SB) ** 2)))); if (C[c + 2]) pn = Math.max(pn, de * Math.exp(-((d / PV_SP) ** 2))); }
@@ -15953,8 +15953,9 @@ function periVis(t, rows, cols, base, iR, WS, GC, GT) { const C = periVisCrests(
           if (lo < hi) for (let it = 0; it < 6; it++) { const m = (lo + hi) / 2; if (sd(m) >= mg) hi = m; else lo = m; } }   //  closing a spoke that started clear of her went through them, 43.7))
         const vi = i * cols + j; if (fr || !(PV_X[vi] > 0)) { PV_X[vi] = hi; PV_V[vi] = 0; } else if (dt > 0) { const w = 2 / PV_TS, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = PV_X[vi] - hi, k = (PV_V[vi] + w * c) * dt; PV_V[vi] = (PV_V[vi] - w * k) * e; PV_X[vi] = hi + (c + k) * e; }
         if (PV_X[vi] > hi) hi = PV_X[vi];   // (its contact, critically damped ~PV_TS, and never in past this frame's: the first contact jumping from limb to limb shook it, 43-45 s)
-        if (hold > 0) r = lerp(r, Math.min(r0, hi + PV_REL), hold); r = lerp(r, Math.min(r0, hi), pn); }
-      else if (PV_X) PV_X[i * cols + j] = 0;
+        if (hold > 0) { let h = PV_H[vi]; if (fr || !(h > 0)) h = hi; else if (dt > 0) h += (hi - h) * (1 - Math.exp(-dt / 0.3)); PV_H[vi] = h;   /* (its rest, eased over 0.3 s: her raised arm moving the first contact from spoke to spoke shook the wall (p99 6.3); the 4 cm of slack takes it, and it is never nearer than this frame's contact) */
+          r = lerp(r, Math.min(r0, Math.max(h + PV_REL, hi + PV_MG)), hold); } r = lerp(r, Math.min(r0, hi), pn); }
+      else if (PV_X) { PV_X[i * cols + j] = 0; PV_H[i * cols + j] = 0; }
       if (psh > 0) r = lerp(r, Math.max(PV_SHUT, Math.min(r, PV_SHUT + 0 * r)), psh);   // (the empty tube: the crest shuts it)
       r += PV_A * bu + (PV_HOLD && near ? 0 : PV_REL * rel);
       const f = r / (r0 || 1e-6); WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
