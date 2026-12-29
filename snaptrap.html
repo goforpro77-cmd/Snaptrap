@@ -12495,8 +12495,17 @@ function burnMouth(F, t) { if (!BURNMOUTH || !(BURN_X > 0)) return; const b = t 
   F.snarl = lerp(F.snarl, Math.max(F.snarl, 0.45), k); F.mouthSmile = lerp(F.mouthSmile, Math.min(F.mouthSmile, -0.6), k); if (F.pout !== undefined) F.pout = lerp(F.pout, 0, k);
   if (op > 0) { const w = k * op; F.lidL = lerp(F.lidL, Math.min(F.lidL, 0.06), w); F.lidR = lerp(F.lidR, Math.min(F.lidR, 0.06), w); F.squint = lerp(F.squint, Math.min(F.squint, 0.15), w); F.blink = lerp(F.blink, 0, w);
     F.eyeY = lerp(F.eyeY, Math.max(F.eyeY, -0.4), w); F.pupil = lerp(F.pupil, Math.min(F.pupil, 0.25), w); F.browSad = lerp(F.browSad, Math.max(F.browSad, 0.9), w); F.browL = lerp(F.browL, Math.max(F.browL, 0.7), w); F.browR = lerp(F.browR, Math.max(F.browR, 0.7), w); } }
+/* end20 (the parent: "you own her face in the last act now"): in the near brush her mouth on the detailed head was a small open upturned
+   shape at 112.8 .. 113.2, close to a faint smile (the disgust mix: jaw 0.24, mouth wide 0.8, the lip lifted). A final clamp, as burnMouth
+   is, through the brush's hold: lips pressed shut and thin, the corners dragged down, nose wrinkled, brows knit, eyes narrowed on it. The
+   wide-mouthed horror as it comes in (before the brush) is left. Each entry of E20M: [from, to (s from T_EVS0), ease in, ease out] */
+let E20M = null;   // (built on first use: EVS is 12dz's, read after this file)
+function end20Mouth(F, t) { if (!END20 || !EVS_ON) return; if (!E20M) E20M = [[EVS.brush - 0.3, EVS.bOut + 0.3, 0.3, 0.4]]; const u = t - T_EVS0; let k = 0; for (const [a, b, i, o] of E20M) k = Math.max(k, sm(a, a + i, u) * (1 - sm(b, b + o, u))); if (k <= 0) return;
+  F.jaw = lerp(F.jaw, Math.min(F.jaw, 0.04), k); F.teeth = lerp(F.teeth, Math.min(F.teeth, 0.05), k); F.mouthWide = lerp(F.mouthWide, 0.3, k); F.mouthSmile = lerp(F.mouthSmile, Math.min(F.mouthSmile, -0.85), k);
+  F.snarl = lerp(F.snarl, Math.min(F.snarl, 0.35), k); if (F.pout !== undefined) F.pout = lerp(F.pout, 0.25, k); F.nose = lerp(F.nose, Math.max(F.nose, 1), k); F.browKnit = lerp(F.browKnit, Math.max(F.browKnit, 1), k);
+  F.squint = lerp(F.squint, Math.max(F.squint, 0.7), k); if (F.speak !== undefined) F.speak = lerp(F.speak, 0, k); }
 function faceStep(P, t) {
-  const F = updateFace(P, t), main = secIsMain(t); burnMouth(F, t);
+  const F = updateFace(P, t), main = secIsMain(t); burnMouth(F, t); end20Mouth(F, t);
   if (FACE20 && F20.o && F20.o.rec > 0.002) { R.head.rotateX(F20.hk[0] * F20.o.rec); R.head.rotateY(F20.hk[1] * F20.o.rec * F20.o.sd); }   // (batch 5: her head drawn back and further off from the thing on her cheek)
   const eb = F.earsBack, eu = F.earsUp;
   // (round 20, face20: a prick (earL / earR > 0) lifts that ear off flat, so the ears can act while they are pinned)

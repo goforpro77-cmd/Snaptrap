@@ -573,3 +573,15 @@ Seen on the way: with `snaptrap-end20` off this close shot's lens sits inside he
 **113.79, the head's 21 degrees in a shot's first two frames:** her head follows B's mouth as it whips back past her (lab18's pinned look, 10b: the target crosses behind her). With end20 off it is a single-frame flip of the look's sign (headY -0.93 to +1.05 at 113.775); with it on it is a swing of 42 degrees over about 0.12 s that ends two frames after the cut. A fast look, not a pop; left as it is.
 
 Gates: seek_test OK both. still_ab end20 off 0.000 % at 115.3, 115.6. bone_turn 113 .. 117: 0 off cuts, both. clip_check 113 .. 117: 0 bad steps, both.
+
+## Batch 33: her mouth in the near brush is pressed shut, corners down (her face in the last act is mine now)
+
+Played on the detailed model at double size (the parent's finding in v41.10): at 112.8 and 113.2 her mouth was a small open shape with the upper lip lifted, close to a faint smile (the disgust mix: jaw 0.24, mouth wide 0.8, lip lifted, plus two gags that open it further).
+Fix (11c end20Mouth, a final clamp after every layer, as burnMouth is; under end20): from 0.3 s before the brush to 0.3 s after B's mouth leaves, lips pressed shut and thin (jaw at most 0.04, no teeth), corners down (at most -0.85), nose wrinkled, brows knit, eyes narrowed. Her wide-mouthed horror as it comes in, before the brush, is left.
+After (`b33_near-brush-mouth_detailed_played_dev-top_new-bottom.png`): 112.4, 112.8, 113.2 a thin downturned line on the detailed head; a closed frown on ps1.
+
+Seen, not mine: at 111.8 from this lens B's head and proboscis pass in front of her face and cover it, on dev as well (acid18's placement of the brush against the close lens).
+A mistake caught before it was committed: the clamp's table read EVS at load, and EVS is defined in a later file; the page did not start. It is built on first use now; seek_test OK on both models after.
+
+Gates: seek_test OK both. still_ab end20 off 0.000 % at 112.4, 112.8, 113.2. No bones or travel changed.
+Hooks outside my files: 11c_face.js (end20Mouth and its call in faceStep).
