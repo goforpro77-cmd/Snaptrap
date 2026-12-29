@@ -13,8 +13,16 @@ const girlParts = () => girlParts.c || (girlParts.c = (() => { const tex = {}; f
     const mat = m.mat === 'mouth' ? new THREE.MeshBasicMaterial({ ...p, color: s2l(0x3a0a0e) }) : m.type === 'MeshBasicMaterial' ? new THREE.MeshBasicMaterial(p) : new THREE.MeshPhongMaterial({ ...p, shininess: m.mat === 'eye' || m.mat === 'lens' ? 90 : wet ? 38 : 14, specular: m.mat === 'eye' || m.mat === 'lens' || m.mat === 'metal' ? 0x4a4640 : wet ? 0x12100d : 0x060505 }); pressMat(mat); return { g, mat, head: !!m.head }; }); })());
 /* the squeeze on her surface: at each height, how far out she reaches (M) and how much of that the wall leaves her (k). The rim goes to k M, the middle
    hardly moves, and nothing passes through anything on the way. Used by the gullets (gut.js); off everywhere else */
-const PRN = 64, PRESS = { uPk: { value: Array.from({ length: PRN }, () => new THREE.Vector2(1, 1)) }, uPt: { value: new THREE.Vector3(0, 1, 0) } };
-const pressMat = (m) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, PRESS); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec2 uPk[${PRN}]; uniform vec3 uPt;`).replace('#include <project_vertex>', `if (uPt.z > 0.5) { float pu = clamp((uPt.x - transformed.y) / uPt.y, 0.0, ${PRN - 1}.0 - 0.001); int pi = int(pu); vec2 pk = mix(uPk[pi], uPk[pi + 1], pu - float(pi)); float ps = 1.0 - min(1.0, length(transformed.xz) / pk.y); transformed.xz *= pk.x + (1.0 - pk.x) * ps * ps; }\n#include <project_vertex>`); }; m.customProgramCacheKey = () => 'press'; return m; };
+const PRN = 64, PRESS = { uPk: { value: Array.from({ length: PRN }, () => new THREE.Vector3(1, 1, 9)) }, uPt: { value: new THREE.Vector3(0, 1, 0) } };
+const pressMat = (m) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, PRESS); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 uPk[${PRN}]; uniform vec3 uPt;`).replace('#include <project_vertex>', `if (uPt.z > 0.5) { float pu = clamp((uPt.x - transformed.y) / uPt.y, 0.0, ${PRN - 1}.0 - 0.001); int pi = int(pu); vec3 pk = mix(uPk[pi], uPk[pi + 1], pu - float(pi)); float ps = 1.0 - min(1.0, length(transformed.xz) / pk.y); transformed.xz *= pk.x + (1.0 - pk.x) * ps * ps;
+      #ifdef USE_SKINNING
+      vec4 eb = step(67.5, skinIndex) * step(skinIndex, vec4(71.5)); float ear = dot(eb, skinWeight) / max(1e-4, dot(vec4(1.0), skinWeight));
+      float bent = 0.0; if (ear > 0.01) for (int it = 0; it < 2; it++) { float eu = clamp((uPt.x - transformed.y) / uPt.y, 0.0, ${PRN - 1}.0 - 0.001); int ei = int(eu); float ew = mix(uPk[ei].z, uPk[ei + 1].z, eu - float(ei)), ea = max(0.004, ew - 0.022), er = length(transformed.xz); if (er > ea) { float en = ea + 0.018 * (1.0 - exp((ea - er) / 0.04)); transformed.xz *= mix(1.0, en / er, ear); bent += ear * (er - en); transformed.y += ear * 0.8 * (er - en) * smoothstep(0.04, 0.1, ew) * (it == 0 ? 1.0 : 0.0); } }
+      #ifdef PHONG
+      if (bent > 0.0) vNormal = normalize(mix(vNormal, normalize(normalMatrix * vec3(0.0, 1.0, 0.0)), 0.75 * smoothstep(0.0, 0.05, bent)));     // (a folded ear lies flat, so it catches the light from above)
+      #endif
+      #endif
+      }\n#include <project_vertex>`); }; m.customProgramCacheKey = () => 'press'; return m; };
 const EXN = Object.keys((GIRL || { expr: {} }).expr);
 class Girl {
   constructor(cr) { this.cr = cr; this.s = cr.alloc(48); this.g = new THREE.Group(); cr.grp.add(this.g); const B = this.B = GIRL.bones.map((d) => { const b = new THREE.Bone(); b.position.fromArray(d.b); b.quaternion.fromArray(d.b, 3); b.name = d.n; return b; });
