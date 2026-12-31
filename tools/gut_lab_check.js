@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'), path = require('path');
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 300, height: 200 } }); let bad = 0;
   p.on('pageerror', (e) => { bad++; console.log('ERR', e.message); }); await p.addInitScript(() => { window.TNC_HEADLESS = 1; }); await p.goto('file://' + path.resolve(__dirname, '../docs/tentacle_concepts.html'));
-  const all = ['gwave', 'gbarb', 'gcork', 'gfist', 'gcilia', 'gsuck', 'gsock', 'ghoop', 'gchute', 'gcrop', 'gslit', 'gknob', 'ggag', 'gwring', 'gsnake', 'sring', 'siris', 'steeth', 'slock', 'mchurn', 'mmill', 'mcomb'], only = process.argv.slice(2);
+  const all = ['gwave', 'gbarb', 'gcork', 'gfist', 'gcilia', 'gsuck', 'gsock', 'ghoop', 'gchute', 'gcrop', 'gslit', 'gknob', 'ggag', 'gwring', 'gsnake', 'gcoil', 'gslam', 'gslab', 'gribs', 'sthree', 'sslot', 'sring', 'siris', 'steeth', 'slock', 'mchurn', 'mbash', 'mmill', 'mcomb'], only = process.argv.slice(2);
   for (const k of only.length ? only : all) { const r = await p.evaluate((k) => { TNC.setTarget(true); TNC.setDesign(k); const C = TNC.creature(), g = C.girl, L = TNC.LAB, o = { fold: 180, poke: 0, poked: 0, pts: 0, fastest: 0, kneesOverAcid: 9 };
       const at = (x) => { TNC.setTime(x); return C.mem.slice(); }, same = (a, b) => a.every((v, i) => v === b[i]), T = 11.3; C.forget(); C.k = 1e9; for (let x = 0; x < T; x += 0.05) { TNC.setTime(x);
         const top = C.tube ? Math.min(2.45, g.P[1] + 1.62) : 2.4, bot = C.tube ? g.P[1] - 1.5 : 0, nW = C.tube ? 150 : 128, dy = (top - bot) / (nW - 1), X = g.sx, dr = C.dr;

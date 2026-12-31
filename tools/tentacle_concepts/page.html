@@ -19,7 +19,7 @@
   #scrub { width: 160px; accent-color: var(--acc); }
   #designs { flex-wrap: wrap; } #pick { display: none; font: inherit; color: var(--fg); background: var(--btnOn); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; min-height: 40px; flex: 1 1 160px; }
   #phase { min-width: 120px; color: var(--acc); font-variant-numeric: tabular-nums; }
-  #panel { position: fixed; right: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); max-height: 46vh; overflow: auto; background: #18151bf0; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; z-index: 2; }
+  #panel { position: fixed; right: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); max-height: 46vh; overflow: auto; background: #18151bf0; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
   #notes h2 { font-size: 15px; margin: 0 0 6px; }
   #notes h3 { font-size: 12px; margin: 10px 0 2px; color: var(--acc); text-transform: uppercase; letter-spacing: .06em; }
   #notes p, #notes li { margin: 0 0 4px; color: #d6cfc6; }
@@ -34,6 +34,9 @@
   [hidden] { display: none !important; } #tabs button { font-weight: 600; } #recipe { font: 12px ui-monospace, monospace; color: var(--fg); background: var(--btn); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; width: min(420px, 90vw); }
   #gauge { position: fixed; left: 12px; bottom: 32px; color: var(--fg); font: 13px ui-monospace, monospace; z-index: 2; background: #121013aa; padding: 2px 6px; border-radius: 4px; }
   #tuneG { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 10px; } #tuneG div { display: grid; grid-template-columns: 90px minmax(0,1fr) 46px; gap: 4px 10px; align-items: center; } #tuneG input { width: 100%; accent-color: var(--acc); } #tuneG span { font-variant-numeric: tabular-nums; color: var(--dim); }
+  #tuneG #labBtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } #preset { font: inherit; color: var(--fg); background: var(--btn); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; min-height: 30px; } button:disabled { opacity: .45; cursor: default; }
+  #graph { position: fixed; left: 12px; bottom: 62px; width: 280px; height: 60px; border-radius: 6px; z-index: 1; } #panel { z-index: 3; } @media (max-width: 700px) { #panel:not(.hide) ~ #graph, #panel:not(.hide) ~ #gauge, #panel:not(.hide) ~ #stats { display: none; } } body.clean #bar { background: none; pointer-events: none; } body.clean #bar > *:not(#clean), body.clean #panel, body.clean #graph, body.clean #gauge, body.clean #stats { display: none; } #clean { pointer-events: auto; } body.clean #clean { opacity: .35; } @media (max-width: 700px) { #bar h1 { display: none; } #bar { gap: 5px 6px; padding: 6px 8px; } #bar button { padding: 5px 8px; min-height: 36px; font-size: 13px; } }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }
   @media (pointer: coarse) { button { min-height: 40px; } }
 @media (max-width: 700px) { #designs { display: none; } #pick { display: block; } }
 </style>
@@ -46,19 +49,23 @@
   <div class="grp" id="designs" role="group" aria-label="Design"></div><select id="pick" aria-label="Design"></select>
   <div class="grp" id="target" role="group" aria-label="Target"><button id="tB" class="on" aria-pressed="true">Bone</button><button id="tH" aria-pressed="false">Explorer</button></div>
   <div class="grp" id="who" role="group" aria-label="Contents" hidden><button id="wIn" class="on" aria-pressed="true">With her</button><button id="wOut" aria-pressed="false">Empty</button></div>
-  <div class="grp" id="lens" role="group" aria-label="View" hidden><button id="vCut" class="on" aria-pressed="true">Cutaway</button><button id="vIn" aria-pressed="false">Inside</button><button id="vTop" aria-pressed="false">Top</button><button id="vBot" aria-pressed="false">Bottom</button></div>
-  <div class="grp" role="group" aria-label="Lighting"><button id="litS" class="on">Stomach-lit</button><button id="litL">Lit</button></div>
+  <div class="grp" id="lens" role="group" aria-label="View" hidden><button id="vCut" class="on" aria-pressed="true">Cutaway</button><button id="vIn" aria-pressed="false">Inside</button><button id="vTop" aria-pressed="false">Top</button><button id="vBot" aria-pressed="false">Bottom</button><button id="vDir" aria-pressed="false">Cuts</button></div>
+  <div class="grp" role="group" aria-label="Lighting"><button id="litS" class="on">Stomach-lit</button><button id="litL">Lit</button><button id="litP">Headlamp</button></div>
   <div class="grp"><button id="play" aria-label="Play or pause">Pause</button><button id="spd">1×</button></div>
   <input id="scrub" type="range" min="0" max="8" step="0.01" value="0" aria-label="Cycle time">
   <span id="phase"></span>
   <button id="again">Restart</button>
   <button id="poke">Poke</button>
+  <button id="fight">Fight back</button>
+  <button id="run">Whole way down</button>
+  <button id="snd" aria-pressed="false">Sound</button>
   <button id="copy">Copy settings</button><input id="recipe" readonly hidden aria-label="Settings to paste">
   <button id="noteBtn">Notes and tuning</button>
+  <button id="clean">Hide controls</button>
   <span id="hint">drag: orbit · wheel / pinch: zoom · right-drag / two fingers: pan</span>
 </div>
-<div id="panel"><div id="tune"><label for="stiff">Muscle</label><input id="stiff" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="stiffV">1.00×</span><label for="grav">Weight</label><input id="grav" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="gravV">1.00×</span><label for="damp">Damping</label><input id="damp" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="dampV">1.00×</span><button id="resetT">Reset</button></div><div id="tuneG" hidden><button id="resetG">Reset</button></div><div id="notes"></div></div>
-<div id="gauge" hidden></div><div id="stats"></div>
+<div id="panel"><div id="tune"><label for="stiff">Muscle</label><input id="stiff" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="stiffV">1.00×</span><label for="grav">Weight</label><input id="grav" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="gravV">1.00×</span><label for="damp">Damping</label><input id="damp" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="dampV">1.00×</span><button id="resetT">Reset</button></div><div id="tuneG" hidden><div id="labBtns"><select id="preset" aria-label="Presets"></select><button id="mix">Surprise me</button><button id="keepA">Keep this one</button><button id="swapA" disabled>Swap with kept</button><button id="resetG">Reset</button></div></div><div id="notes"></div></div>
+<div id="fade"></div><canvas id="graph" width="560" height="120" hidden role="img" aria-label="Squeeze and depth over this cycle, with the run before it behind"></canvas><div id="gauge" hidden></div><div id="stats"></div>
 <script>/*THREE*/</script>
 <script>/*SRC*/</script>
 </body>

@@ -166,6 +166,8 @@ She is her film model, standing in the pool with one arm up. Her elbow is a hing
 
 ## The gut lab: gullets, sphincters, stomachs
 
+**Fight back** (or F): half a second of everything she has. The wall flinches and she wins 20 to 30 cm in a tube; it costs a third of her strength, so each one is worth less. **Whole way down** plays this gullet, then a sphincter, then a stomach. **Cuts** edits between the cameras on a fixed shot list. **Headlamp** leaves only the light on her brow. **Sound** is made live from the pressure, the wall's movement, her sliding and her heart; no voice. The **graph** draws squeeze and depth over the cycle, with the previous run dim behind it, so one change can be compared with the last. **Keep this one**, change anything, then **Swap with kept** flips between the two. **Hide controls** (or H) leaves only the picture, for recording.
+
 Test pieces for choosing from; none of it is in the film. Source: `tools/tentacle_concepts/gut.js`; checks: `node tools/gut_lab_check.js [design ...]`.
 
 Her hips and shoulders are two weights on a rod; the wall is a lattice of springy muscle that presses on her, and that pressure holds, pushes and turns her. Her hands and boots really grip the wall and tire. How far she gets is not on a timer. In the gullets and sphincters her body gives way under it. The wall is wrapped on her actual outline and cut open on the camera's side. She has no hat in the tubes, so her face can be seen from above.
@@ -419,3 +421,87 @@ Her hips and shoulders are two weights on a rod; the wall is a lattice of spring
 **For the film:** says the creature is moving too. Match it to a shot of the outside thrashing.
 
 **Cost:** about 12.5 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+
+### Constrictor
+
+**What makes it read:** one thick coil that tightens a notch every time she lets a breath go and never gives any back, until it lets go all at once and she drops about a third of a metre. About 1.5 m in 15 s.
+
+**What moves her:** the coil's hold, then her own weight in the moment it opens.
+
+**Try:** squeeze 1.6: about half the distance, crushed most of the way. Fight back just after it lets go.
+
+**For the film:** the audience can learn the rhythm: breathe out, lose a notch.
+
+**Cost:** about 12 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Slammer
+
+**What makes it read:** hard bands that slam shut one after another, hold for a second, and drop open. About 2.5 m in 15 s.
+
+**What moves her:** friction while the bands are shut; gravity in the gaps.
+
+**Try:** tempo 1.6 for a hammering; the Top view to see the doors go one behind another.
+
+**For the film:** the most mechanical one: closer to a machine than a throat.
+
+**Cost:** about 14 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Staggered slabs
+
+**What makes it read:** thick slabs that shove in from alternating sides, so the tube turns into a zigzag. At the bottom by about 11 s.
+
+**What moves her:** sideways shoves, with a ring closing over them.
+
+**Try:** squeeze 1.6: slower, and bent harder. Empty shows the zigzag best.
+
+**For the film:** reads clearly from the side, even in silhouette.
+
+**Cost:** about 15 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+
+### Rib cage
+
+**What makes it read:** half hoops of bone from either side that close past each other like the fingers of two hands, hold her, and open. About 2 m in 15 s.
+
+**What moves her:** the clench holds her; she slides each time it opens.
+
+**Try:** wall stiffness 2.5; Headlamp and Inside.
+
+**For the film:** bone instead of muscle. It would suit something that has eaten explorers before.
+
+**Cost:** about 13 ms of CPU a frame for physics and mesh, 109k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Gauntlet
+
+**What makes it read:** three rings, one after another, out of step, so there is always one shutting on some part of her. About 2.6 m in 15 s, with the third still on her.
+
+**What moves her:** each ring passes her on in its short gape.
+
+**Try:** tempo 1.5; the Top view.
+
+**For the film:** a set piece: three chances to get out and three failures.
+
+**Cost:** about 16 ms of CPU a frame for physics and mesh, 109k triangles, 27 draws, explorer included (cloud machine, not a phone).
+
+### Turning slot
+
+**What makes it read:** a slit instead of a ring. It gapes, clamps flat, and turns a quarter before the next one. Through by about 9 s.
+
+**What moves her:** she drops when it gapes.
+
+**Try:** squeeze 1.6; the Top view, where the turn shows.
+
+**For the film:** unlike any other mouth in here, and simple enough to read in one shot.
+
+**Cost:** about 14 ms of CPU a frame for physics and mesh, 109k triangles, 30 draws, explorer included (cloud machine, not a phone).
+
+### Battering
+
+**What makes it read:** fists of muscle that punch in from a new side about every two thirds of a second. She is knocked about and shoves them off.
+
+**What moves her:** the blows on her hips and shoulders; her hands push the wall back.
+
+**Try:** tempo 1.6 for a beating, 0.5 for single heavy blows.
+
+**For the film:** a fight she can see coming, in a space where she still has her feet.
+
+**Cost:** about 14 ms of CPU a frame for physics and mesh, 114k triangles, 30 draws, explorer included (cloud machine, not a phone).
