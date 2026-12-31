@@ -131,6 +131,7 @@ function w20Flot(m, fade) { const mt = m.material; if (!mt || Array.isArray(mt) 
           "{ float w20h = vW20y - uBSpy; gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.86, 0.66, 0.4), 0.85) * (1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.035, w20h)));\n    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.075, 0.04, 0.011), 0.94 * (1.0 - exp(-max(-w20h, 0.0) * 14.0)) * uBSab); }\n  #include <dithering_fragment>"); });
       mt.needsUpdate = true; }
 const BS_HEAD = (WEAR20 ? "uniform float uBSw20; " : "") + "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
+const NK_SMEAR = (() => { try { return localStorage.getItem("snaptrap-nk-smear") !== "off"; } catch (e) { return true; } })();
 const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
   const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
   if (!d || !d.get || !k || !k.get) { chainShader(m, key, patch); m.needsUpdate = true; return; }
@@ -162,6 +163,17 @@ if (BOLD_STO) {
     Object.assign(sh.uniforms, BSU);
     sh.fragmentShader = BS_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>", BS_WALL + "#include <aomap_fragment>").replace(BS_OUT, BS_OUT + BS_HAZE);
   });
+  /* (parent, the user's note 8, 72.19 s: "these parts of the wall are randomly spiky for some reason?"; localStorage snaptrap-nk-smear = on (default) | off)
+     where the chamber's wall is drawn out long (its neck, up to the gullet's end) its pattern was drawn out with it, into pale streaks: spikes.
+     Where the wall is stretched one way far more than the other, its pale marks are held down to the dark of the flesh round them */
+  if (NK_SMEAR) bsWrap(stomachMat, "nksmear", (sh) => { if (!sh.fragmentShader.includes("#include <dithering_fragment>")) return;
+    sh.vertexShader = "varying vec3 vNkW;\n" + sh.vertexShader.replace(/}\s*$/, "  vNkW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");
+    sh.fragmentShader = "varying vec3 vNkW;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", `{ vec3 wx = dFdx(vNkW), wy = dFdy(vNkW); vec2 ux = dFdx(vUv), uy = dFdy(vUv);
+    float g11 = dot(wx, wx), g12 = dot(wx, wy), g22 = dot(wy, wy), dt = max(1e-14, g11 * g22 - g12 * g12); vec2 a = (ux * g22 - uy * g12) / dt, b = (uy * g11 - ux * g12) / dt;
+    float m11 = a.x * ux.x + b.x * uy.x, m12 = a.x * ux.y + b.x * uy.y, m22 = a.y * ux.y + b.y * uy.y, tr = 0.5 * (m11 + m22), dd = sqrt(max(0.0, tr * tr - (m11 * m22 - m12 * m12)));
+    float lo = sqrt(max(0.0, tr - dd)), hi = sqrt(tr + dd);
+    float nk = max(1.0 - smoothstep(0.05, 0.17, lo), smoothstep(0.66, 0.78, vUv.y)); gl_FragColor.rgb = mix(gl_FragColor.rgb, min(gl_FragColor.rgb, vec3(0.075, 0.013, 0.016)), nk); }
+  #include <dithering_fragment>`); });
   // the tentacles: wet dark flesh. u: round the tentacle, the underside in the middle; v: along it (12c's uvs)
   const ps1 = TN_PS1, tex = canvasTex(ps1 ? 32 : 128, ps1 ? 64 : 256, (g, w, h) => {
     const r = rnd(1977), back = [30, 6, 8], bruise = [32, 8, 14], flank = [62, 16, 14], belly = [88, 52, 40];
