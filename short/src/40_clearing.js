@@ -183,7 +183,7 @@ void vert(out vec3 P,out vec3 N){float t=position.y;vec3 c=cn(t),T=normalize(cn(
       vs: `in vec4 iP,iQ; void vert(out vec3 P,out vec3 N){ vec3 a=iP.xyz; float x=position.x,y=position.y; if(iP.w<.5){vec3 f=cameraPosition-a;f.y=0.;f=normalize(f);vec3 r=vec3(f.z,0.,-f.x);P=a+r*x*iQ.x+vec3(0,y*iQ.y,0.);} else {vec3 ax=normalize(${v3(LD)}*vec3(1.,1.15,1.)),V=normalize(cameraPosition-(a+ax*3.)),r=normalize(cross(ax,V));P=a+ax*(y*iQ.y-.3)+r*x*iQ.x*(.55+.75*(1.-y));} N=vec3(0,1,0);vA=vec4(x,y,iP.w,iQ.w);vB=vec4(iQ.z,a);}`,
       fs: SKYF + `void surf(inout Mat m){ float x=vA.x,y=vA.y,e=1.-x*x; e*=e; float d=length(cameraPosition-vW); vec3 c; float a; if(vA.z<.5){ float n=texture(uFlesh,vec2(x*.32+vA.w*3.+uTime*.006,y*.22+vA.w)).r*.6+texture(uFlesh,vec2(x*.7-uTime*.009,y*.5+vA.w*2.)).r*.4; a=e*smoothstep(0.,.18,y)*pow(1.-y,1.4)*(.25+1.1*n)*1.7; c=skyc(normalize(vec3(vW.x-cameraPosition.x,.4,vW.z-cameraPosition.z)))*1.0; }
  else { float n=texture(uFlesh,vec2(x*.22+vA.w*5.+uTime*.004,vA.w*3.+y*.03)).r; a=e*(.35+.8*n)*smoothstep(0.,.12,y)*smoothstep(1.,.45,y)*(.85+.15*sin(uTime*.4+vA.w*40.)); c=vec3(.10,.19,.20)*uMoon; }
- m.emi=c*a*vB.x*smoothstep(.8,3.5,d); m.alpha=1.; }` }), 2); }
+ m.emi=c*a*vB.x*(vA.z<.5?smoothstep(4.5,8.5,d):smoothstep(2.6,6.,d)); m.alpha=1.; }` }), 2); }
 
   /* ---------- fireflies and spores ---------- */
   function flies() { const N = 110, a = [], b = []; for (let i = 0; i < N; i++) { const r = 1.2 + 9 * Math.sqrt(hash(i + 0.3)), t = hash(i + 7.7) * TAU; a.push(Math.sin(t) * r, 0.25 + 3.2 * Math.pow(hash(i + 3.1), 1.6), Math.cos(t) * r, hash(i + 9.9)); b.push(i < 34 ? 1 : 0, hash(i + 5.5), 0, 0); }
