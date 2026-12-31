@@ -1,0 +1,9 @@
+/* node shoot.js page.html outPrefix WxH t1,t2,... [cols] : seeks window.SNAP.seek(t), screenshots, tiles into outPrefix_sheet.png. Splits the times over 3 browsers. */
+const { chromium } = require('playwright'), { execFileSync } = require('child_process'), path = require('path');
+const [page, out, size, times, cols = '3'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), ts = times.split(',');
+(async () => { const files = ts.map((t) => `${out}_${t}.png`), J = Math.min(3, ts.length); let q = 0;
+  await Promise.all(Array.from({ length: J }, async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: w, height: h } });
+    let bad = 0; p.on('pageerror', (e) => { bad = 1; console.log('PAGEERROR', String(e.stack || e).slice(0, 900)); }); p.on('console', (m) => { if (m.type() === 'error' || /THREE/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 1800)); });
+    await p.addInitScript(() => { window.SNAP_CAPTURE = 1; }); await p.goto('file://' + path.resolve(page)); for (let k = 0; k < 300 && !bad && !(await p.evaluate(() => !!(window.SNAP && SNAP.ready))); k++) await p.waitForTimeout(100); if (bad) process.exit(2);
+    while (q < ts.length) { const i = q++; await p.evaluate((t) => window.SNAP && SNAP.seek(t), +ts[i]).catch((e) => console.log('ERR', e.message.slice(0, 500))); await p.screenshot({ path: files[i] }); } await b.close(); }));
+  const n = files.length, c = Math.min(+cols, n); execFileSync('ffmpeg', ['-v', 'error', '-y', ...files.flatMap((f) => ['-i', f]), '-filter_complex', n === 1 ? 'null' : files.map((_, i) => `[${i}]`).join('') + `xstack=inputs=${n}:fill=black:layout=` + files.map((_, i) => `${(i % c) * w}_${Math.floor(i / c) * h}`).join('|'), '-frames:v', '1', out + '_sheet.png']); console.log(out + '_sheet.png'); process.exit(0); })();

@@ -1,0 +1,5 @@
+ENG.init(document.getElementById('cv'));
+{ const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 60); ENG.size(innerWidth, innerHeight, 1); TENT.init(sc);
+window.SNAP = { ready: 1, seek(t) { ENG.U.uTime.value = t; const o = t < 1 ? 0 : t < 2 ? 0.45 : 1; TENT.hide(); TENT.set(0, { path: TENT.through([[-2.4, -.6, -1], [-1.6, .3, -.6], [-1, .9, 0], [-.5, .75, .2], [0, .4, .3]], { amp: .05, f: 2, k: 5, t }), r: .16, tip: .092, open: o, head: .85, tongue: t >= 2 ? 1 : 0, bulge: [.6, .5] });
+ TENT.set(1, { path: (u, v) => v.set(1.6 + Math.cos(u * 14) * .3 * (1 - .4 * u), -1 + u * 2, Math.sin(u * 14) * .3), r: .13, tip: .02 });
+ const a = t % 1 > .4 ? 1.7 : .55; cam.position.set(Math.sin(a) * 3.6, .8, Math.cos(a) * 3.6); cam.lookAt(0.1, .35, .3); ENG.mood({ sky: 0x4a5a90, gnd: 0x301014, ks: .35, kg: .3, fog: 0x07060c, fogD: .04, rim: 0x90b0ff, rimK: .9, rimP: 3 }); ENG.light(0, { pos: [2, 4, 3], dir: 1, color: 0xffeedd, k: 3.2 }); ENG.light(1, { pos: [-1.5, -.5, -1.5], color: 0xff3020, k: 5, range: 6 }); ENG.render(sc, cam, { at: new V3(0, 0, 0), from: new V3(2, 4, 3), r: 3 }); } }; }
