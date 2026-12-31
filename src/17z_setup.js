@@ -61,6 +61,7 @@ const SETUP_LIST = [
   ["snaptrap-ring-cut", "Sections: the ring's flesh shows where it is cut (closed on her, out to the wall)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-ring-hold", "Second sphincter: its ring is not dragged down along her as she hangs in it", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-feet-shot", "Shot: her feet come through the second ring (from below)", [["on", "On"], ["off", "Off"]], "Camera"],
+  ["snaptrap-jaw-throat", "The thing in the pool: jagged teeth, a throat, and what comes up it", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-tn-cap", "Tentacles: never drawn inside-out", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-sphmuscle", "The rings as muscle (forced open by her, snap shut behind her, dragged along)", [["on", "On"], ["off", "Off (as before)"]], "Throat and gullet"],
   ["snaptrap-chewsoft", "The rings' chew while she passes through", [["off", "Full slam sweep"], ["on", "Softer (half the sweep along the tube)"]], "Throat and gullet"],

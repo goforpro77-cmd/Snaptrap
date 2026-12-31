@@ -19385,6 +19385,10 @@ function evbPose(P, t) {
   if (H0 && P.ikL) P.ikL = Object.assign({}, P.ikL, { p: tg.lerp(H0, back) }); return P;
 }
 /* ---- the creature: built once, moved rigidly but for its jaw ---- */
+/* (parent, the user: "the jaw creature in the stomach should be creepier ... it should [have a throat], a weird, gross looking sphincter that opens
+   up and thick slimy and misshapen tentacles slowly slide out. its teeth should be more jagged and its overall design scarier";
+   localStorage snaptrap-jaw-throat = on (default) | off: off is the creature as it was) */
+const JAW22 = (() => { try { return localStorage.getItem("snaptrap-jaw-throat") !== "off"; } catch (e) { return true; } })();
 const EVC = { g: null };
 function evbBuild() {
   const ps = LOOK.ps1, NS = ps ? 11 : 26, NC = ps ? 14 : 36, hs = SPHD ? SPHD.hash : hash, nz = (x, s) => afbm(x, s);
@@ -19434,6 +19438,16 @@ float en(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       for (let k = 0; k < 5; k++) { const th = k / 5 * Math.PI * 2; pos.push(X + Math.cos(th) * rd, sg * 0.012, Z + Math.sin(th) * rd); col.push(0.09, 0.05, 0.02); }
       pos.push(X * 0.86, -sg * h, Z - 0.35 * h); col.push(0.42, 0.34, 0.2); for (let k = 0; k < 5; k++) idx.push(b + k, b + (k + 1) % 5, b + 5); }   // (each hooks back into the mouth)
     const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; };
+  // (JAW22) jagged: crooked, bladed, uneven, some of them fangs and some broken off
+  const teethJ = (sg, seed) => { const pos = [], col = [], idx = [], n = ps ? 15 : 23;
+    for (let r = 0; r < 3; r++) for (let q = 0; q < n; q++) { const f = (q + 0.5 + 0.75 * (hs(q, seed + r) - 0.5)) / n, a = f * Math.PI, s = 0.12 + 0.86 * Math.pow(Math.sin(a), 0.7), sx = f < 0.5 ? 1 : -1, w = wid(s) * [0.95, 0.76, 0.58][r];
+      const fang = r === 0 && hs(q, seed + 9) > 0.7 ? 1.6 : 1, brk = hs(q, seed + 11) > 0.85 ? 0.45 : 1, h = Math.min((0.04 + 0.12 * Math.pow(hs(q, seed + 5 + r), 1.6)) * [1, 0.76, 0.52][r] * fang * brk, 0.15), rd = 0.012 + 0.085 * h, b = pos.length / 3;
+      const X = Math.max(0, wid(s)) > 0.1 ? sx * w : Math.cos(a) * w * 2, Z = s * LEN * [0.985, 0.92, 0.84][r], yw = hs(q, seed + 13) * 6.283, cy = Math.cos(yw), sy = Math.sin(yw), kx = (hs(q, seed + 15) - 0.5) * 0.55 * h, kz = (hs(q, seed + 17) - 0.5) * 0.5 * h;
+      for (let k = 0; k < 5; k++) { const th = k / 5 * Math.PI * 2, ex = Math.cos(th) * rd * 1.4, ez = Math.sin(th) * rd * 0.6; pos.push(X + ex * cy - ez * sy, sg * 0.012, Z + ex * sy + ez * cy); col.push(0.06, 0.03, 0.012); }
+      for (let k = 0; k < 5; k++) { const th = k / 5 * Math.PI * 2, ex = Math.cos(th) * rd * 0.8, ez = Math.sin(th) * rd * 0.3; pos.push(X * 0.93 + kx + ex * cy - ez * sy, -sg * h * 0.55, Z - 0.16 * h + kz + ex * sy + ez * cy); col.push(0.27, 0.2, 0.1); }
+      pos.push(X * 0.87 - kx * 0.7, -sg * h, Z - 0.36 * h - kz * 0.6); col.push(brk < 1 ? 0.2 : 0.44, brk < 1 ? 0.13 : 0.36, brk < 1 ? 0.07 : 0.2);
+      for (let k = 0; k < 5; k++) { const k1 = (k + 1) % 5; idx.push(b + k, b + k1, b + 5 + k, b + k1, b + 5 + k1, b + 5 + k, b + 5 + k, b + 5 + k1, b + 10); } }
+    const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; };
   const gums = (sg) => { const n = ps ? 40 : 90, m = 6, pos = [], col = [], idx = [];                                                  // (a swollen, lumpy ridge the teeth stand in)
     for (let i = 0; i <= n; i++) { const a = i / n * Math.PI, sx = a < Math.PI / 2 ? 1 : -1, s0 = 0.04 + 0.945 * Math.pow(Math.sin(a), 0.7), w = Math.max(0, wid(s0)), X = w > 0.1 ? sx * w * 0.93 : Math.cos(a) * w * 2, Z = s0 * LEN * 0.975, r = 0.021 + 0.009 * Math.sin(i * 2.1) * nz(i * 0.7, 1951) + 0.006 * nz(i * 1.9, 1952);
       for (let k = 0; k < m; k++) { const th = k / m * Math.PI * 2; pos.push(X + Math.cos(th) * r * (X >= 0 ? 1 : -1), -sg * (0.004 + Math.sin(th) * r), Z + Math.cos(th) * r * 0.5); const q = 0.6 + 0.4 * nz(i * 0.9 + k, 1953); col.push(0.12 * q, 0.02 * q, 0.022 * q); } }
@@ -19441,7 +19455,7 @@ float en(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; };
   const g = new THREE.Group(), up_ = new THREE.Group(), jaw = new THREE.Group(); g.add(up_, jaw);
   const add = (p, ge, m) => { const o = new THREE.Mesh(ge, m); o.frustumCulled = false; p.add(o); return o; };
-  add(up_, geo(1, 0.24), skin); add(jaw, geo(-1, 0.15), skin); add(up_, teeth(1, 41), bone); add(jaw, teeth(-1, 47), bone); add(up_, gums(1), gum); add(jaw, gums(-1), gum);
+  add(up_, geo(1, 0.24), skin); add(jaw, geo(-1, 0.15), skin); add(up_, (JAW22 ? teethJ : teeth)(1, 41), bone); add(jaw, (JAW22 ? teethJ : teeth)(-1, 47), bone); add(up_, gums(1), gum); add(jaw, gums(-1), gum);
   for (const s of [-1, 1]) { const e = add(up_, new THREE.SphereGeometry(0.017, ps ? 7 : 16, ps ? 5 : 12), eyeM); e.position.set(s * 0.215, 0.118, 0.45); const e2 = add(up_, new THREE.SphereGeometry(0.009, 6, 5), eyeM); e2.position.set(s * 0.262, 0.098, 0.35); }
   // its back, humped, going down into the acid behind the head
   const bg = new THREE.SphereGeometry(1, ps ? 12 : 30, ps ? 9 : 20), bp = bg.attributes.position, bc = new Float32Array(bp.count * 3);
@@ -19450,6 +19464,15 @@ float en(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   if (EVB_LONG) EVC.eyes = evbEyes(add, up_, eyeM, skin, ps);
   { const n = 20, m = ps ? 6 : 10, ge = new THREE.BufferGeometry(), idx = [], co = []; for (let i = 0; i < n; i++) for (let k = 0; k <= m; k++) { const q = 0.6 + 0.4 * nz(i * 0.8 + k, 1957); co.push(0.1 * q, 0.03 * q, 0.03 * q); if (i < n - 1 && k < m) { const a = i * (m + 1) + k, b = a + m + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
     ge.setIndex(idx); ge.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * (m + 1) * 3), 3)); ge.setAttribute("color", new THREE.Float32BufferAttribute(co, 3)); const o = add(sprGroup, ge, gum); o.visible = false; EVC.lash = { o, n, m }; }   // (its tail)
+  if (JAW22) { const dyn = (nv, idx, co) => { const ge = new THREE.BufferGeometry(); ge.setIndex(idx); ge.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); ge.setAttribute("color", new THREE.Float32BufferAttribute(co, 3)); return add(g, ge, gum); };
+    const grid = (n, m, wrap, cf) => { const idx = [], co = []; for (let i = 0; i < n; i++) for (let k = 0; k <= m; k++) { co.push(...cf(i / (n - 1), k / m)); if (i < n - 1 && k < m) { const a = i * (m + 1) + k, b = a + m + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } } return dyn(n * (m + 1), idx, co); };
+    // its throat: a puckered ring of muscle at the back of its mouth (rows: the mouth's wall .. the pucker's crest .. down its gullet)
+    const TN = ps ? 9 : 13, TM = ps ? 16 : 40; EVC.thr = { n: TN, m: TM, o: grid(TN, TM, 1, (v, f) => { const q = 0.55 + 0.45 * nz(f * 23 + v * 5, 1961), cr = Math.exp(-Math.pow((v - 0.5) / 0.2, 2)), dk = 1 - sst((v - 0.62) / 0.2); return [(0.075 + 0.15 * cr * q) * dk + 0.006, (0.012 + 0.04 * cr * q * q) * dk + 0.001, (0.016 + 0.04 * cr * q) * dk + 0.002]; }) };
+    // what lives down it: thick, slick, lumpen, no two alike
+    EVC.tnt = [[0.56, 0.044, 0.3, -0.5], [0.44, 0.034, 2.2, 0.7], [0.62, 0.038, 4.1, 0.2], [0.36, 0.05, 5.3, -0.9], [0.5, 0.027, 1.2, 1.0]].map(([len, rad, ph, sp], i) => { const n = ps ? 12 : 30, m = ps ? 6 : 12;
+      return { len, rad, ph, sp, i, n, m, o: grid(n, m, 1, (v, f) => { const q = 0.5 + 0.5 * nz(v * 9 + i * 5 + 3 * Math.sin(f * 6.283), 1967), bl = sst((nz(v * 4 + i * 3 + 2 * Math.cos(f * 6.283), 1969) - 0.1) / 0.5); return [0.1 + 0.12 * q * q - 0.05 * bl, 0.03 + 0.045 * q * q * (1 - bl), 0.045 + 0.05 * q * (1 - 0.5 * bl)]; }) }; });
+    // and the sinew at the corners of its mouth, drawn out as its jaws part
+    EVC.snw = []; for (const sx of [-1, 1]) for (let q = 0; q < 4; q++) EVC.snw.push({ sx, q, n: 7, m: 4, o: grid(7, 4, 1, (v) => { const c = 0.5 + 0.5 * Math.sin(v * Math.PI); return [0.16 - 0.07 * c, 0.035 - 0.015 * c, 0.035 - 0.012 * c]; }) }); }
   EVC.g = g; EVC.up = up_; EVC.jaw = jaw; g.visible = false; sprGroup.add(g); if (typeof xrHook === "function") { xrHook(skin); xrHook(bone); xrHook(gum); }
   // the roof's column of acid (SPHD's own acid)
   if (SPHD) { EVC.fall = Array.from({ length: 13 }, (_, q) => { const f = new SPHD.Surf(q < 4 ? 40 : 34, q < 4 ? 12 : 7, q < 4 ? SPHD.acidFilm : SPHD.acidTube, sprGroup); f.mesh.visible = false; return f; });   // (four thin sheets, nine streaks)
@@ -19465,6 +19488,29 @@ function evbEyes(add, up_, eyeM, skin, ps) { const out = [];
     const ge = new THREE.BufferGeometry(); ge.setIndex(idx); ge.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); ge.computeVertexNormals(); const b = add(up_, ge, skin);
     const gl = add(up_, new THREE.SphereGeometry(0.0062, 6, 5), new THREE.MeshBasicMaterial({ color: 0xe8c8a0 })); out.push({ e, b, gl }); }
   return out; }
+/* (JAW22) its throat, the things in it, the sinew at the corners of its mouth: in the head's frame (z: its hinge .. its snout), by the beat's clock u
+   and how far its jaws stand open j. Slow: nothing in it moves faster than its jaws. Nothing reaches past its snout */
+const EVT_Z = 0.2;
+const nzE = (x, sd) => afbm(x, sd);
+function evbThroat(u, j) { const T = EVC.thr; if (!T) return; const su = Math.sin(0.42 * j), sd = Math.sin(0.58 * j), cy = 0.5 * EVT_Z * (su - sd), hy = Math.max(0.01, 0.5 * EVT_Z * (su + sd) * 1.12), hx = 0.215;
+  const jf = sst((j - 0.14) / 0.34), cut = sst((u - EVB.cut) / 0.16), op = sst((u - 3.3) / 1.5) * jf * (0.72 + 0.28 * Math.sin(u * 1.15 + 0.6)) * (1 - 0.6 * cut * (1 - sst((u - EVB.look + 0.4) / 0.4))), ap = 0.1 + 0.46 * op, ax = 0.018, ay = -0.012;
+  { const p = T.o.geometry.attributes.position; for (let i = 0; i < T.n; i++) { const v = i / (T.n - 1), w = Math.min(1, v / 0.62), back = Math.max(0, (v - 0.62) / 0.38);
+      for (let k = 0; k <= T.m; k++) { const f = (k % T.m) / T.m, a = f * Math.PI * 2, mis = 1 + (0.2 * nzE(f * 5 + 0.3, 1971) + 0.09 * Math.sin(3 * a + 1.1)) * (0.3 + 0.7 * w), fold = Math.cos(a * 11 + 2.2 * nzE(f * 7, 1973)) * Math.sin(Math.PI * Math.pow(w, 0.8)) * (1 - 0.55 * op);
+        const rho = (1.16 + (ap - 1.16) * Math.pow(w, 0.85)) * (1 - 0.28 * back) * mis + 0.05 * fold * (1 - back), z = EVT_Z + 0.062 * Math.pow(Math.sin(Math.PI * Math.min(1, w * 0.86)), 0.8) * (1.15 - 0.4 * op) * (1 + 0.3 * nzE(f * 9, 1975)) + 0.016 * fold - 0.2 * back;
+        p.setXYZ(i * (T.m + 1) + k, ax * w + hx * rho * Math.cos(a), cy + ay * w + hy * rho * Math.sin(a), z); } }
+    p.needsUpdate = true; T.o.geometry.computeVertexNormals(); }
+  const lk = sst((u - EVB.look + 0.3) / 0.6);
+  for (const Q of EVC.tnt) { const e = (sst((u - 4.0 - 0.42 * Q.i) / 2.6) * (1 - 0.8 * cut) + 0.55 * lk * cut) * jf, L = Q.len * e, p = Q.o.geometry.attributes.position; Q.o.visible = L > 0.012 && op > 0.05; if (!Q.o.visible) continue;
+    const bx = ax + hx * ap * 0.42 * Math.cos(Q.ph), by = hy * ap * 0.42 * Math.sin(Q.ph), z0 = EVT_Z - 0.13;
+    for (let i = 0; i < Q.n; i++) { const s = i / (Q.n - 1), z = z0 + s * (0.13 + L), out = Math.max(0, z - EVT_Z) / Math.max(1e-4, L), tau = 1 - (1 - s) * (0.13 + L) / (0.13 + Q.len), o2 = out * out;
+      const x = bx + Q.sp * 0.13 * o2 * e + 0.04 * out * Math.sin(u * 0.8 + 3.0 * out + Q.ph), gd = z * sd, gu = z * su, y = cy * (1 - out) + by * (1 - out) + out * (-0.36 * gd + 0.16 * (gu + gd) * (0.5 + 0.5 * Math.sin(Q.ph * 1.7))) * Math.min(1, e * 1.6) + 0.035 * o2 * Math.sin(u * 0.62 + 2.2 * out + Q.ph * 2.1) + 0.05 * o2 * out * Math.sin(u * 0.7 + Q.i * 2.4);
+      const r = i === Q.n - 1 ? 0.004 : Q.rad * (1 - 0.3 * tau) * (1 + 0.24 * nzE(tau * 7 + Q.i * 7, 1963) + 0.3 * Math.exp(-Math.pow((tau - 0.84) / 0.09, 2)) + 0.07 * Math.sin(u * 1.3 - tau * 9 + Q.ph)) * Math.min(1, 1.25 * Math.pow(Math.max(0, 1 - Math.pow(s, 9)), 0.5)) * (0.55 + 0.45 * sst((op - 0.05) / 0.3));
+      for (let k = 0; k <= Q.m; k++) { const th = (k % Q.m) / Q.m * Math.PI * 2, rr = r * (1 + 0.2 * Math.cos(2 * th + Q.ph + tau * 3) + 0.13 * nzE(tau * 5 + 2 * Math.cos(th) + Q.i, 1965)); p.setXYZ(i * (Q.m + 1) + k, x + Math.cos(th) * rr, y + Math.sin(th) * rr * 0.86, z); } }
+    p.needsUpdate = true; Q.o.geometry.computeVertexNormals(); }
+  for (const Q of EVC.snw) { const p = Q.o.geometry.attributes.position, z = 0.07 + 0.055 * Q.q, wx = Q.sx * (0.3 - 0.012 * Q.q) * (0.62 + 0.9 * z), yu = z * su, yd = -z * sd, span = yu - yd; Q.o.visible = span > 0.012; if (!Q.o.visible) continue;
+    for (let i = 0; i < Q.n; i++) { const v = i / (Q.n - 1), bow = Math.sin(Math.PI * v), r = (0.0035 + 0.007 * (1 - bow) * (1 - bow)) * (1 + 0.3 * Math.sin(Q.q * 2.3)), x = wx * (1 - 0.1 * bow * Math.min(1, span * 6)), y = yd + span * v, zz = z * Math.cos((v > 0.5 ? 0.42 : 0.58) * j) - 0.012 * bow;
+      for (let k = 0; k <= Q.m; k++) { const th = (k % Q.m) / Q.m * Math.PI * 2; p.setXYZ(i * (Q.m + 1) + k, x + Math.cos(th) * r, y, zz + Math.sin(th) * r); } }
+    p.needsUpdate = true; Q.o.geometry.computeVertexNormals(); } }
 /* (r21) its tail, out of the pool: up, back, and across her wrist at EVB.hit, then on past and under again. Pure in t */
 const _elA = new V(), _elB = new V(), _elC = new V(), _elP = new V(), _elT = new V(), _elN = new V(), _elM = new V();
 function evbLash(t, py) { const L = EVC.lash; if (!L) return; L.o.visible = false; if (!evbOn(t)) return; const u = evbU(t), a = u - EVB.hit; if (a < -0.62 || a > 1.0) return;
@@ -19489,7 +19535,7 @@ function evbDraw(t, py) {
   if ((u > EVB.rise - 0.1 && u < EVB.under + 1.9) || (u > EVB.look - 0.32 && u < EVB.haul + 0.85)) { G.visible = true;
     evbPt(h.x + 0.06 * sway * Math.sin(u * 1.3), py - STO.y + h.y + 0.025 * Math.sin(u * 1.9), h.z, G.position); G.rotation.set(h.p, EVF.yaw + Math.PI + h.yw + 0.09 * sway * Math.sin(u * 1.1 + 1), h.r, "YXZ");
     if (EVC.eyes) { const lk = u > EVB.look - 0.4; EVC.hump.position.y = lk ? -0.3 : 0; for (const q of EVC.eyes) { q.e.visible = q.b.visible = q.gl.visible = lk; if (lk) { EVC.up.updateWorldMatrix(true, false); evbPt(-0.42, 1.0, 2.58, _ecA); EVC.up.worldToLocal(_ecA).sub(q.e.position).normalize(); q.gl.position.copy(q.e.position).addScaledVector(_ecA, 0.0285); } } }   // (only in the look: nearer shots before it keep the head they were made for)
-    EVC.up.rotation.x = -0.42 * h.j; EVC.jaw.rotation.x = 0.58 * h.j; EVC.U.uCut.value = sst((u - EVB.cut) / 0.1) * (0.7 + 0.3 * sst((u - EVB.cut - 0.3) / 0.8)); EVC.U.uOoze.value = sst((u - EVB.cut - 0.12) / 1.0); G.updateMatrixWorld(true);
+    EVC.up.rotation.x = -0.42 * h.j; EVC.jaw.rotation.x = 0.58 * h.j; evbThroat(u, h.j); EVC.U.uCut.value = sst((u - EVB.cut) / 0.1) * (0.7 + 0.3 * sst((u - EVB.cut - 0.3) / 0.8)); EVC.U.uOoze.value = sst((u - EVB.cut - 0.12) / 1.0); G.updateMatrixWorld(true);
     // the acid sheeting off it as it comes up: curtains from the edge of its upper jaw to the pool, thinning to strings, breaking
     if (F) EVC.sheet.forEach((f, q) => { const a = (q + 0.5) / 11 * Math.PI, s0 = 0.2 + 0.76 * Math.pow(Math.sin(a), 0.7), t0 = 0.95 + 0.9 * hash(q, 71), k = sst((u - t0) / 0.35) * (1 - sst((u - t0 - 1.5 - 1.6 * hash(q, 72)) / 0.9)), k2 = 0.5 * sst((u - EVB.lunge - 0.05) / 0.15) * (1 - sst((u - EVB.lunge - 0.5 - 0.4 * hash(q, 73)) / 0.4)), wd = Math.max(k, k2);
       if (wd < 0.02) return; const w0 = Math.max(0.02, 0.36 * Math.pow(Math.max(0, 1 - Math.pow(s0, 3.2)), 0.5)); EVC.up.localToWorld(_ecA.set(Math.cos(a) * w0 * 0.98 / Math.max(0.35, Math.abs(Math.cos(a)) > 0.35 ? Math.abs(Math.cos(a)) : 0.35), 0.0, s0 * 0.72));
@@ -27188,6 +27234,7 @@ const SETUP_LIST = [
   ["snaptrap-ring-cut", "Sections: the ring's flesh shows where it is cut (closed on her, out to the wall)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-ring-hold", "Second sphincter: its ring is not dragged down along her as she hangs in it", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-feet-shot", "Shot: her feet come through the second ring (from below)", [["on", "On"], ["off", "Off"]], "Camera"],
+  ["snaptrap-jaw-throat", "The thing in the pool: jagged teeth, a throat, and what comes up it", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-tn-cap", "Tentacles: never drawn inside-out", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-sphmuscle", "The rings as muscle (forced open by her, snap shut behind her, dragged along)", [["on", "On"], ["off", "Off (as before)"]], "Throat and gullet"],
   ["snaptrap-chewsoft", "The rings' chew while she passes through", [["off", "Full slam sweep"], ["on", "Softer (half the sweep along the tube)"]], "Throat and gullet"],
