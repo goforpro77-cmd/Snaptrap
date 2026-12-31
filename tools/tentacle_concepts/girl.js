@@ -13,8 +13,13 @@ const girlParts = () => girlParts.c || (girlParts.c = (() => { const tex = {}; f
     const mat = m.mat === 'mouth' ? new THREE.MeshBasicMaterial({ ...p, color: s2l(0x3a0a0e) }) : m.type === 'MeshBasicMaterial' ? new THREE.MeshBasicMaterial(p) : new THREE.MeshPhongMaterial({ ...p, shininess: m.mat === 'eye' || m.mat === 'lens' ? 90 : wet ? 38 : 14, specular: m.mat === 'eye' || m.mat === 'lens' || m.mat === 'metal' ? 0x4a4640 : wet ? 0x12100d : 0x060505 }); pressMat(mat); return { g, mat, head: !!m.head }; }); })());
 /* the squeeze on her surface: at each height, how far out she reaches (M) and how much of that the wall leaves her (k). The rim goes to k M, the middle
    hardly moves, and nothing passes through anything on the way. Used by the gullets (gut.js); off everywhere else */
+if (GIRL) for (const y of [0.08, 0.2]) GIRL.bones.push({ n: 'back', p: 0, b: [0, y, 0, 0, 0, 0, 1, 1, 1, 1] });
 const PRN = 64, PRESS = { uPk: { value: Array.from({ length: PRN }, () => new THREE.Vector3(1, 1, 9)) }, uPt: { value: new THREE.Vector3(0, 1, 0) } };
-const pressMat = (m) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, PRESS); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 uPk[${PRN}]; uniform vec3 uPt;`).replace('#include <project_vertex>', `if (uPt.z > 0.5) { float pu = clamp((uPt.x - transformed.y) / uPt.y, 0.0, ${PRN - 1}.0 - 0.001); int pi = int(pu); vec3 pk = mix(uPk[pi], uPk[pi + 1], pu - float(pi)); float ps = 1.0 - min(1.0, length(transformed.xz) / pk.y); transformed.xz *= pk.x + (1.0 - pk.x) * ps * ps;
+const pressMat = (m) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, PRESS, FLESH); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 uPk[${PRN}]; uniform vec3 uPt; uniform vec2 uFl[${FBN}]; uniform vec3 uFo;`).replace('#include <project_vertex>', `
+      #ifdef PHONG
+      if (uFo.z > 0.5) { float fu = clamp((uFo.x - transformed.y) / uFo.y, 0.0, ${FBN - 1}.0 - 0.001); int fi = int(fu); float ff = fu - float(fi); vec2 fl = mix(uFl[fi], uFl[fi + 1], ff * ff * (3.0 - 2.0 * ff)); transformed += normalize(objectNormal) * fl.x; transformed.y += fl.y; vNormal = normalize(vNormal + normalMatrix * vec3(0.0, 2.2 * (uFl[fi + 1].x - uFl[fi].x) / uFo.y, 0.0)); }     // (the light has to see the ripple too)
+      #endif
+      if (uPt.z > 0.5) { float pu = clamp((uPt.x - transformed.y) / uPt.y, 0.0, ${PRN - 1}.0 - 0.001); int pi = int(pu); vec3 pk = mix(uPk[pi], uPk[pi + 1], pu - float(pi)); float ps = 1.0 - min(1.0, length(transformed.xz) / pk.y); transformed.xz *= pk.x + (1.0 - pk.x) * ps * ps;
       #ifdef USE_SKINNING
       vec4 eb = step(67.5, skinIndex) * step(skinIndex, vec4(71.5)); float ear = dot(eb, skinWeight) / max(1e-4, dot(vec4(1.0), skinWeight));
       float bent = 0.0; if (ear > 0.01) for (int it = 0; it < 2; it++) { float eu = clamp((uPt.x - transformed.y) / uPt.y, 0.0, ${PRN - 1}.0 - 0.001); int ei = int(eu); float ew = mix(uPk[ei].z, uPk[ei + 1].z, eu - float(ei)), ea = max(0.004, ew - 0.022), er = length(transformed.xz); if (er > ea) { float en = ea + 0.018 * (1.0 - exp((ea - er) / 0.04)); transformed.xz *= mix(1.0, en / er, ear); bent += ear * (er - en); transformed.y += ear * 0.8 * (er - en) * smoothstep(0.04, 0.1, ew) * (it == 0 ? 1.0 : 0.0); } }
@@ -28,15 +33,18 @@ const EXN = Object.keys((GIRL || { expr: {} }).expr);
 class Girl {
   constructor(cr) { this.cr = cr; this.s = cr.alloc(48); Flop.make(this, cr); Girl.all.push(this); this.g = new THREE.Group(); cr.grp.add(this.g); const B = this.B = GIRL.bones.map((d) => { const b = new THREE.Bone(); b.position.fromArray(d.b); b.quaternion.fromArray(d.b, 3); b.name = d.n; return b; });
     GIRL.bones.forEach((d, i) => (d.p < 0 ? this.g : B[d.p]).add(B[i])); this.g.updateMatrixWorld(true); const sk = this.sk = new THREE.Skeleton(B, (() => { const inv = new THREE.Matrix4().copy(this.g.matrixWorld).invert(); return B.map((b) => new THREE.Matrix4().copy(inv).multiply(b.matrixWorld).invert()); })());
-    this.inv0 = sk.boneInverses.map((m) => m.clone()); this.face = []; for (const m of girlParts()) { let g = m.g; if (m.head) { g = g.clone(); this.headG = g; } const me = new THREE.SkinnedMesh(g, m.mat); me.frustumCulled = false; this.g.add(me); me.bind(sk, new THREE.Matrix4()); }
+    this.inv0 = sk.boneInverses.map((m) => m.clone()); this.face = []; for (const m of girlParts()) { let g = m.g; if (m.head) { g = g.clone(); this.headG = g; } const me = new THREE.SkinnedMesh(g, m.mat); me.frustumCulled = false; me.rigid = this.g.children.filter((q) => q.isSkinnedMesh).length >= GIRL.meshes.findIndex((q) => q.mat === 'pack'); this.g.add(me); me.bind(sk, new THREE.Matrix4()); }
     this.ex = {}; for (const e of EXN) this.ex[e] = Float32Array.from(b64(GIRL.expr[e].P, Int16Array), (x) => x / 20000); this.mix = ''; this.w = {};
     // char space: +y up, +z where she faces, +x her right side on screen left. She faces the creature, bladed, the guarding shoulder forward
     this.yaw = Math.atan2(-cr.fw.x, -cr.fw.z) - 0.75; this.rootQ = new THREE.Quaternion().setFromAxisAngle(UP, this.yaw); this.home = cr.boneRest.clone().addScaledVector(cr.fw, 0.44).addScaledVector(cr.side, 0.1); this.home.y = BD.home;
     this.sh = new V3(); this.want = [new V3(), new V3()]; this.feet = [new V3(-0.16, 0, -0.17), new V3(0.12, 0, 0.17)].map((v) => v.applyQuaternion(this.rootQ).add(this.home).setY(BD.ft)); this.st = new V3(); Flop.resize(this); }
   /* s: 0-2 pelvis offset, 3-5 its speed, 6-7 chest lean (forward, side), 8-9 speeds, 10-11 twist, 12-19 springs (ears, hair, tail), 20 splash, 24.. last pull */
   reset() { this.s.fill(0); this.fl.fill(0); this.shoulder(); }
+  /* where the ribs' frame sits, measured from her hips, in the world's directions */
+  base(o) { if (!BODY.move) return o.set(0, BD.sp, 0).applyQuaternion(this.rootQ); spineFrames(this); return o.set(0, BD.sp - SPINE[2] * BD.t, 0).applyQuaternion(sA[2]).add(sP[2]).applyQuaternion(this.rootQ); }
+  spinePose() { const { B, s } = this; B[1].quaternion.setFromEuler(eA.set(s[6], s[10], s[7])); if (!BODY.move) { B[1].position.set(0, BD.sp, 0); return; } spineFrames(this); B[1].position.set(0, BD.sp - SPINE[2] * BD.t, 0).applyQuaternion(sA[2]).add(sP[2]); for (const i of [0, 1]) { B[95 + i].position.copy(sP[i]); B[95 + i].quaternion.copy(sA[i]); } }
   spineQ(q) { const s = this.s; return q.copy(this.rootQ).multiply(qB.setFromEuler(eA.set(s[6], s[10], s[7]))); }
-  shoulder() { const s = this.s; this.pel = (this.pel || new V3()).copy(this.home).add(v0_.set(s[0], s[1], s[2])); this.spineQ(qA); this.sh.set(BD.sh, BD.shY, 0).applyQuaternion(qA).add(v0_.set(0, BD.sp, 0).applyQuaternion(this.rootQ)).add(this.pel); return this.sh; }
+  shoulder() { const s = this.s; this.pel = (this.pel || new V3()).copy(this.home).add(v0_.set(s[0], s[1], s[2])); this.spineQ(qA); this.sh.set(BD.sh, BD.shY, 0).applyQuaternion(qA).add(this.base(v0_)).add(this.pel); return this.sh; }
   /* the state of mind: which face, how hard she pulls back, from the head's own signals */
   mood(c) { const h = this.cr.head, held = h.held(), d = h.danger(c); return { held, d }; }
   step(c, t) { const { cr, s } = this, { held, d } = this.mood(c), b = cr.bone, e = (NBN - 2) * 3, w = e + 3, fw = cr.fw, sd = cr.seed;
@@ -47,7 +55,7 @@ class Girl {
     // the chest: leans back and away, twisted by the pull
     const pf = -pull.dot(fw), ps = pull.dot(cr.side), lean = -0.02 - 0.2 * D - 0.2 * H * (0.5 + 0.7 * heave) + 1.1 * pf + 0.012 * br, tw = 0.12 * D + 0.6 * ps + 0.1 * H * Math.sin(t * 5.1);
     s[8] += (70 * (lean - s[6]) - 8 * s[8]) * DT; s[6] = clamp(s[6] + s[8] * DT, -0.55, 0.5); s[9] += (60 * (-0.05 * D - 0.4 * ps - s[7]) - 8 * s[9]) * DT; s[7] = clamp(s[7] + s[9] * DT, -0.3, 0.3); s[11] += (60 * (tw - s[10]) - 8 * s[11]) * DT; s[10] = clamp(s[10] + s[11] * DT, -0.5, 0.5);
-    const S = this.shoulder(); // the arm: elbow and wrist, two masses with muscle, tied by the bones' lengths
+    Flop.bow(this); const S = this.shoulder(); // the arm: elbow and wrist, two masses with muscle, tied by the bones' lengths
     const guard = 0.35 + 0.65 * Math.max(D, H), El = this.want[0].copy(S).addScaledVector(fw, -0.17 - 0.03 * guard + 0.05 * H * heave).addScaledVector(cr.side, -0.03); El.y -= 0.2 - 0.04 * guard + 0.4 * BD.low; const Wr = this.want[1].copy(El).addScaledVector(fw, -0.13 + 0.07 * H * heave).addScaledVector(cr.side, 0.06 + 0.03 * Math.sin(t * 1.3)); Wr.y += 0.2 + 0.03 * br - 0.6 * BD.low;
     const k = (held ? 13 : 17) * Math.sqrt(TUNE.stiff), z = 2 * 0.5 * TUNE.damp * k, p = b.p, q = b.q; for (const [o, W] of [[e, El], [w, Wr]]) ['x', 'y', 'z'].forEach((a, i) => { const x = p[o + i], v = (x - q[o + i]) * HZ; q[o + i] = x; p[o + i] = x + (v + (k * k * (W[a] - x) - z * v - (i === 1 ? 1.5 * TUNE.grav : 0)) * DT) * DT; });
     this.tie(); this.limb(); for (let i = 0; i < 3; i++) b.g[e + i] = p[e + i];
@@ -74,7 +82,7 @@ class Girl {
   after() { const { s } = this, p = this.cr.bone.p, w = (NBN - 1) * 3, W = this.want[1]; this.tie(); this.limb(); const f = 1 - Math.exp(-14 * DT), h = s[21]; s[24] += ((p[w] - W.x) * h - s[24]) * f; s[25] += ((p[w + 1] - W.y) * h - s[25]) * f; s[26] += ((p[w + 2] - W.z) * h - s[26]) * f; for (let i = 24; i < 27; i++) s[i] = clamp(s[i], -0.3, 0.3); this.fence(); }
   /* the keep-out plane: nothing of the creature's comes closer to her face and body than this, 30 cm out in front of her neck. Only the raised
      forearm reaches past it. Checked by tools/tentacle_clear.js */
-  front(v) { const n = this.nk || (this.nk = new V3()); n.set(0, 0.9 * BD.nk, 0).applyQuaternion(this.spineQ(qA)).add(v7_.set(0, BD.sp, 0).applyQuaternion(this.rootQ)).add(this.pel); return v ? -(v.x - n.x) * this.cr.fw.x - (v.z - n.z) * this.cr.fw.z : 0; }
+  front(v) { const n = this.nk || (this.nk = new V3()); n.set(0, 0.9 * BD.nk, 0).applyQuaternion(this.spineQ(qA)).add(this.base(v7_)).add(this.pel); return v ? -(v.x - n.x) * this.cr.fw.x - (v.z - n.z) * this.cr.fw.z : 0; }
   fence() { const { cr } = this, fw = cr.fw; this.front(); const n = this.nk, lim = 0.3; for (const C of cr.chains) { const p = C.p, q = C.q; for (let i = 0; i < C.n * 3; i += 3) { const d = lim - (-(p[i] - n.x) * fw.x - (p[i + 2] - n.z) * fw.z); if (d > 0) { p[i] -= fw.x * d; p[i + 2] -= fw.z * d; for (let a = 0; a < 3; a++) q[i + a] += (p[i + a] - q[i + a]) * 0.5; } } } }
   /* acid against her: capsules for the legs and trunk; returns the outward normal in o when a parcel of radius r at v is inside */
   hit(v, r, o) { const P = this.pel, S = this.s; if (Math.abs(v.x - P.x) > 0.5 || Math.abs(v.z - P.z) > 0.5) return false; const cap = (a, b, R) => { v7_.subVectors(b, a); const f = clamp(v6_.subVectors(v, a).dot(v7_) / v7_.lengthSq(), 0, 1); o.copy(v6_).addScaledVector(v7_, -f); const d = o.length(); if (d < R + r && d > 1e-5) { o.multiplyScalar(1 / d); return true; } return false; };
@@ -84,7 +92,7 @@ class Girl {
   /* world rotation that points a bone's -y along d, its +z as near f as it can */
   aimQ(d, f, o) { v5_.copy(d).normalize().negate(); v6_.copy(f).addScaledVector(v5_, -f.dot(v5_)).normalize(); v7_.crossVectors(v5_, v6_); m4A.makeBasis(v7_, v5_, v6_); return o.setFromRotationMatrix(m4A); }
   draw(c, t) { PRESS.uPt.value.z = 0; const { cr, B, s, cr: { bone: b } } = this, D = s[22], H = s[21]; this.shoulder(); B[0].position.copy(this.pel); B[0].quaternion.copy(this.rootQ); const q = new THREE.Quaternion(), face = v0_.clone().set(0, 0, 1).applyQuaternion(this.rootQ);
-    B[1].quaternion.setFromEuler(eA.set(s[6], s[10], s[7]));
+    this.spinePose();
     // legs: planted, two-bone IK, knees forward
     for (const [i, hp, kn, ft] of [[0, 10, 11, 12], [1, 13, 14, 15]]) { const h = new V3(i ? BD.hx : -BD.hx, BD.hy, 0).applyQuaternion(this.rootQ).add(this.pel), an = new V3().copy(this.feet[i]), d = new V3().subVectors(an, h), L = Math.min(d.length(), BD.Lm), a = BD.L; d.normalize(); const x = L / 2, y = Math.sqrt(Math.max(0, a * a - x * x)), kd = new V3().copy(face).addScaledVector(d, -face.dot(d)).normalize(), K = new V3().copy(h).addScaledVector(d, x).addScaledVector(kd, y);
       this.bend(hp, this.aimQ(v1_.subVectors(K, h), face, q)); this.bend(kn, this.aimQ(v1_.subVectors(v2_.copy(h).addScaledVector(d, L), K), face, q)); this.bend(ft, q.copy(this.rootQ).multiply(qA.setFromAxisAngle(UP, i ? 0.12 : -0.3))); }
