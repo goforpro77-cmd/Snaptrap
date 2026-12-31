@@ -5,19 +5,19 @@
    her, folds round the front of her, and moves on. bodyR() is her outline by height, so a band stops at her and shuts where she is not. ===== */
 const GUT = (() => {
   const Y0 = -4, S_RING = 7.0, S_END = 10.9, NW = 4; let mesh, pool, group;
-  const U = { uWv: { value: Array.from({ length: NW }, () => new THREE.Vector4(-9, 0.3, 0, 0)) }, uRing: { value: 0 }, uHerS: { value: new THREE.Vector4(-9, 0, 0, 0) }, uCut: { value: 1 }, uShiv: { value: 0 }, uLevel: { value: 9.40 }, uSpl: { value: new THREE.Vector4(0, 0, -1, 0) }, uDark: { value: 0 }, uClose: { value: 0 } };
+  const U = { uWv: { value: Array.from({ length: NW }, () => new THREE.Vector4(-9, 0.3, 0, 0)) }, uRing: { value: 0 }, uHerS: { value: new THREE.Vector4(-9, 0, 0, 0) }, uCut: { value: 1 }, uShiv: { value: 0 }, uLevel: { value: 9.40 }, uSpl: { value: new THREE.Vector4(0, 0, -1, 0) }, uDark: { value: 0 }, uClose: { value: 0 }, uFold: { value: 0.95 } };
   /* the tube's middle line, the same in JS and GLSL */
   const axX = (s) => 0.42 * Math.sin(s * 0.95 + 0.4) * ss(0.2, 1.8, s) * (1 - ss(5.2, 6.7, s)), axis = (s, o) => o.set(axX(s), Y0 - s, 0), lean = (s) => Math.atan2(axX(s + 0.05) - axX(s - 0.05), 0.1);
   const chamR = (s) => { const q = clamp((s - 7.12) / (S_END - 7.12)); return 1.62 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(q, 0.82))), 0.62); };
-  const G = `uniform vec4 uWv[${NW}]; uniform vec4 uHerS; uniform float uRing,uCut,uShiv,uClose;
+  const G = `uniform vec4 uWv[${NW}]; uniform vec4 uHerS; uniform float uRing,uCut,uShiv,uClose,uFold;
 float axX(float s){return .42*sin(s*.95+.4)*smoothstep(.2,1.8,s)*(1.-smoothstep(5.2,6.7,s));}
 float chamR(float s){float q=clamp((s-7.12)/${(S_END - 7.12).toFixed(3)},0.,1.);return 1.62*pow(max(0.,sin(3.14159*pow(q,.82))),.62);}
 /* her outline: half-width at s, arms in. uHerS: x her hips' depth, y scale */
 float bodyR(float s){ float h=uHerS.x-s; float a=(h-.44)/.29,b=(h+.03)/.25,c=(h+.52)/.46,d=(h-.80)/.19; a*=a;b*=b;c*=c;d*=d; return uHerS.y*max(max(.232*exp(-a*a),.192*exp(-b*b)),max(.128*exp(-c*c),.128*exp(-d*d))); }
 /* x inner radius, y how squeezed 0..1 */
-vec2 rad(float s,float a){ float c=0.; for(int i=0;i<${NW};i++){float d=(s-uWv[i].x)/uWv[i].y; d*=d>0.?1.35:.8; c=max(c,uWv[i].z*exp(-d*d*d*d*.6-d*d*.5));}
+vec2 rad(float s,float a){ float c=0.; for(int i=0;i<${NW};i++){float d=(s-uWv[i].x)/uWv[i].y; d*=d>0.?1.05:.8; c=max(c,uWv[i].z*exp(-d*d*d*d*.25-d*d*.75));}
  float R=.300+.018*sin(s*2.1+1.)+.012*sin(s*7.+uTime*1.1); float fold=cos(a*7.+1.2*sin(s*1.3)+.4*sin(s*3.7)); float r=R+.010*fold+.011*sin(s*31.+.6*fold)*(1.-c);
- float bd=bodyR(s); float shut=max(.035+.02*fold,bd+.006*fold); r=mix(r,shut,c);
+ float bd=bodyR(s); float shut=max(.035+.02*fold,bd*(1.+.30*smoothstep(1.2,1.5,uFold))+.006*fold); r=mix(r,shut,c);
  float d=(s-${S_RING.toFixed(2)})/.17; float g=exp(-d*d); float open=mix(max(.03,bd*.96),.285,uRing); float rr=open*(1.+.10*(1.-uRing)*fold)+.006*sin(uTime*9.+a*3.)*uShiv; r=mix(r,min(r,rr),smoothstep(.0,.75,g));
  float ch=smoothstep(7.02,7.24,s); float cr=chamR(s); float ru=.055*sin(a*9.+3.*sin(s*2.2)+s*2.)*smoothstep(.2,.9,cr)+.035*sin(s*9.+2.*sin(a*3.)+uTime*.7); cr*=1.-uClose*.42*smoothstep(7.1,8.2,s)*(1.-.5*smoothstep(9.4,10.6,s)); r=mix(r,max(cr+ru*min(1.,cr*2.),.0),ch); return vec2(r,max(c,g*(1.-uRing)*(1.-ch))); }
 `;
@@ -29,7 +29,7 @@ vec2 rad(float s,float a){ float c=0.; for(int i=0;i<${NW};i++){float d=(s-uWv[i
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
     mesh = new THREE.Mesh(g, ENG.material({ uniforms: U, side: THREE.DoubleSide, vs: G + `
 /* how far round her front the squeezed flesh folds: the open edge of the cut swings past the half */
-float wrap(float s){ return uCut*.95*smoothstep(.15,.95,rad(s,1.57).y)*smoothstep(.05,.10,bodyR(s))*(1.-smoothstep(7.1,7.25,s)); }
+float wrap(float s){ return uCut*min(uFold,1.60)*smoothstep(.15,.95,rad(s,1.57).y)*smoothstep(.05,.10,bodyR(s))*(1.-smoothstep(7.1,7.25,s)); }
 vec3 at(float s,float a){ float r=rad(s,a).x; return vec3(axX(s)+sin(a)*r,${Y0.toFixed(1)}-s,-cos(a)*r); }
 void vert(out vec3 P,out vec3 N){ float s=position.x,wr=wrap(s),a=position.y*(mix(3.14159,1.5708,uCut)+wr); vec2 q=rad(s,a); vA=vec4(s,a,q.x,q.y);
  if(position.z<.5){ P=at(s,a); float e=.012; vec3 ds=at(s+e,a)-at(max(s-e,0.),a),da=at(s,a+e*2.)-at(s,a-e*2.); N=normalize(cross(ds,da)); if(dot(N,vec3(axX(s),P.y,0.)-P)<0.)N=-N; vB=vec4(0.); }
@@ -60,6 +60,6 @@ void vert(out vec3 P,out vec3 N){ float R0=max(.02,rad(uLevel,position.x*1.5708)
   let spl; function drops() { const g = new THREE.InstancedBufferGeometry().copy(new THREE.IcosahedronGeometry(1, 1)), n = 150; g.deleteAttribute('uv'); g.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => hash(i * 1.7 + 3)), 4)); g.instanceCount = n;
     spl = new THREE.Mesh(g, ENG.material({ uniforms: U, vs: `in vec4 aS; uniform vec4 uSpl; uniform float uLevel; void vert(out vec3 P,out vec3 N){ float t=uSpl.z-aS.w*.10; float a=aS.x*3.14159+3.14159; float vk=.45+.55*uSpl.w,vh=mix(.25,1.25,aS.y)*vk,vy=mix(1.6,4.3,aS.z*aS.z)*(1.2-.5*aS.y)*vk; vec3 c=vec3(uSpl.x+cos(a)*(.12+vh*t),${Y0.toFixed(1)}-uLevel+vy*t-4.9*t*t,uSpl.y+sin(a)*(.1+vh*t)*.8); vec3 v=normalize(vec3(cos(a)*vh,vy-9.8*t,sin(a)*vh)); float r=mix(.010,.046,pow(aS.w,3.))*uSpl.w*step(0.,t)*step(${Y0.toFixed(1)}-uLevel-.03,c.y); P=c+position*r+v*dot(position,v)*r*.9; N=normalize(position); }`, fs: 'void surf(inout Mat m){m.alb=s2l(vec3(.5,.34,.08));m.sss=s2l(vec3(.8,.55,.15));m.wet=1.;m.rough=.1;m.emi=s2l(vec3(.4,.27,.06))*.12;}' })); spl.frustumCulled = false; group.add(spl); }
   /* set({ waves:[[s, width, strength]..], ring 0..1, shiver, cut, dark, splash: seconds since (or -1), splashX, close }) */
-  function set(o) { for (let i = 0; i < NW; i++) { const w = o.waves && o.waves[i]; if (w) U.uWv.value[i].set(w[0], w[1], w[2], 0); else U.uWv.value[i].z = 0; } U.uRing.value = o.ring || 0; U.uShiv.value = o.shiver || 0; U.uCut.value = o.cut === false ? 0 : 1; U.uDark.value = o.dark || 0; U.uClose.value = o.close || 0; const t = o.splash == null ? -1 : o.splash; U.uSpl.value.set(o.splashX || 0, o.splashZ || 0, t, o.dropK == null ? 1 : o.dropK); U.uHerS.value.set(o.her == null ? -9 : o.her, o.her == null ? 0 : 1, 0, 0); pool.visible = o.pool !== false; spl.visible = t > 0 && t < 1.6; }
+  function set(o) { for (let i = 0; i < NW; i++) { const w = o.waves && o.waves[i]; if (w) U.uWv.value[i].set(w[0], w[1], w[2], 0); else U.uWv.value[i].z = 0; } U.uRing.value = o.ring || 0; U.uShiv.value = o.shiver || 0; U.uCut.value = o.cut === false ? 0 : 1; U.uDark.value = o.dark || 0; U.uClose.value = o.close || 0; const t = o.splash == null ? -1 : o.splash; U.uSpl.value.set(o.splashX || 0, o.splashZ || 0, t, o.dropK == null ? 1 : o.dropK); U.uHerS.value.set(o.her == null ? -9 : o.her, o.her == null ? 0 : o.herK || 1, 0, 0); U.uFold.value = o.fold || 0.95; pool.visible = o.pool !== false; spl.visible = t > 0 && t < 1.6; }
   return { init, set, U, axis, axX, lean, chamR, Y0, S_RING, S_END, get level() { return U.uLevel.value; }, get group() { return group; } };
 })();

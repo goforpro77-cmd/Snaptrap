@@ -28,7 +28,7 @@ float h31(vec3 p){p=fract(p*.3183099+vec3(.11,.17,.13));p*=17.;return fract(p.x*
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.9375;}`;
   const VCOM = `precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime; uniform mat4 uShM; out vec3 vW; out vec3 vN; out vec4 vA; out vec4 vB; out vec4 vSh;
+uniform float uTime; uniform mat4 uShM; centroid out vec3 vW; centroid out vec3 vN; centroid out vec4 vA; centroid out vec4 vB; centroid out vec4 vSh;
 mat3 rotX(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);} mat3 rotY(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);} mat3 rotZ(float a){float c=cos(a),s=sin(a);return mat3(c,s,0,-s,c,0,0,0,1);}
 mat3 rotAx(vec3 k,float a){float c=cos(a),s=sin(a),t=1.-c;return mat3(t*k.x*k.x+c,t*k.x*k.y+s*k.z,t*k.x*k.z-s*k.y,t*k.x*k.y-s*k.z,t*k.y*k.y+c,t*k.y*k.z+s*k.x,t*k.x*k.z+s*k.y,t*k.y*k.z-s*k.x,t*k.z*k.z+c);}
 `;
@@ -42,7 +42,7 @@ mat3 rotAx(vec3 k,float a){float c=cos(a),s=sin(a),t=1.-c;return mat3(t*k.x*k.x+
 }`;
   /* fs must define: void surf(inout Mat m). m.N is the world normal, already facing the lens */
   const FCOM = `precision highp float; precision highp int; precision highp sampler2D;
-in vec3 vW; in vec3 vN; in vec4 vA; in vec4 vB; in vec4 vSh; layout(location=0) out vec4 outC;
+centroid in vec3 vW; centroid in vec3 vN; centroid in vec4 vA; centroid in vec4 vB; centroid in vec4 vSh; layout(location=0) out vec4 outC;
 uniform float uTime; uniform vec4 uLP[${NL}],uLC[${NL}],uLS[${NL}]; uniform vec3 uSky,uGnd; uniform vec4 uFog,uRim; uniform sampler2D uShT,uFlesh,uFleshN; uniform float uShOn;
 struct Mat{vec3 alb;vec3 N;float rough;float spec;float wet;vec3 sss;vec3 emi;float ao;float alpha;};
 ${NOISE}
@@ -58,7 +58,7 @@ vec3 envc(vec3 d,float r){float k=1./(.04+r);vec3 c=mix(uGnd,uSky,smoothstep(-.6
  float b1=smoothstep(.10,.0,(abs(d.x*.8+d.z*.6-.25)-.09-.2*r)*.5)*smoothstep(.15-r,.45,d.y);
  return c+uRim.rgb*b1*.9+uSky*3.*smoothstep(.80-.3*r,.93,d.y);}
 void light(in Mat m,out vec3 col){ vec3 V=normalize(cameraPosition-vW),N=m.N; float nv=max(dot(N,V),1e-3); col=m.emi+m.alb*mix(uGnd,uSky,N.y*.5+.5)*m.ao;
- vec3 Ng=normalize(mix(N,normalize(vN)*sign(dot(normalize(vN),V)+1e-4),.35)); float sh=1.;
+ vec3 Ng=normalize(mix(N,normalize(vN)*(dot(vN,N)<0.?-1.:1.),.35)); float sh=1.;
  for(int i=0;i<${NL};i++){ if(uLC[i].x+uLC[i].y+uLC[i].z<=0.)continue; vec3 L=uLP[i].xyz-vW*uLP[i].w; float d=length(L); L/=max(d,1e-4); float at=1.;
   if(uLP[i].w>.5){float q=clamp(1.-pow(d/uLC[i].w,4.),0.,1.);at=q*q/(d*d+.06);} if(uLS[i].w>-1.5)at*=smoothstep(uLS[i].w,mix(uLS[i].w,1.,.45),dot(-L,uLS[i].xyz));
   if(at<=1e-4)continue; if(i==0){sh=shadow(N,L);} float s=i==0?sh:1.; vec3 lc=uLC[i].rgb*at; float nl=dot(N,L); vec3 H=normalize(L+V); float nh=max(dot(N,H),0.);
@@ -66,7 +66,7 @@ void light(in Mat m,out vec3 col){ vec3 V=normalize(cameraPosition-vW),N=m.N; fl
   col+=lc*m.sss*(max((nl+.6)/1.6,0.)*.16*mix(.35,1.,s)+pow(clamp(dot(V,-normalize(L+N*.35)),0.,1.),3.)*.35);           // light through thin skin
   float vis=.25/mix(nv,1.,.4); col+=lc*s*max(nl,0.)*m.spec*min(ggx(nh,m.rough),40.)*vis;
   if(m.wet>0.){float f=.04+.96*pow(1.-max(dot(H,V),0.),5.);col+=lc*s*max(dot(Ng,L),0.)*m.wet*f*min(ggx(max(dot(Ng,H),0.),.16),30.);} }
- float fr=pow(1.-nv,4.); vec3 R=reflect(-V,Ng); if(m.wet>0.)col+=envc(R,.12)*m.wet*(.05+.75*fr)*m.ao; col+=uRim.rgb*pow(1.-nv,uRim.w+.01)*smoothstep(-.5,.7,N.y+.3)*m.ao*(m.alb*.7+.06);
+ nv=max(nv,.10); float fr=pow(1.-nv,4.); vec3 R=reflect(-V,Ng); if(m.wet>0.)col+=envc(R,.12)*m.wet*(.05+.75*fr)*m.ao; col+=uRim.rgb*pow(1.-nv,uRim.w+.01)*smoothstep(-.5,.7,N.y+.3)*m.ao*(m.alb*.7+.06);
 }`;
   const FMAIN = `void main(){
 #ifdef DEPTH_PASS
@@ -75,7 +75,13 @@ void light(in Mat m,out vec3 col){ vec3 V=normalize(cameraPosition-vW),N=m.N; fl
 #endif
  outC=vec4(gl_FragCoord.z,0.,0.,1.);
 #else
- vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;
+ vec3 V=normalize(cameraPosition-vW),N=normalize(vN);
+ /* a smoothed normal tips a little past the edge at an outline: lay it back on the edge. Flipping it there lit a row of glowing dots. Only a true back face is flipped */
+ float gv=dot(N,V);
+#ifdef SHEET
+ if(gv<0.){N=-N;gv=-gv;}   // a leaf: one surface, two faces
+#endif
+ if(gv<-.55)N=-N;else if(gv<.05)N=normalize(N+V*(.05-gv));
  Mat m;m.alb=vec3(.5);m.N=N;m.rough=.6;m.spec=.04;m.wet=0.;m.sss=vec3(0.);m.emi=vec3(0.);m.ao=1.;m.alpha=1.; surf(m); vec3 c;
 #ifdef UNLIT
  c=m.emi;
