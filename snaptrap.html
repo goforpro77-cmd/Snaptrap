@@ -4938,6 +4938,11 @@ const PS_NA = PHONE.lite ? (LOOK.ps1 ? 56 : 112) : LOOK.ps1 ? 72 : 160, PS_NR = 
    crest rolls back out over the rim; ext: her band reaches this far under the lip (m); sag: the stomach neck's sag lip meanwhile (12a) */
 const PS_TF = { k: 2.2, p: 0.6 };   // (batch 2: the throat lip's folds on a slam, 07d psUpdate gk)
 const PS_PO = { d: 0.08, hit: 0.3, u0: 0.3, hp: 1.15, sp: 0.75, ng: 9, ga: 0.22, ov: 0.22, ext: 0.2, sag: 0.25 };
+/* (parent, the user: "there is still that section of the second sphincter that distends really low! You have to fix that!!"; localStorage
+   snaptrap-ring-hold = on (default) | off) the second ring's band of flesh reached PS_PO.ext (20 cm) out into the chamber under its pouted
+   lip and followed her down as she hung out of it: in the sections a wedge of flesh from the ring to her hips. It reaches RH_EXT instead.
+   (12a gulEndHold: the tube's own lip, which sagged under her, is held to the tube too) */
+const RING_HOLD = (() => { try { return localStorage.getItem("snaptrap-ring-hold") !== "off"; } catch (e) { return true; } })(), RH_EXT = 0.05;
 function psPout(t, k = "car") { if (!SPH_SLAM) return 0; const e = k === "thr" ? chewEnv("thr", t) : spsEnv("car", t); return e > 0 ? PS_PO.d * e * (1 + PS_PO.hit * spsHit(k, t)) : 0; }   // (batch 1: the throat's too, on the ring's own hold: its lip rolled up onto her, toward the funnel)
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {
@@ -5129,7 +5134,7 @@ function psUpdate(S, C, near, lensNear, open) {
   mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); C.mesh.visible = false; mesh.visible = g.visible; if (!g.visible) return;
   mesh.updateMatrixWorld(); const M = mesh.matrixWorld.elements, NA = C.NA, NB = PS_NA, NR = PS_NR, y0 = S.y0, yT = y0 + PS_HV + COL_FIL, yB = Math.max(y0 - PS_HV - COL_FIL, S === SPHW.thr ? THR_YJ - S.ring.position.y + 0.004 : -1e9), t = CW.t, k = CW.k, TW = 2 * Math.PI, lens = cam.position;
   const po = S === SPHW.car ? psPout(t) : psPout(t, "thr"), hs = po > 0 ? (S === SPHW.thr ? 1 : M[4] * (STO.x - M[12]) + M[5] * (STO.y - M[13]) + M[6] * (STO.z - M[14]) > 0 ? 1 : -1) : 0;   // (the throat: +1, its local y up the funnel)   // (round 7: the pout; hs: which half of the profile faces the chamber)
-  const bB = yB - (hs < 0 ? PS_PO.ext : 0), bT = yT + (hs > 0 ? PS_PO.ext : 0);   // (her band reaches out under the pouted lip)
+  const pxt = RING_HOLD && S === SPHW.car ? RH_EXT : PS_PO.ext, bB = yB - (hs < 0 ? pxt : 0), bT = yT + (hs > 0 ? pxt : 0);   // (her band reaches out under the pouted lip)
   /* batch 2: the throat's lip on a slam: its gathers bunch into deep folds (gk x the gathers' height and roll) as the blow lands and ease
      back with it, so each slam reads as the muscle bunching on her, not the whole lip jumping. The cardia as before (gk 1) */
   const gk = po > 0 && S === SPHW.thr ? 1 + PS_TF.k * Math.pow(spsHit("thr", t), PS_TF.p) : 1;
@@ -11155,6 +11160,7 @@ function secStep(c, steps, h) {
       c.Xp[i].copy(x); x.x += vx; x.y += vy - c.grav * g2 * (1 - 0.6 * gw); x.z += vz;
       x.lerp(tgt, st);
       if (c.braid && !SECG.on && !(SECG.soak > 0)) braidBack(x, g2, c.bones[0].userData.s);
+      if (c.tail) ringTailIn(x);                                           // (12a: inside the second ring's lip, in the gullet's end or hanging out of it)
       if (SECG.on && (gw > 0 || c.gut)) {                                  // the walls: knocked back up the tube on a blow, kept inside the clamped core
         const kk = SECG.kick * i / n; x.x += SECG.dx * kk; x.y += SECG.dy * kk; x.z += SECG.dz * kk;
         const d = gutDepth(x.x, x.y, x.z, SECG.t) - 0.025 - SECG.sq; if (d < 0) x.addScaledVector(GD.n, -d);
@@ -15977,6 +15983,36 @@ function periVis(t, rows, cols, base, iR, WS, GC, GT) { const C = periVisCrests(
     const o0 = i * cols * 3, oe = (i * cols + cols - 1) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; }
   if (PV_BOLD) for (let i = 0; i < rows; i++) { if (PV_RQ[i] > GULW_RQ[i]) GULW_RQ[i] = PV_RQ[i]; if (PV_BG[i] > GULW_BG[i]) GULW_BG[i] = PV_BG[i]; }   // (the shading and the outer skin's thickness, read after this pass)
   GSQ_FSN = -1; }
+/* (parent, the user: "there is still that section of the second sphincter that distends really low! You have to fix that!!"; localStorage
+   snaptrap-ring-hold = on (default) | off) the gullet's end ring is the cardia's ring (the stomach's neck is sewn to it, stoNeckLive). The
+   tube comes in sideways and she hangs straight down out of it, so keeping the ring's bottom outside her pushed it DOWN along her body:
+   30-40 cm below where it sits (64.5, 68.2-68.8 s), a flap of the ring hanging beside her to her hips. The tube's last 0.5 m reaches no
+   further than RH_R (+ RH_K) off its own axis; what is left of the push goes back up the tube instead (and on until it is off her): the
+   lip draws back from under her */
+const RH_R = GUL_R + 0.03, RH_K = 0.04, RH_NK = 40, RH_DA = 0.015, RH_TP = new Float32Array(96), RH_TM = 0.2;
+function gulEndHold(t, rows, cols, WS, GC, GT) { const on = gutS.body ? sm(GUL_LEN - 0.55, GUL_LEN - 0.25, herM(t)) : 1; if (on <= 0) return;   // (once her hips are at the ring: before that her tail leads her through it)
+  // clear of her: her body's proxy, and her tail (not in the proxy; its bones as last posed, so a wide berth, and its tip runs on past its last bone)
+  let nT = 0; const TB = TAIL_C ? TAIL_C.bones : null; if (TB) { for (const b of TB) { const e = b.matrixWorld.elements; RH_TP[nT++] = e[12]; RH_TP[nT++] = e[13]; RH_TP[nT++] = e[14]; if (nT >= RH_TP.length - 3) break; }
+    if (nT >= 6) { for (let k = 0; k < 3; k++) RH_TP[nT + k] = RH_TP[nT - 3 + k] + 3 * (RH_TP[nT - 3 + k] - RH_TP[nT - 6 + k]); nT += 3; } }
+  const clr = (x, y, z) => { if (bodySD(x, y, z) < GUL_MG) return false;
+    for (let q = 0; q + 5 < nT; q += 3) { const ax = RH_TP[q], ay = RH_TP[q + 1], az = RH_TP[q + 2], ex = RH_TP[q + 3] - ax, ey = RH_TP[q + 4] - ay, ez = RH_TP[q + 5] - az, ee = ex * ex + ey * ey + ez * ez || 1e-9;
+      let h = ((x - ax) * ex + (y - ay) * ey + (z - az) * ez) / ee; h = h < 0 ? 0 : h > 1 ? 1 : h; if (hyp3(x - ax - ex * h, y - ay - ey * h, z - az - ez * h) < RH_TM) return false; } return true; };
+  for (let i = rows - 1; i >= 1; i--) { const um = i / (rows - 1) * GUL_LEN, w = on * sm(GUL_LEN - 0.5, GUL_LEN - 0.2, um); if (w <= 0) break;
+    const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], tx = GT[i * 3], ty = GT[i * 3 + 1], tz = GT[i * 3 + 2];
+    for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, vx = WS[o] - cx, vy = WS[o + 1] - cy, vz = WS[o + 2] - cz, va = vx * tx + vy * ty + vz * tz, qx = vx - tx * va, qy = vy - ty * va, qz = vz - tz * va, d = hyp3(qx, qy, qz);
+      if (d <= RH_R) continue; const x = d - RH_R, d2 = RH_R + RH_K * x / (RH_K + x), g = lerp(1, d2 / d, w), gm = 0.5 * (1 + g);   // (a soft cap: RH_K more at most)
+      // back up the tube to the first station where the lip can close to its cap without crossing her: clear at the cap, at the radius it
+      // had, and between
+      for (let k = 0; k <= RH_NK; k++) { const a2 = va - RH_DA * k, bx = cx + tx * a2, by = cy + ty * a2, bz = cz + tz * a2;
+        if (!clr(bx + qx * g, by + qy * g, bz + qz * g) || !clr(bx + qx * gm, by + qy * gm, bz + qz * gm) || (k > 0 && !clr(bx + qx, by + qy, bz + qz))) continue;
+        WS[o] = bx + qx * g; WS[o + 1] = by + qy * g; WS[o + 2] = bz + qz * g; break; } }
+    const o0 = i * cols * 3, oe = (i * cols + cols - 1) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } }
+/* her tail in the tube's last 0.6 m stays inside the lip as gulEndHold closes it (it lay out on the sagging lip, which is gone): no further
+   off the tube's axis than RH_TR. 11a secStep, for each of the tail's points while she is in the gut */
+const RH_TR = GUL_R - 0.07;
+function ringTailIn(x) { if (!RING_HOLD) return; const i = gulWall.rowsF - 1, GC = gulF.C, GT = gulF.T, cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], tx = GT[i * 3], ty = GT[i * 3 + 1], tz = GT[i * 3 + 2];
+  const vx = x.x - cx, vy = x.y - cy, vz = x.z - cz, a = vx * tx + vy * ty + vz * tz, k = sm(-0.75, -0.55, a) * (1 - sm(0.0, 0.08, a)); if (k <= 0) return;
+  const qx = vx - tx * a, qy = vy - ty * a, qz = vz - tz * a, r = hyp3(qx, qy, qz); if (r <= RH_TR) return; const f = lerp(1, RH_TR / r, k) - 1; x.x += qx * f; x.y += qy * f; x.z += qz * f; }
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, thT = near ? gulThrClamp(t) : 0, thC = near ? Math.max(thT, gulGulClamp(t)) : 0, caC = near ? gulCarClamp(t) : 0, slvK = near ? 1 - slvGulOn(t) : 0, wrapB = near ? lerp(gulWrap(t), 1, pulseZone(t)) : 0, wrap0 = lerp(wrapB, 1, thC) * slvK;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
@@ -16127,6 +16163,7 @@ function gulPass(t, write) {
           WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
         const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } } }
   if (write) GUL_EXFT.t = exK > 0 ? t : null;
+  if (RING_HOLD && !write) gulEndHold(t, rows, cols, WS, GC, GT);   // (the passes that only measure the wall see the same lip as the one drawn)
   if (!write) return;
   { const D = W.despike; D.r0 = Math.min(w0, r0, l0) - 8; D.r1 = Math.max(w1, r1, l1) + 8; }   // (the display despike only round her and the lens: elsewhere the envelope leaves nothing for it)
   gulFlesh(t);
@@ -16142,6 +16179,7 @@ function gulPass(t, write) {
   if (PERI_VIS && gutS.body && gsqFine(t).n > 0) periVis(t, rows, cols, base, iR, WS, GC, GT);
   if (GUL_PERI) GSQ_FSN = -1;
   slvGul(t);                                                                 // the contact sleeve round her, and the tube's skin onto it (12a1)
+  if (RING_HOLD) gulEndHold(t, rows, cols, WS, GC, GT);
   sbShow(W, 0, 0, 0, 1, 1, 1);
   const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
@@ -23994,7 +24032,7 @@ function biteSect() { const h = headW(), wr = wp(R.armL.hand), c = h.clone().ler
   return { L: c.clone().addScaledVector(d, BITE_SECT[0]).add(up(BITE_SECT[1])), T: c, cut: { mode: 2, p: c.clone().addScaledVector(d, BITE_SECT[2]), n: d, axis: up(1), len: 1.3, rad: 2.6, open: 1 } }; }
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
+const STORY_NEW = new Set(["Her feet come through (from below)", "Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 if (EVS_ON) for (const n of ["The everter unrolls (close)", "Her face: it unrolls at her", "It comes at her", "It rears over her", "The second one (close)", "It spews by her", "The roof lets go", ...(CAM19 ? ["It eats at her (close)"] : [])]) STORY_NEW.add(n);   // (round 19, acid18 12dz)
 if (typeof BURN_X !== "undefined" && BURN_X > 0) STORY_NEW.add("Her face: it burns");   // (face20: the added shot at the everter sequence's end)
 if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "It comes for her (close)", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her", "It looks at her", "The wall has the blade"]) STORY_NEW.add(n);   // (round 19, 12dx)
@@ -24067,8 +24105,17 @@ function storyList(t, P) {
   const cut = GUTCUT === "classic" ? out : cutEdit(t, P, out, by, face);
   const ed = BOLD_GULP ? boldGulp(t, P, cut, xr) : cut;
   const bg = BOLD_GUL && GUTCUT === "tight" ? boldGulShots(t, P, ed, xr) : ed;
-  return GUL_SPRAY && GUTCUT === "tight" ? gspShots(t, P, bg) : bg;   // (gul18 r3: the nozzle shot, 15d)
+  return feetShot(t, GUL_SPRAY && GUTCUT === "tight" ? gspShots(t, P, bg) : bg);   // (gul18 r3: the nozzle shot, 15d)
 }
+/* (parent, the user: "I'd love to see her feet first poke through the sphincter (2nd still) short shot, then pan back to the attempt to climb
+   back up"; localStorage snaptrap-feet-shot = on (default) | off) 0.75 s from under the second ring as her boots push through it, then back
+   to her above it, fighting it. No shot dropped and the film no shorter: the two shots after it start 0.65 / 0.45 s later */
+function feetShot(t, list) { if (!FEET_SHOT) return list; const iA = list.findIndex((q) => q[0] === "It pulls her down (her face)"), iB = list.findIndex((q) => q[0] === "Chewed through (section)");
+  const fb = list.find((q) => q[0] === "From below: the bulbs");
+  if (!fb || iA < 0 || iB !== iA + 1 || list[iB][1] - list[iA][1] < 0.9) return list; const out = list.slice(), tA = out[iA][1] - 0.1;
+  out[iA] = [out[iA][0], tA + 0.75, ...out[iA].slice(2)]; out[iB] = [out[iB][0], out[iB][1] + 0.45, ...out[iB].slice(2)];
+  out.splice(iA, 0, ["Her feet come through (from below)", tA, () => { const RL = stoF.RL, n = stoWall.colsF - 1, c = new THREE.Vector3(); for (let k = 0; k < n; k++) { c.x += RL[k * 3]; c.y += RL[k * 3 + 1]; c.z += RL[k * 3 + 2]; } c.multiplyScalar(1 / n).add(STO);   // (the ring as it is this frame: the chew swings the tube's end, and a lens aimed at where the ring rests lost it off the top of the frame)
+    return [fb[2]()[0], c.add(up(-0.14))]; }, 0]); return out; }   // (the lens of "From below: the bulbs", still and known clear of the wall; it only turns with the ring)
 /* gul18 r3 (15d, snaptrap-gulspray): "The nozzle (it spits)": the last 0.93 s before "Forced through (her face)" (taken from the end of the
    valve's beat, nothing replaced or moved): a locked-off lens a little down the tube from nozzle 3, looking back up past it at her legs as she
    is driven down at it; it swells and squirts onto her, then the cut to her face */
@@ -24486,7 +24533,7 @@ function shotBase(t, P) {
   let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++;
   const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1]; SPW_SHOT.n1 = i + 1 < shots.length ? shots[i + 1][0] : null; SPW_SHOT.t1 = i + 1 < shots.length ? shots[i + 1][1] : Infinity;   /* (end20: the next shot and its cut, for 10b lk19Shot) */ SPW_SHOT.nx = null; SPW_SHOT.u = 0;   // (fix18 r20: the shot blended into and how far, for herBoldFrame's face fill)   // (r18d batch 11: the shot on screen, for 12dz)
   if (i === shots.length - 1) return a;
-  const tb = shots[i + 1][1], blendLen = (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
+  const tb = shots[i + 1][1], blendLen = shots[i][0] === "Her feet come through (from below)" ? 0 : (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
   if (shots[i][4] || shots[i][5]) return a;                                 // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
@@ -24837,6 +24884,7 @@ canvas.addEventListener("wheel", (e) => {
              up to 18%); the ring hit, the 61.3 wipe and the 66.4 fold fixed as in tight (the acid's section takes over from the wide at 61.2)
    handheld  found footage: the tight edit without the X-ray views (an operator in there with her: the classic shots they replaced), and the
              handheld shake (16c) wider, on every lens but the QA-locked ones ---------- */
+const FEET_SHOT = (() => { try { return localStorage.getItem("snaptrap-feet-shot") !== "off"; } catch (e) { return true; } })(), FEET_T0 = 0;
 const CUT_LOCK = new Set(["From below: the bulbs", "The drop", "The ring rolls over her (section)"]);
 const cutLocked = (s) => { const x = s[1] > T_EXIT + 0.05 ? s[1] - EXIT_X : s[1];   // (sph18: the locks are on v40's times; after the slam's exit, its time back out)
   return CUT_LOCK.has(s[0]) || (x >= 48.85 + PERI_X + (OPEN_S + GULP_X) && x < 51.05 + PERI_X + (OPEN_S + GULP_X)) || Math.abs(x - 51.2 - PERI_X - (OPEN_S + GULP_X)) < 0.15 || Math.abs(x - 53.9 - PERI_X - (OPEN_S + GULP_X)) < 0.1; };   // (+ PERI_X: round 18 r6, the peri gullet's inserted time)
@@ -26982,7 +27030,7 @@ window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.no
    frame for the props, and a cap put on once after pitAnim was undone by that (arms 38 .. 67 degrees a frame at 19.7, 21.05, 22.65) */
 if (END20) { const _apE = applyPose; applyPose = function (P, t) { _apE(P, t); if (t === END20_HT) armCalm(END20_T, true); }; }
 window.__st.fps = pfsReport;
-window.__st.dbg = { swHip: _swHip, gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, GUTCUT, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
+window.__st.dbg = { stoF, stoWall, STO_NK, gulWall, gulF, tailC: () => TAIL_C, swHip: _swHip, gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, GUTCUT, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
   T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
 window.__st.dbg.look = { GUTLOOK, GLM, GLU, GL_MODES, glDark, gutLookFrame };   // (round 15, 12d1: the gut's look)
@@ -27122,6 +27170,7 @@ const SETUP_LIST = [
   ["snaptrap-gul-glint", "Gullet lining glints", [["soft", "Soft (no white shards)"], ["sharp", "Sharp (v40.97)"]], "Throat and gullet"],
   ["snaptrap-sph-skin", "The rings on her body (both sphincters)", [["on", "On her drawn body (closes onto her as drawn)"], ["classic", "Classic (her collision capsules)"]], "Throat and gullet"],
   ["snaptrap-ring-cut", "Sections: the ring's flesh shows where it is cut (closed on her, out to the wall)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
+  ["snaptrap-ring-hold", "Second sphincter: its ring is not dragged down along her as she hangs in it", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sphmuscle", "The rings as muscle (forced open by her, snap shut behind her, dragged along)", [["on", "On"], ["off", "Off (as before)"]], "Throat and gullet"],
   ["snaptrap-chewsoft", "The rings' chew while she passes through", [["off", "Full slam sweep"], ["on", "Softer (half the sweep along the tube)"]], "Throat and gullet"],
   ["snaptrap-gul-skin", "The gullet on her body", [["classic", "Classic (her collision capsules)"], ["on", "On her drawn body (as squashed; tighter, shakes more)"]], "Throat and gullet"],

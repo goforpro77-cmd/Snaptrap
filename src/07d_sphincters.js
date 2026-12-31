@@ -289,6 +289,11 @@ const PS_NA = PHONE.lite ? (LOOK.ps1 ? 56 : 112) : LOOK.ps1 ? 72 : 160, PS_NR = 
    crest rolls back out over the rim; ext: her band reaches this far under the lip (m); sag: the stomach neck's sag lip meanwhile (12a) */
 const PS_TF = { k: 2.2, p: 0.6 };   // (batch 2: the throat lip's folds on a slam, 07d psUpdate gk)
 const PS_PO = { d: 0.08, hit: 0.3, u0: 0.3, hp: 1.15, sp: 0.75, ng: 9, ga: 0.22, ov: 0.22, ext: 0.2, sag: 0.25 };
+/* (parent, the user: "there is still that section of the second sphincter that distends really low! You have to fix that!!"; localStorage
+   snaptrap-ring-hold = on (default) | off) the second ring's band of flesh reached PS_PO.ext (20 cm) out into the chamber under its pouted
+   lip and followed her down as she hung out of it: in the sections a wedge of flesh from the ring to her hips. It reaches RH_EXT instead.
+   (12a gulEndHold: the tube's own lip, which sagged under her, is held to the tube too) */
+const RING_HOLD = (() => { try { return localStorage.getItem("snaptrap-ring-hold") !== "off"; } catch (e) { return true; } })(), RH_EXT = 0.05;
 function psPout(t, k = "car") { if (!SPH_SLAM) return 0; const e = k === "thr" ? chewEnv("thr", t) : spsEnv("car", t); return e > 0 ? PS_PO.d * e * (1 + PS_PO.hit * spsHit(k, t)) : 0; }   // (batch 1: the throat's too, on the ring's own hold: its lip rolled up onto her, toward the funnel)
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {
@@ -480,7 +485,7 @@ function psUpdate(S, C, near, lensNear, open) {
   mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); C.mesh.visible = false; mesh.visible = g.visible; if (!g.visible) return;
   mesh.updateMatrixWorld(); const M = mesh.matrixWorld.elements, NA = C.NA, NB = PS_NA, NR = PS_NR, y0 = S.y0, yT = y0 + PS_HV + COL_FIL, yB = Math.max(y0 - PS_HV - COL_FIL, S === SPHW.thr ? THR_YJ - S.ring.position.y + 0.004 : -1e9), t = CW.t, k = CW.k, TW = 2 * Math.PI, lens = cam.position;
   const po = S === SPHW.car ? psPout(t) : psPout(t, "thr"), hs = po > 0 ? (S === SPHW.thr ? 1 : M[4] * (STO.x - M[12]) + M[5] * (STO.y - M[13]) + M[6] * (STO.z - M[14]) > 0 ? 1 : -1) : 0;   // (the throat: +1, its local y up the funnel)   // (round 7: the pout; hs: which half of the profile faces the chamber)
-  const bB = yB - (hs < 0 ? PS_PO.ext : 0), bT = yT + (hs > 0 ? PS_PO.ext : 0);   // (her band reaches out under the pouted lip)
+  const pxt = RING_HOLD && S === SPHW.car ? RH_EXT : PS_PO.ext, bB = yB - (hs < 0 ? pxt : 0), bT = yT + (hs > 0 ? pxt : 0);   // (her band reaches out under the pouted lip)
   /* batch 2: the throat's lip on a slam: its gathers bunch into deep folds (gk x the gathers' height and roll) as the blow lands and ease
      back with it, so each slam reads as the muscle bunching on her, not the whole lip jumping. The cardia as before (gk 1) */
   const gk = po > 0 && S === SPHW.thr ? 1 + PS_TF.k * Math.pow(spsHit("thr", t), PS_TF.p) : 1;

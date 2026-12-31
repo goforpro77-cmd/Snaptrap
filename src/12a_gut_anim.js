@@ -649,6 +649,36 @@ function periVis(t, rows, cols, base, iR, WS, GC, GT) { const C = periVisCrests(
     const o0 = i * cols * 3, oe = (i * cols + cols - 1) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; }
   if (PV_BOLD) for (let i = 0; i < rows; i++) { if (PV_RQ[i] > GULW_RQ[i]) GULW_RQ[i] = PV_RQ[i]; if (PV_BG[i] > GULW_BG[i]) GULW_BG[i] = PV_BG[i]; }   // (the shading and the outer skin's thickness, read after this pass)
   GSQ_FSN = -1; }
+/* (parent, the user: "there is still that section of the second sphincter that distends really low! You have to fix that!!"; localStorage
+   snaptrap-ring-hold = on (default) | off) the gullet's end ring is the cardia's ring (the stomach's neck is sewn to it, stoNeckLive). The
+   tube comes in sideways and she hangs straight down out of it, so keeping the ring's bottom outside her pushed it DOWN along her body:
+   30-40 cm below where it sits (64.5, 68.2-68.8 s), a flap of the ring hanging beside her to her hips. The tube's last 0.5 m reaches no
+   further than RH_R (+ RH_K) off its own axis; what is left of the push goes back up the tube instead (and on until it is off her): the
+   lip draws back from under her */
+const RH_R = GUL_R + 0.03, RH_K = 0.04, RH_NK = 40, RH_DA = 0.015, RH_TP = new Float32Array(96), RH_TM = 0.2;
+function gulEndHold(t, rows, cols, WS, GC, GT) { const on = gutS.body ? sm(GUL_LEN - 0.55, GUL_LEN - 0.25, herM(t)) : 1; if (on <= 0) return;   // (once her hips are at the ring: before that her tail leads her through it)
+  // clear of her: her body's proxy, and her tail (not in the proxy; its bones as last posed, so a wide berth, and its tip runs on past its last bone)
+  let nT = 0; const TB = TAIL_C ? TAIL_C.bones : null; if (TB) { for (const b of TB) { const e = b.matrixWorld.elements; RH_TP[nT++] = e[12]; RH_TP[nT++] = e[13]; RH_TP[nT++] = e[14]; if (nT >= RH_TP.length - 3) break; }
+    if (nT >= 6) { for (let k = 0; k < 3; k++) RH_TP[nT + k] = RH_TP[nT - 3 + k] + 3 * (RH_TP[nT - 3 + k] - RH_TP[nT - 6 + k]); nT += 3; } }
+  const clr = (x, y, z) => { if (bodySD(x, y, z) < GUL_MG) return false;
+    for (let q = 0; q + 5 < nT; q += 3) { const ax = RH_TP[q], ay = RH_TP[q + 1], az = RH_TP[q + 2], ex = RH_TP[q + 3] - ax, ey = RH_TP[q + 4] - ay, ez = RH_TP[q + 5] - az, ee = ex * ex + ey * ey + ez * ez || 1e-9;
+      let h = ((x - ax) * ex + (y - ay) * ey + (z - az) * ez) / ee; h = h < 0 ? 0 : h > 1 ? 1 : h; if (hyp3(x - ax - ex * h, y - ay - ey * h, z - az - ez * h) < RH_TM) return false; } return true; };
+  for (let i = rows - 1; i >= 1; i--) { const um = i / (rows - 1) * GUL_LEN, w = on * sm(GUL_LEN - 0.5, GUL_LEN - 0.2, um); if (w <= 0) break;
+    const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], tx = GT[i * 3], ty = GT[i * 3 + 1], tz = GT[i * 3 + 2];
+    for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, vx = WS[o] - cx, vy = WS[o + 1] - cy, vz = WS[o + 2] - cz, va = vx * tx + vy * ty + vz * tz, qx = vx - tx * va, qy = vy - ty * va, qz = vz - tz * va, d = hyp3(qx, qy, qz);
+      if (d <= RH_R) continue; const x = d - RH_R, d2 = RH_R + RH_K * x / (RH_K + x), g = lerp(1, d2 / d, w), gm = 0.5 * (1 + g);   // (a soft cap: RH_K more at most)
+      // back up the tube to the first station where the lip can close to its cap without crossing her: clear at the cap, at the radius it
+      // had, and between
+      for (let k = 0; k <= RH_NK; k++) { const a2 = va - RH_DA * k, bx = cx + tx * a2, by = cy + ty * a2, bz = cz + tz * a2;
+        if (!clr(bx + qx * g, by + qy * g, bz + qz * g) || !clr(bx + qx * gm, by + qy * gm, bz + qz * gm) || (k > 0 && !clr(bx + qx, by + qy, bz + qz))) continue;
+        WS[o] = bx + qx * g; WS[o + 1] = by + qy * g; WS[o + 2] = bz + qz * g; break; } }
+    const o0 = i * cols * 3, oe = (i * cols + cols - 1) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } }
+/* her tail in the tube's last 0.6 m stays inside the lip as gulEndHold closes it (it lay out on the sagging lip, which is gone): no further
+   off the tube's axis than RH_TR. 11a secStep, for each of the tail's points while she is in the gut */
+const RH_TR = GUL_R - 0.07;
+function ringTailIn(x) { if (!RING_HOLD) return; const i = gulWall.rowsF - 1, GC = gulF.C, GT = gulF.T, cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], tx = GT[i * 3], ty = GT[i * 3 + 1], tz = GT[i * 3 + 2];
+  const vx = x.x - cx, vy = x.y - cy, vz = x.z - cz, a = vx * tx + vy * ty + vz * tz, k = sm(-0.75, -0.55, a) * (1 - sm(0.0, 0.08, a)); if (k <= 0) return;
+  const qx = vx - tx * a, qy = vy - ty * a, qz = vz - tz * a, r = hyp3(qx, qy, qz); if (r <= RH_TR) return; const f = lerp(1, RH_TR / r, k) - 1; x.x += qx * f; x.y += qy * f; x.z += qz * f; }
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, thT = near ? gulThrClamp(t) : 0, thC = near ? Math.max(thT, gulGulClamp(t)) : 0, caC = near ? gulCarClamp(t) : 0, slvK = near ? 1 - slvGulOn(t) : 0, wrapB = near ? lerp(gulWrap(t), 1, pulseZone(t)) : 0, wrap0 = lerp(wrapB, 1, thC) * slvK;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
@@ -799,6 +829,7 @@ function gulPass(t, write) {
           WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
         const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } } }
   if (write) GUL_EXFT.t = exK > 0 ? t : null;
+  if (RING_HOLD && !write) gulEndHold(t, rows, cols, WS, GC, GT);   // (the passes that only measure the wall see the same lip as the one drawn)
   if (!write) return;
   { const D = W.despike; D.r0 = Math.min(w0, r0, l0) - 8; D.r1 = Math.max(w1, r1, l1) + 8; }   // (the display despike only round her and the lens: elsewhere the envelope leaves nothing for it)
   gulFlesh(t);
@@ -814,6 +845,7 @@ function gulPass(t, write) {
   if (PERI_VIS && gutS.body && gsqFine(t).n > 0) periVis(t, rows, cols, base, iR, WS, GC, GT);
   if (GUL_PERI) GSQ_FSN = -1;
   slvGul(t);                                                                 // the contact sleeve round her, and the tube's skin onto it (12a1)
+  if (RING_HOLD) gulEndHold(t, rows, cols, WS, GC, GT);
   sbShow(W, 0, 0, 0, 1, 1, 1);
   const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {

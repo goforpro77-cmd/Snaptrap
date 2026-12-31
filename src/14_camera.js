@@ -418,7 +418,7 @@ function biteSect() { const h = headW(), wr = wp(R.armL.hand), c = h.clone().ler
   return { L: c.clone().addScaledVector(d, BITE_SECT[0]).add(up(BITE_SECT[1])), T: c, cut: { mode: 2, p: c.clone().addScaledVector(d, BITE_SECT[2]), n: d, axis: up(1), len: 1.3, rad: 2.6, open: 1 } }; }
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
+const STORY_NEW = new Set(["Her feet come through (from below)", "Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 if (EVS_ON) for (const n of ["The everter unrolls (close)", "Her face: it unrolls at her", "It comes at her", "It rears over her", "The second one (close)", "It spews by her", "The roof lets go", ...(CAM19 ? ["It eats at her (close)"] : [])]) STORY_NEW.add(n);   // (round 19, acid18 12dz)
 if (typeof BURN_X !== "undefined" && BURN_X > 0) STORY_NEW.add("Her face: it burns");   // (face20: the added shot at the everter sequence's end)
 if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "It comes for her (close)", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her", "It looks at her", "The wall has the blade"]) STORY_NEW.add(n);   // (round 19, 12dx)
@@ -491,8 +491,17 @@ function storyList(t, P) {
   const cut = GUTCUT === "classic" ? out : cutEdit(t, P, out, by, face);
   const ed = BOLD_GULP ? boldGulp(t, P, cut, xr) : cut;
   const bg = BOLD_GUL && GUTCUT === "tight" ? boldGulShots(t, P, ed, xr) : ed;
-  return GUL_SPRAY && GUTCUT === "tight" ? gspShots(t, P, bg) : bg;   // (gul18 r3: the nozzle shot, 15d)
+  return feetShot(t, GUL_SPRAY && GUTCUT === "tight" ? gspShots(t, P, bg) : bg);   // (gul18 r3: the nozzle shot, 15d)
 }
+/* (parent, the user: "I'd love to see her feet first poke through the sphincter (2nd still) short shot, then pan back to the attempt to climb
+   back up"; localStorage snaptrap-feet-shot = on (default) | off) 0.75 s from under the second ring as her boots push through it, then back
+   to her above it, fighting it. No shot dropped and the film no shorter: the two shots after it start 0.65 / 0.45 s later */
+function feetShot(t, list) { if (!FEET_SHOT) return list; const iA = list.findIndex((q) => q[0] === "It pulls her down (her face)"), iB = list.findIndex((q) => q[0] === "Chewed through (section)");
+  const fb = list.find((q) => q[0] === "From below: the bulbs");
+  if (!fb || iA < 0 || iB !== iA + 1 || list[iB][1] - list[iA][1] < 0.9) return list; const out = list.slice(), tA = out[iA][1] - 0.1;
+  out[iA] = [out[iA][0], tA + 0.75, ...out[iA].slice(2)]; out[iB] = [out[iB][0], out[iB][1] + 0.45, ...out[iB].slice(2)];
+  out.splice(iA, 0, ["Her feet come through (from below)", tA, () => { const RL = stoF.RL, n = stoWall.colsF - 1, c = new THREE.Vector3(); for (let k = 0; k < n; k++) { c.x += RL[k * 3]; c.y += RL[k * 3 + 1]; c.z += RL[k * 3 + 2]; } c.multiplyScalar(1 / n).add(STO);   // (the ring as it is this frame: the chew swings the tube's end, and a lens aimed at where the ring rests lost it off the top of the frame)
+    return [fb[2]()[0], c.add(up(-0.14))]; }, 0]); return out; }   // (the lens of "From below: the bulbs", still and known clear of the wall; it only turns with the ring)
 /* gul18 r3 (15d, snaptrap-gulspray): "The nozzle (it spits)": the last 0.93 s before "Forced through (her face)" (taken from the end of the
    valve's beat, nothing replaced or moved): a locked-off lens a little down the tube from nozzle 3, looking back up past it at her legs as she
    is driven down at it; it swells and squirts onto her, then the cut to her face */
@@ -910,7 +919,7 @@ function shotBase(t, P) {
   let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++;
   const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1]; SPW_SHOT.n1 = i + 1 < shots.length ? shots[i + 1][0] : null; SPW_SHOT.t1 = i + 1 < shots.length ? shots[i + 1][1] : Infinity;   /* (end20: the next shot and its cut, for 10b lk19Shot) */ SPW_SHOT.nx = null; SPW_SHOT.u = 0;   // (fix18 r20: the shot blended into and how far, for herBoldFrame's face fill)   // (r18d batch 11: the shot on screen, for 12dz)
   if (i === shots.length - 1) return a;
-  const tb = shots[i + 1][1], blendLen = (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
+  const tb = shots[i + 1][1], blendLen = shots[i][0] === "Her feet come through (from below)" ? 0 : (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
   if (shots[i][4] || shots[i][5]) return a;                                 // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
@@ -1261,6 +1270,7 @@ canvas.addEventListener("wheel", (e) => {
              up to 18%); the ring hit, the 61.3 wipe and the 66.4 fold fixed as in tight (the acid's section takes over from the wide at 61.2)
    handheld  found footage: the tight edit without the X-ray views (an operator in there with her: the classic shots they replaced), and the
              handheld shake (16c) wider, on every lens but the QA-locked ones ---------- */
+const FEET_SHOT = (() => { try { return localStorage.getItem("snaptrap-feet-shot") !== "off"; } catch (e) { return true; } })(), FEET_T0 = 0;
 const CUT_LOCK = new Set(["From below: the bulbs", "The drop", "The ring rolls over her (section)"]);
 const cutLocked = (s) => { const x = s[1] > T_EXIT + 0.05 ? s[1] - EXIT_X : s[1];   // (sph18: the locks are on v40's times; after the slam's exit, its time back out)
   return CUT_LOCK.has(s[0]) || (x >= 48.85 + PERI_X + (OPEN_S + GULP_X) && x < 51.05 + PERI_X + (OPEN_S + GULP_X)) || Math.abs(x - 51.2 - PERI_X - (OPEN_S + GULP_X)) < 0.15 || Math.abs(x - 53.9 - PERI_X - (OPEN_S + GULP_X)) < 0.1; };   // (+ PERI_X: round 18 r6, the peri gullet's inserted time)
