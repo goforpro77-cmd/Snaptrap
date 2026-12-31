@@ -3,7 +3,7 @@
 const gutOn = () => (GUTS[design] ? act()[0] : null);
 /* ---- the graph: how hard it has her over the cycle, and how deep she is. The run before this one stays behind it, dim, to compare with ---- */
 const TR_N = 240, trace = { now: new Float32Array(TR_N * 2).fill(NaN), old: null, key: '' };
-const traceKey = () => design + JSON.stringify(LAB) + EMPTY + LIVE + TAKE;
+const traceKey = () => design + JSON.stringify(LAB) + EMPTY + LIVE + TAKE + JSON.stringify(BODY);
 function graph() { const s = gutOn(), c = $('graph'); c.hidden = !s || EMPTY; if (c.hidden) return; const key = traceKey(); if (key !== trace.key) { if (trace.now.filter((v) => v === v).length > TR_N * 0.3) trace.old = trace.now; trace.now = new Float32Array(TR_N * 2).fill(NaN); trace.key = key; }
   const o = s.girl.o, i = Math.min(TR_N - 1, Math.floor(s.c / s.P * TR_N)), dep = s.tube ? clamp((0.915 - s.girl.P[1]) / 2.9, 0, 1) : NaN; trace.now[i * 2] = clamp(o[5] / 110, 0, 1); trace.now[i * 2 + 1] = dep;
   const x = c.getContext('2d'), W = c.width, H = c.height, gw = W - 150, line = (a, q, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); let up = false, last = -9; for (let k = 0; k < TR_N; k++) { const v = a[k * 2 + q]; if (v !== v) continue; const px = k / TR_N * gw, py = q ? 6 + v * (H - 12) : H - 6 - v * (H - 12); if (up && k - last < 12) x.lineTo(px, py); else x.moveTo(px, py); up = true; last = k; } x.stroke(); };
@@ -37,8 +37,8 @@ function nextTake() { if (held || !LIVE || famOf(design) !== 'gullet' || run) re
 $('newT').onclick = () => { TAKE = 1 + Math.floor(Math.random() * 9999); showTake(); restart(); }; $('holdT').onclick = () => { held = !held; showTake(); }; $('take').onchange = () => { TAKE = clamp(Math.round(+$('take').value) || 1, 1, 9999); held = true; showTake(); restart(); };
 $('mLive').onclick = $('mClock').onclick = (e) => { LIVE = e.target.id === 'mLive'; showTake(); restart(); };
 /* two setups: keep one, change anything, flip between them at the same moment of the cycle */
-const AB = { a: null }; $('keepA').onclick = () => { AB.a = { d: design, lab: { ...LAB }, live: LIVE, take: TAKE }; $('swapA').disabled = false; $('swapA').textContent = 'Swap with kept'; $('keepA').textContent = 'Kept'; setTimeout(() => { $('keepA').textContent = 'Keep this one'; }, 1200); };
-$('swapA').onclick = () => { if (!AB.a) return; stopRun(); const b = { d: design, lab: { ...LAB }, live: LIVE, take: TAKE }; LIVE = AB.a.live; TAKE = AB.a.take; design = AB.a.d; applyDesign(); setLab(AB.a.lab); for (const s of act()) { s.forget(); s.k = 1e9; } AB.a = b; $('preset').value = ''; };
+const AB = { a: null }; $('keepA').onclick = () => { AB.a = { d: design, lab: { ...LAB }, live: LIVE, take: TAKE, body: { ...BODY } }; $('swapA').disabled = false; $('swapA').textContent = 'Swap with kept'; $('keepA').textContent = 'Kept'; setTimeout(() => { $('keepA').textContent = 'Keep this one'; }, 1200); };
+$('swapA').onclick = () => { if (!AB.a) return; stopRun(); const b = { d: design, lab: { ...LAB }, live: LIVE, take: TAKE, body: { ...BODY } }; LIVE = AB.a.live; TAKE = AB.a.take; design = AB.a.d; applyDesign(); setLab(AB.a.lab); setBody(AB.a.body); for (const s of act()) { s.forget(); s.k = 1e9; } AB.a = b; $('preset').value = ''; };
 /* ---- the whole way down: this gullet, then a sphincter, then a stomach, each until she is through it ---- */
 let run = null; function stopRun() { if (!run) return; run = null; $('run').classList.remove('on'); $('run').textContent = 'Whole way down'; $('fade').style.opacity = 0; }
 $('run').onclick = () => { if (run) return stopRun(); const g = famOf(design) === 'gullet' ? design : lastOf.gullet || 'gwave'; run = { list: [g, lastOf.sphincter || 'sring', lastOf.stomach || 'mchurn'], i: -1, hold: 0 }; $('run').classList.add('on'); $('run').textContent = 'Stop the run'; if (EMPTY) $('wIn').click(); nextRun(); };
