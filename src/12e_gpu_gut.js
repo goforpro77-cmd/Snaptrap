@@ -205,7 +205,7 @@ function gpwRaster(t) {
 function gpwBuild() {
   const RG = GPW.RG, CG = GPW.CG, RC = GUL_SEGF + 1, CC = GUL_RADF + 1;
   GPW.rtA = gpuRT(CG, RG); GPW.rtB = gpuRT(CG, RG);
-  GPW.tRK = gpuTex(GPW.rk, CC, RC, THREE.RedFormat); GPW.tCol = gpuTex(GPW.col, CC, RC); GPW.tEx = gpuTex(GPW.ex, CG, RG, THREE.RedFormat);
+  GPW.tRK = gpuTex(GPW.rk, CC, RC, THREE.RedFormat); GPW.tCol = gpuTex(GPW.col, CC, RC); GPW.hold = new Float32Array(CC * RC * 4); GPW.tHold = gpuTex(GPW.hold, CC, RC); GPW.holdOn = false; GPW.tEx = gpuTex(GPW.ex, CG, RG, THREE.RedFormat);
   GPW.tRow = gpuTex(GPW.row, 1, RG); GPW.tDir = gpuTex(GPW.dir, CG, RG); GPW.tCen = gpuTex(GPW.cen, 1, RG);
   const dr = GUL_LEN / (RG - 1);
   GPW.mSetup = gpuPass(GPW_SETUP, { tRK: { value: GPW.tRK }, tEx: { value: GPW.tEx } });
@@ -224,7 +224,7 @@ function gpwBuild() {
   const mat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.016, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
     { breathe: true, vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
   for (const k in mat.userData.flesh) mat.userData.flesh[k] = gutMat.userData.flesh[k];   // (the same uniform objects as the CPU wall's: the beat, the breath, the hunger)
-  const gu = { gpuS: { value: GPW.rtA.texture }, gpuDir: { value: GPW.tDir }, gpuCen: { value: GPW.tCen }, gpuCol: { value: GPW.tCol } };
+  const gu = { gpuS: { value: GPW.rtA.texture }, gpuDir: { value: GPW.tDir }, gpuCen: { value: GPW.tCen }, gpuCol: { value: GPW.tCol }, gpuHold: { value: GPW.tHold } };
   const d = Object.getOwnPropertyDescriptor(mat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(mat, "customProgramCacheKey");
   Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { gpwPatch(sh, gu); f(sh, r); }; }, set: d.set });
   Object.defineProperty(mat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => "gpw|" + f(); }, set: k.set });
@@ -233,9 +233,12 @@ function gpwBuild() {
 }
 function gpwPatch(sh, gu) {
   Object.assign(sh.uniforms, gu);
-  sh.vertexShader = GPW_DEF + `uniform sampler2D gpuS, gpuDir, gpuCen, gpuCol; attribute vec2 gpuIJ; vec3 gP;
+  sh.vertexShader = GPW_DEF + `uniform sampler2D gpuS, gpuDir, gpuCen, gpuCol, gpuHold; attribute vec2 gpuIJ; vec3 gP;
 vec3 gpuCenAt(float i) { return texture2D(gpuCen, vec2(0.5, (i + 0.5) / RG)).xyz; }
-vec3 gpuPos(float j, float i) { j = mod(j + PER, PER); i = clamp(i, 0.0, RG - 1.0); vec2 q = (vec2(j, i) + 0.5) / vec2(CG, RG); return gpuCenAt(i) + texture2D(gpuDir, q).xyz * texture2D(gpuS, q).x; }
+vec3 gpuHoldAt(vec2 q) { q *= 0.5; vec2 a = min(floor(q), vec2(CC - 2.0, RC - 2.0)), f = q - a;   // (the second ring's lip held to the tube, 12a gulEndHold: the CPU grid's offsets)
+  vec3 c00 = texture2D(gpuHold, (a + 0.5) / vec2(CC, RC)).rgb, c10 = texture2D(gpuHold, (a + vec2(1.5, 0.5)) / vec2(CC, RC)).rgb, c01 = texture2D(gpuHold, (a + vec2(0.5, 1.5)) / vec2(CC, RC)).rgb, c11 = texture2D(gpuHold, (a + 1.5) / vec2(CC, RC)).rgb;
+  return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y); }
+vec3 gpuPos(float j, float i) { j = mod(j + PER, PER); i = clamp(i, 0.0, RG - 1.0); vec2 q = (vec2(j, i) + 0.5) / vec2(CG, RG); vec3 p = gpuCenAt(i) + texture2D(gpuDir, q).xyz * texture2D(gpuS, q).x; if (i > RG - 60.0) p += gpuHoldAt(vec2(j, i)); return p; }
 vec3 gpuColAt(vec2 q) { q *= 0.5; vec2 a = min(floor(q), vec2(CC - 2.0, RC - 2.0)), f = q - a;
   vec3 c00 = texture2D(gpuCol, (a + 0.5) / vec2(CC, RC)).rgb, c10 = texture2D(gpuCol, (a + vec2(1.5, 0.5)) / vec2(CC, RC)).rgb, c01 = texture2D(gpuCol, (a + vec2(0.5, 1.5)) / vec2(CC, RC)).rgb, c11 = texture2D(gpuCol, (a + 1.5) / vec2(CC, RC)).rgb;
   return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y); }
@@ -309,7 +312,8 @@ function gpwShow(on) {
 function gpwFrame(t) {
   const act = GPW.on && gullet.visible && t > T_GULP - 0.7 && t < T_FALL + 0.6;
   gpwShow(act); if (!act) return;
-  gpwSync(); const t0 = performance.now(), m = GPW.mat, g = gutMat;
+  gpwSync(); GPW.t = t; if (GPW.holdOn) { GPW.hold.fill(0); GPW.tHold.needsUpdate = true; GPW.holdOn = false; }
+  const t0 = performance.now(), m = GPW.mat, g = gutMat;
   m.color.copy(g.color); m.specular.copy(g.specular); m.shininess = g.shininess; m.emissive.copy(g.emissive); m.bumpScale = g.bumpScale; m.map = g.map; m.bumpMap = g.bumpMap;   // (the styles retint the CPU wall's material)
   GPW.rk.set(GUL_RK); GPW.tRK.needsUpdate = true;
   { const ca = gullet.geometry.attributes.color.array, CO = GPW.col; for (let v = 0, n = ca.length / 3; v < n; v++) { CO[v * 4] = ca[v * 3]; CO[v * 4 + 1] = ca[v * 3 + 1]; CO[v * 4 + 2] = ca[v * 3 + 2]; CO[v * 4 + 3] = 1; } GPW.tCol.needsUpdate = true; }
@@ -357,7 +361,15 @@ function gpwSync() {
     for (let c = 0; c < cols; c++) { const J = 2 * c, rho = GPW.bk[((I - i0) * CG + J) * 4], o = (r * cols + c) * 3, d = (I * CG + J) * 4;
       WS[o] = C[I * 4] + D[d] * rho; WS[o + 1] = C[I * 4 + 1] + D[d + 1] * rho; WS[o + 2] = C[I * 4 + 2] + D[d + 2] * rho; } }
   if (GPW.prof) GPW.prof.wait = performance.now() - t0;
+  if (RING_HOLD && i1 >= GPW.RG - 3) gpwHold();
 }
+/* the second ring's lip (12a gulEndHold) on this wall: the solve moves a vertex only along its spoke, so it cannot draw the lip back up the
+   tube from under her: it stretched it out along her legs, a sack beside them (the user's notes 5 and 6). The CPU hold is run on the rows
+   just read back and its offsets drawn (gpuHold, the CPU grid's) */
+function gpwHold() { const W = gulWall, WS = W.WS, rows = W.rowsF, cols = W.colsF, r0 = Math.max(1, rows - 29), n0 = r0 * cols * 3, H = GPW.hold, T = GPW.hTmp || (GPW.hTmp = new Float32Array((rows - r0) * cols * 3));
+  T.set(WS.subarray(n0, rows * cols * 3)); gulEndHold(GPW.t, rows, cols, WS, gulF.C, gulF.T); let any = false;
+  for (let k = 0, v = r0 * cols; k < T.length; k += 3, v++) { const dx = WS[n0 + k] - T[k], dy = WS[n0 + k + 1] - T[k + 1], dz = WS[n0 + k + 2] - T[k + 2]; H[v * 4] = dx; H[v * 4 + 1] = dy; H[v * 4 + 2] = dz; if (dx !== 0 || dy !== 0 || dz !== 0) any = true; }
+  if (any || GPW.holdOn) GPW.tHold.needsUpdate = true; GPW.holdOn = any; }
 /* tools only: the solved grid read back to the CPU (positions, outward normals, the index, row centres) */
 function gpwRead() {
   if (!GPW.live || !GPW.fin) return null; gpwSync();

@@ -41,6 +41,10 @@ const tnTex = canvasTex(TN_PS1 ? 32 : 128, TN_PS1 ? 64 : 256, (g, w, h) => {
   }
 });
 if (TN_PS1) { tnTex.magFilter = tnTex.minFilter = THREE.NearestFilter; tnTex.generateMipmaps = false; tnTex.anisotropy = 1; }
+/* (parent, the user's note 7, 72.19 s: "texture for these tentacles is like... inverted?? fix!"; localStorage snaptrap-tn-cap = on (default) | off)
+   a tentacle whose frame turns over along its length was drawn inside-out there: its near side culled, the inside of its far side showing.
+   Both sides are drawn (the renderer turns the normal on the side that faces away) */
+const TN_2S = (() => { try { return localStorage.getItem("snaptrap-tn-cap") !== "off"; } catch (e) { return true; } })();
 const tnMat = TN_PS1 ? new THREE.MeshLambertMaterial({ map: tnTex, emissive: 0x260c10 })
   : new THREE.MeshPhongMaterial({ map: tnTex, specular: 0xb08a84, shininess: 130, emissive: 0x1c0709 });     // wet: a hard, bright highlight
 /* sph18 r20 (localStorage `snaptrap-tentpith` = on (default) | off), fix18/qa19: at the stab the severed tentacle's cut face read as a
@@ -60,7 +64,7 @@ function tnMesh(nPts) {
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
   for (let j = 0; j < NR - 1; j++) for (let a = 0; a < TN_RAD; a++) { const p = j * (TN_RAD + 1) + a, q = p + TN_RAD + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
   g.setIndex(idx);
-  const m = new THREE.Mesh(g, tnMat); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.userData.NR = NR; tnGroup.add(m); return m;
+  if (TN_2S) tnMat.side = THREE.DoubleSide; const m = new THREE.Mesh(g, tnMat); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.userData.NR = NR; tnGroup.add(m); return m;
 }
 const TN_CUT_BACK = TN_PS1 ? 6 : 9;                                           // C is cut this many points back from its tip
 const tents = TN_SPEC.map((s, i) => {
