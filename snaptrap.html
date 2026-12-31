@@ -13102,16 +13102,32 @@ function funGoals(tt, g) {
 /* sph18 batch 3 (slam): the throat's clamp reaches up the funnel's bottom round her head and shoulders: each row her body spans is laid on
    where its spokes leave her (dilated FUN_THN columns, falling away FUN_THDROP a column, two [1 2 1] passes; never in past her) */
 const FUN_THE = new Float32Array(funWall.colsF + 1), FUN_THD = new Float32Array(funWall.colsF + 1), FUN_THN = 4, FUN_THDROP = 0.02;
+/* (parent, the user's notes 1-3, 27-29.5 s: "it 'form fits' her body but not where it is meant to and it 'hovers' around her. the only constriction we
+   are meant to see here is the sphincter, and this blocks a clear view of that ... eliminate it outright"; localStorage snaptrap-fun-round = on (default) | off)
+   the funnel over the first ring was laid round her outline, arms and all, a hand's breadth off her: a pocket in her shape. It no longer follows
+   her outline: each row she spans stands open as a round ring, as wide as her widest reach on that row (eased from row to row), and the throat's
+   clamp is not carried up it: the ring below is the one place the throat closes on her */
+const FUN_ROUND = (() => { try { return localStorage.getItem("snaptrap-fun-round") !== "off"; } catch (e) { return true; } })();
+const FUN_RM = new Float32Array(funWall.rowsF), FUN_RM2 = new Float32Array(funWall.rowsF), FUN_RE = FUN_ROUND ? new Float32Array(funWall.rowsF * (funWall.colsF + 1)) : null, FUN_RSL = 0.7, FUN_RCAP = 0.4, FUN_RB0 = -3.62;   // (FUN_RCAP: no wider than this: past it a far hand has its own give, and the face shot's lens stands just outside the wall. The bottom rows stay laid on her: no shelf over the ring)
+function funRound(by0, by1) { const W = funWall, base = W.base, np = W.rowsF, cols = W.colsF, R0 = funS.rho0, RM = FUN_RM, R2 = FUN_RM2, RE = FUN_RE; let any = false;
+  for (let j = 0; j < np; j++) { const y = base[j * 3 + 1]; RM[j] = 0; if (!(y > by0 && y < by1)) continue; let m = 0;
+    for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi], e = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MGE, q0 + WALL_SLACK, 0); RE[j * (cols + 1) + i] = e; if (e > m) m = e; }
+    RM[j] = Math.min(m, FUN_RCAP); if (m > 0) any = true; }
+  if (!any) { R2.fill(0); return; }
+  for (let j = 0; j < np; j++) { const y = base[j * 3 + 1]; let m = 0; for (let k = 0; k < np; k++) if (RM[k] > 0) { const q = RM[k] - FUN_RSL * Math.abs(base[k * 3 + 1] - y); if (q > m) m = q; } R2[j] = m; }
+  for (let it = 0; it < 2; it++) { let prev = R2[0]; for (let j = 0; j < np; j++) { const c = R2[j], nx = j + 1 < np ? R2[j + 1] : c; R2[j] = Math.max(RM[j], 0.25 * prev + 0.5 * c + 0.25 * nx); prev = c; } } }
 function funPass(t, write) {
   const W = funWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, np = W.rowsF, cols = W.colsF, CC = FUN_CC, lipF = funS.lipF, R0 = funS.rho0, sw = funS.swallow, pre = funS.pre, box = funS.box;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, by0 = sw ? BP.box[1] - FUN_MGE : 0, by1 = sw ? BP.box[4] + FUN_MGE : 0;
   let r0 = 1e9, r1 = -1;
+  if (FUN_ROUND && sw) funRound(by0, by1);
   const thC = SPH_SLAM && sw ? gulThrClamp(t) : 0, FE = FUN_THE, FD = FUN_THD, per = cols - 1;   // (sph18 batch 3, slam: the throat's clamp, 12a)
   for (let j = 0; j < np; j++) {
-    const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC, thW = rays ? thC * sm(by0, by0 + 0.12, y) * (1 - sm(by1 - 0.12, by1, y)) : 0;
-    if (rays) { for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi]; FE[i] = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MGE, q0 + WALL_SLACK, 0); }
+    const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC, thW = rays ? thC * sm(by0, by0 + 0.12, y) * (1 - sm(by1 - 0.12, by1, y)) * (FUN_ROUND ? 1 - sm(FUN_RB0 + 0.12, FUN_RB0 + 0.5, y) : 1) : 0;
+    if (rays) { for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi]; FE[i] = FUN_ROUND ? FUN_RE[j * (cols + 1) + i] : bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MGE, q0 + WALL_SLACK, 0); }
       if (FUN_ARMS) { const G = FUN_DIL; for (let i = 0; i < per; i++) { let m = FE[i]; for (let d = 1; d <= 2; d++) for (const q of [FE[(i + d) % per], FE[(i - d + per) % per]]) if (q > 0 && q - FUN_DILDROP * d > m) m = q - FUN_DILDROP * d; G[i] = m; }
-        for (let i = 0; i < per; i++) FE[i] = G[i]; FE[per] = FE[0]; }   // (r20 clamp18: a spoke that missed her hand between two that hit it left the triangle through her glove, 44 mm at T_POV - 0.6: each exit spread to its neighbours)
+        for (let i = 0; i < per; i++) FE[i] = G[i]; FE[per] = FE[0]; }
+      if (FUN_ROUND) { const m = FUN_RM2[j] * sm(FUN_RB0 + 0.12, FUN_RB0 + 0.6, y); if (m > 0) for (let i = 0; i < cols; i++) if (FE[i] < m) FE[i] = m; }   // (r20 clamp18: a spoke that missed her hand between two that hit it left the triangle through her glove, 44 mm at T_POV - 0.6: each exit spread to its neighbours)
       if (thW > 0) { for (let i = 0; i < per; i++) { let m = FE[i]; for (let d = 1; d <= FUN_THN; d++) { const q = Math.max(FE[(i + d) % per], FE[(i - d + per) % per]) - FUN_THDROP * d; if (q > m) m = q; } FD[i] = m; }
         for (let it = 0; it < 2; it++) { let prev = FD[per - 1]; const first = FD[0]; for (let i = 0; i < per; i++) { const c = FD[i], nx = i + 1 < per ? FD[i + 1] : first; if (c > 0) FD[i] = Math.max(0.25 * (prev > 0 ? prev : c) + 0.5 * c + 0.25 * (nx > 0 ? nx : c), FE[i]); prev = c; } }
         FD[per] = FD[0]; } }
@@ -23788,7 +23804,7 @@ function shotList(t, P) {
     ["The throat opens (from above)", T_GULP - 0.1, () => { const th = PIT.clone().setY(-3.05).addScaledVector(away, 0.2), dive = sm(T_GULP + 0.05, T_GULP + 0.5, gulpW(t));
       return [gutSafe(th.clone().addScaledVector(away, 0.05).addScaledVector(side, 0.12).add(up(1.05)).lerp(PIT.clone().setY(-2.2).addScaledVector(away, 0.05), 0.8 * dive), t), her.clone().addScaledVector(away, 0.3 * (1 - dive)).add(up(0.3 - 0.25 * dive))]; }, 0],   // straight down on her face on the shut ring; when it parts the lens dives after her
     ["Down the gullet (trailing her)", T_THROAT + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0],
-    ["Stuck in the throat (her face)", T_THROAT + 1.15, () => tubeShot(t, 1.05, 0.3, 0.06, 0.82, true), 0],   // up in the funnel over the ring: her face under it, her hand reaching past the lens for the way out
+    ["Stuck in the throat (her face)", T_THROAT + 1.15, () => tubeShot(t, 1.05, typeof FUN_ROUND !== "undefined" && FUN_ROUND ? 0.03 : 0.3, 0.06, 0.82, true), 0],   // (FUN_ROUND: the lens stood out in the wall's own flesh, the cut face over most of the frame: it stands in the open throat)   // up in the funnel over the ring: her face under it, her hand reaching past the lens for the way out
     ["It takes her (trailing her)", T_THROAT + 2.62, () => tubeShot(t, 1.5, 0.14, 0.02, 0.5, true), 0],   // the ring bites down and she is lurched through it
     ["The squeeze (behind her)", T_SQUEEZE - 0.12, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.12, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0],   // (once the throat's last bite has lurched her through: before it, the lens would sit in the ring over her)   // closer, off the axis, creeping in as the ring clamps
     ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.0, 0.24, 0.04, 0.74, true), 0],   // held in it, beat after beat
@@ -23961,6 +23977,7 @@ const CAM19_FSECT = { "Clawing back up (her face)": [0.78, 0.06, 0.02], "Forced 
   // (face20's table, qa20 Q42: no face to the lens in these: the same X-ray face section)
   "Stuck in the throat (her face)": [0.75, 0.06, 0.02], "The side chamber (her face)": [0.78, 0.06, 0.02, 0.9], "The choke (her face)": [0.75, 0.06, 0.02], "Her face: the second mouth": [0.75, 0.06, 0.02, 1.1], "It pulls her down (her face)": [0.75, 0.06, 0.02, 1.1],
   "She might get out (her face)": [0.8, 0.06, 0.02, 1.1], "Sliding out (her face)": [0.8, 0.06, 0.02, 1.1] };
+if (typeof FUN_ROUND !== "undefined" && FUN_ROUND) delete CAM19_FSECT["Stuck in the throat (her face)"];   // (the throat stands open round her now: its own lens, in the open throat, no cut: the face section's cut face lay over most of this shot)
 const CAM19_FSECT_OVR = new Set(["She might get out (her face)", "Sliding out (her face)"]);   // (these had a whole-body section: the top of her head to the lens as she looks down: the face section instead)   // ([3]: the cut's reach round her, m (0.5): at the cardia the stomach's bulk stands beside the tube)
 const _fsF = new V();
 function c19FsAxes(name, t) { const hd = headW(), ft = wp(R.legL.ft || R.legL.ankle).lerp(wp(R.legR.ft || R.legR.ankle), 0.5), tn = hd.clone().sub(ft).normalize();
@@ -27244,6 +27261,7 @@ const SETUP_LIST = [
   ["snaptrap-gul-glint", "Gullet lining glints", [["soft", "Soft (no white shards)"], ["sharp", "Sharp (v40.97)"]], "Throat and gullet"],
   ["snaptrap-sph-skin", "The rings on her body (both sphincters)", [["on", "On her drawn body (closes onto her as drawn)"], ["classic", "Classic (her collision capsules)"]], "Throat and gullet"],
   ["snaptrap-ring-cut", "Sections: the ring's flesh shows where it is cut (closed on her, out to the wall)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
+  ["snaptrap-fun-round", "Throat over the first ring: stands open round her, no pocket in her shape", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-ring-hold", "Second sphincter: its ring is not dragged down along her as she hangs in it", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-feet-shot", "Shot: her feet come through the second ring (from below)", [["on", "On"], ["off", "Off"]], "Camera"],
   ["snaptrap-jaw-throat", "The thing in the pool: jagged teeth, a throat, and what comes up it", [["on", "On"], ["off", "Off"]], "Stomach"],

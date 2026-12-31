@@ -100,7 +100,7 @@ function shotList(t, P) {
     ["The throat opens (from above)", T_GULP - 0.1, () => { const th = PIT.clone().setY(-3.05).addScaledVector(away, 0.2), dive = sm(T_GULP + 0.05, T_GULP + 0.5, gulpW(t));
       return [gutSafe(th.clone().addScaledVector(away, 0.05).addScaledVector(side, 0.12).add(up(1.05)).lerp(PIT.clone().setY(-2.2).addScaledVector(away, 0.05), 0.8 * dive), t), her.clone().addScaledVector(away, 0.3 * (1 - dive)).add(up(0.3 - 0.25 * dive))]; }, 0],   // straight down on her face on the shut ring; when it parts the lens dives after her
     ["Down the gullet (trailing her)", T_THROAT + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0],
-    ["Stuck in the throat (her face)", T_THROAT + 1.15, () => tubeShot(t, 1.05, 0.3, 0.06, 0.82, true), 0],   // up in the funnel over the ring: her face under it, her hand reaching past the lens for the way out
+    ["Stuck in the throat (her face)", T_THROAT + 1.15, () => tubeShot(t, 1.05, typeof FUN_ROUND !== "undefined" && FUN_ROUND ? 0.03 : 0.3, 0.06, 0.82, true), 0],   // (FUN_ROUND: the lens stood out in the wall's own flesh, the cut face over most of the frame: it stands in the open throat)   // up in the funnel over the ring: her face under it, her hand reaching past the lens for the way out
     ["It takes her (trailing her)", T_THROAT + 2.62, () => tubeShot(t, 1.5, 0.14, 0.02, 0.5, true), 0],   // the ring bites down and she is lurched through it
     ["The squeeze (behind her)", T_SQUEEZE - 0.12, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.12, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0],   // (once the throat's last bite has lurched her through: before it, the lens would sit in the ring over her)   // closer, off the axis, creeping in as the ring clamps
     ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.0, 0.24, 0.04, 0.74, true), 0],   // held in it, beat after beat
@@ -273,6 +273,7 @@ const CAM19_FSECT = { "Clawing back up (her face)": [0.78, 0.06, 0.02], "Forced 
   // (face20's table, qa20 Q42: no face to the lens in these: the same X-ray face section)
   "Stuck in the throat (her face)": [0.75, 0.06, 0.02], "The side chamber (her face)": [0.78, 0.06, 0.02, 0.9], "The choke (her face)": [0.75, 0.06, 0.02], "Her face: the second mouth": [0.75, 0.06, 0.02, 1.1], "It pulls her down (her face)": [0.75, 0.06, 0.02, 1.1],
   "She might get out (her face)": [0.8, 0.06, 0.02, 1.1], "Sliding out (her face)": [0.8, 0.06, 0.02, 1.1] };
+if (typeof FUN_ROUND !== "undefined" && FUN_ROUND) delete CAM19_FSECT["Stuck in the throat (her face)"];   // (the throat stands open round her now: its own lens, in the open throat, no cut: the face section's cut face lay over most of this shot)
 const CAM19_FSECT_OVR = new Set(["She might get out (her face)", "Sliding out (her face)"]);   // (these had a whole-body section: the top of her head to the lens as she looks down: the face section instead)   // ([3]: the cut's reach round her, m (0.5): at the cardia the stomach's bulk stands beside the tube)
 const _fsF = new V();
 function c19FsAxes(name, t) { const hd = headW(), ft = wp(R.legL.ft || R.legL.ankle).lerp(wp(R.legR.ft || R.legR.ankle), 0.5), tn = hd.clone().sub(ft).normalize();

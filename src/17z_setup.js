@@ -59,6 +59,7 @@ const SETUP_LIST = [
   ["snaptrap-gul-glint", "Gullet lining glints", [["soft", "Soft (no white shards)"], ["sharp", "Sharp (v40.97)"]], "Throat and gullet"],
   ["snaptrap-sph-skin", "The rings on her body (both sphincters)", [["on", "On her drawn body (closes onto her as drawn)"], ["classic", "Classic (her collision capsules)"]], "Throat and gullet"],
   ["snaptrap-ring-cut", "Sections: the ring's flesh shows where it is cut (closed on her, out to the wall)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
+  ["snaptrap-fun-round", "Throat over the first ring: stands open round her, no pocket in her shape", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-ring-hold", "Second sphincter: its ring is not dragged down along her as she hangs in it", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-feet-shot", "Shot: her feet come through the second ring (from below)", [["on", "On"], ["off", "Off"]], "Camera"],
   ["snaptrap-jaw-throat", "The thing in the pool: jagged teeth, a throat, and what comes up it", [["on", "On"], ["off", "Off"]], "Stomach"],

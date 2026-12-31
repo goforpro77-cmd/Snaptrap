@@ -132,16 +132,32 @@ function funGoals(tt, g) {
 /* sph18 batch 3 (slam): the throat's clamp reaches up the funnel's bottom round her head and shoulders: each row her body spans is laid on
    where its spokes leave her (dilated FUN_THN columns, falling away FUN_THDROP a column, two [1 2 1] passes; never in past her) */
 const FUN_THE = new Float32Array(funWall.colsF + 1), FUN_THD = new Float32Array(funWall.colsF + 1), FUN_THN = 4, FUN_THDROP = 0.02;
+/* (parent, the user's notes 1-3, 27-29.5 s: "it 'form fits' her body but not where it is meant to and it 'hovers' around her. the only constriction we
+   are meant to see here is the sphincter, and this blocks a clear view of that ... eliminate it outright"; localStorage snaptrap-fun-round = on (default) | off)
+   the funnel over the first ring was laid round her outline, arms and all, a hand's breadth off her: a pocket in her shape. It no longer follows
+   her outline: each row she spans stands open as a round ring, as wide as her widest reach on that row (eased from row to row), and the throat's
+   clamp is not carried up it: the ring below is the one place the throat closes on her */
+const FUN_ROUND = (() => { try { return localStorage.getItem("snaptrap-fun-round") !== "off"; } catch (e) { return true; } })();
+const FUN_RM = new Float32Array(funWall.rowsF), FUN_RM2 = new Float32Array(funWall.rowsF), FUN_RE = FUN_ROUND ? new Float32Array(funWall.rowsF * (funWall.colsF + 1)) : null, FUN_RSL = 0.7, FUN_RCAP = 0.4, FUN_RB0 = -3.62;   // (FUN_RCAP: no wider than this: past it a far hand has its own give, and the face shot's lens stands just outside the wall. The bottom rows stay laid on her: no shelf over the ring)
+function funRound(by0, by1) { const W = funWall, base = W.base, np = W.rowsF, cols = W.colsF, R0 = funS.rho0, RM = FUN_RM, R2 = FUN_RM2, RE = FUN_RE; let any = false;
+  for (let j = 0; j < np; j++) { const y = base[j * 3 + 1]; RM[j] = 0; if (!(y > by0 && y < by1)) continue; let m = 0;
+    for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi], e = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MGE, q0 + WALL_SLACK, 0); RE[j * (cols + 1) + i] = e; if (e > m) m = e; }
+    RM[j] = Math.min(m, FUN_RCAP); if (m > 0) any = true; }
+  if (!any) { R2.fill(0); return; }
+  for (let j = 0; j < np; j++) { const y = base[j * 3 + 1]; let m = 0; for (let k = 0; k < np; k++) if (RM[k] > 0) { const q = RM[k] - FUN_RSL * Math.abs(base[k * 3 + 1] - y); if (q > m) m = q; } R2[j] = m; }
+  for (let it = 0; it < 2; it++) { let prev = R2[0]; for (let j = 0; j < np; j++) { const c = R2[j], nx = j + 1 < np ? R2[j + 1] : c; R2[j] = Math.max(RM[j], 0.25 * prev + 0.5 * c + 0.25 * nx); prev = c; } } }
 function funPass(t, write) {
   const W = funWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, np = W.rowsF, cols = W.colsF, CC = FUN_CC, lipF = funS.lipF, R0 = funS.rho0, sw = funS.swallow, pre = funS.pre, box = funS.box;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, by0 = sw ? BP.box[1] - FUN_MGE : 0, by1 = sw ? BP.box[4] + FUN_MGE : 0;
   let r0 = 1e9, r1 = -1;
+  if (FUN_ROUND && sw) funRound(by0, by1);
   const thC = SPH_SLAM && sw ? gulThrClamp(t) : 0, FE = FUN_THE, FD = FUN_THD, per = cols - 1;   // (sph18 batch 3, slam: the throat's clamp, 12a)
   for (let j = 0; j < np; j++) {
-    const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC, thW = rays ? thC * sm(by0, by0 + 0.12, y) * (1 - sm(by1 - 0.12, by1, y)) : 0;
-    if (rays) { for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi]; FE[i] = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MGE, q0 + WALL_SLACK, 0); }
+    const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC, thW = rays ? thC * sm(by0, by0 + 0.12, y) * (1 - sm(by1 - 0.12, by1, y)) * (FUN_ROUND ? 1 - sm(FUN_RB0 + 0.12, FUN_RB0 + 0.5, y) : 1) : 0;
+    if (rays) { for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi]; FE[i] = FUN_ROUND ? FUN_RE[j * (cols + 1) + i] : bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MGE, q0 + WALL_SLACK, 0); }
       if (FUN_ARMS) { const G = FUN_DIL; for (let i = 0; i < per; i++) { let m = FE[i]; for (let d = 1; d <= 2; d++) for (const q of [FE[(i + d) % per], FE[(i - d + per) % per]]) if (q > 0 && q - FUN_DILDROP * d > m) m = q - FUN_DILDROP * d; G[i] = m; }
-        for (let i = 0; i < per; i++) FE[i] = G[i]; FE[per] = FE[0]; }   // (r20 clamp18: a spoke that missed her hand between two that hit it left the triangle through her glove, 44 mm at T_POV - 0.6: each exit spread to its neighbours)
+        for (let i = 0; i < per; i++) FE[i] = G[i]; FE[per] = FE[0]; }
+      if (FUN_ROUND) { const m = FUN_RM2[j] * sm(FUN_RB0 + 0.12, FUN_RB0 + 0.6, y); if (m > 0) for (let i = 0; i < cols; i++) if (FE[i] < m) FE[i] = m; }   // (r20 clamp18: a spoke that missed her hand between two that hit it left the triangle through her glove, 44 mm at T_POV - 0.6: each exit spread to its neighbours)
       if (thW > 0) { for (let i = 0; i < per; i++) { let m = FE[i]; for (let d = 1; d <= FUN_THN; d++) { const q = Math.max(FE[(i + d) % per], FE[(i - d + per) % per]) - FUN_THDROP * d; if (q > m) m = q; } FD[i] = m; }
         for (let it = 0; it < 2; it++) { let prev = FD[per - 1]; const first = FD[0]; for (let i = 0; i < per; i++) { const c = FD[i], nx = i + 1 < per ? FD[i + 1] : first; if (c > 0) FD[i] = Math.max(0.25 * (prev > 0 ? prev : c) + 0.5 * c + 0.25 * (nx > 0 ? nx : c), FE[i]); prev = c; } }
         FD[per] = FD[0]; } }
