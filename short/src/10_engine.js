@@ -14,6 +14,11 @@ const srgb = (h) => new THREE.Color(h).convertSRGBToLinear();
 const key = (ks, t) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) { const a = ks[i - 1], b = ks[i], f = (ease[b[2]] || ease.io)(span(a[0], b[0], t));
   return typeof b[1] === 'number' ? lerp(a[1], b[1], f) : b[1].map((v, j) => lerp(a[1][j], v, f)); } return ks[ks.length - 1][1]; };
 
+/* the same keys as one unbroken motion: a monotone cubic through them. It never stops dead at a key and never overshoots one */
+const flow = (ks, t) => { const n = ks.length; if (t <= ks[0][0]) return ks[0][1]; if (t >= ks[n - 1][0]) return ks[n - 1][1]; let i = 1; while (t > ks[i][0]) i++; const V = (q, j) => (typeof ks[q][1] === 'number' ? ks[q][1] : ks[q][1][j]), D = (q, j) => (V(q + 1, j) - V(q, j)) / (ks[q + 1][0] - ks[q][0]);
+  const M = (q, j) => { if (q === 0) return D(0, j); if (q === n - 1) return D(n - 2, j); const a = D(q - 1, j), b = D(q, j); if (a * b <= 0) return 0; const h0 = ks[q][0] - ks[q - 1][0], h1 = ks[q + 1][0] - ks[q][0], w1 = 2 * h1 + h0, w2 = h1 + 2 * h0; return (w1 + w2) / (w1 / a + w2 / b); };
+  const h = ks[i][0] - ks[i - 1][0], x = (t - ks[i - 1][0]) / h, x2 = x * x, x3 = x2 * x, f = (j) => (2 * x3 - 3 * x2 + 1) * V(i - 1, j) + (x3 - 2 * x2 + x) * h * M(i - 1, j) + (3 * x2 - 2 * x3) * V(i, j) + (x3 - x2) * h * M(i, j); return typeof ks[0][1] === 'number' ? f(0) : ks[0][1].map((_, j) => f(j)); };
+
 const ENG = (() => {
   const NL = 4, U = {                                                        // shared by every lit material
     uTime: { value: 0 }, uLP: { value: Array.from({ length: NL }, () => new THREE.Vector4()) },          // xyz position (w 1) or direction to it (w 0)

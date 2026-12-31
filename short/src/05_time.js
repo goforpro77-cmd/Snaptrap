@@ -13,7 +13,9 @@ const T = { walk: 0, wide: 3.8, stop: 6.6,
   ring: 68.4, clamp: 70.0, tug: [71.3, 72.6], ribs2: 74.0, pop: 75.6, hang: 76.2, drop: 78.6, splash: 79.2,
   /* the belly: up for air, the way out shuts, she listens in the dark, something circles, it passes below her boots, it rises, looks at her */
   air: 80.6, shut: 83.0, listen: 84.4, pass: 86.6, below: 88.5, rise: 90.3, face: 92.6,
-  /* it plays with her again: a limb pokes her cheek twice, slime runs down on her head; then it opens, strikes; the fight; it waves her own hand at her; under; her hand */
-  poke: 94.0, pokes: [94.6, 95.5], slime: 96.4, gape: 98.2, strike: 99.4, fight: 99.7, wave: 101.6, under: 104.2, hand: 104.8, gonehand: 107.4, black: 108.3,
+  /* it plays with her again: a limb pokes her cheek twice, then hooks her chin and turns her face back to it; slime runs down on her head; it takes her wrist and waves her own hand at her */
+  poke: 94.0, pokes: [94.6, 95.3], chin: 96.0, slime: 97.8, wave: 99.8,
+  /* and then she sees the others. five more jaws rise without a sound, all round her; they open together; they strike together; she is pulled down, comes up for one breath, and they take her under. her hand is left; a jaw closes over it */
+  gather: 102.2, gape: 104.6, strike: 106.0, fight: 106.2, breath: 107.8, under: 109.2, hand: 110.4, close2: 112.4, gonehand: 113.3, black: 114.2,
   /* outside again: the trap opens, its name, and a limb comes out for the hat */
-  after: 109.0, title: 111.4, take: 114.2, end: 117.8 };
+  after: 114.9, title: 117.3, take: 120.1, end: 123.7 };
