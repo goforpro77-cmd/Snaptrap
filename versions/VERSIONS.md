@@ -166,3 +166,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v41.12 | Coil shot (42-45 s): the gullet wall rests on her between waves (closest gap 44 -> 30 mm, all round 79 -> 62 mm), eased so it does not shake; snaptrap-peri-hold, off = v41.11 |
 | v41.13 | Gullet: her arms stay along her sides through the waves (no forearms standing out on each crest; snaptrap-arms-tight, off = v41.12). Full gate pass, jitter 4.11 |
 | v41.14 | Sections: the first sphincter's flesh shows where it is cut, closed on her and out to the wall (snaptrap-ring-cut, off = v41.13); a setup row for snaptrap-sec-fill |
+| v41.15 | Second sphincter: its band of flesh no longer trails down her into the chamber and the tube's lip no longer sags under her (snaptrap-ring-hold). New short shot: her feet push through the second ring, seen from below, then back to her fighting it above (snaptrap-feet-shot). |
