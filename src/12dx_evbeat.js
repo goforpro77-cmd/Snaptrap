@@ -206,17 +206,17 @@ function evbEyes(add, up_, eyeM, skin, ps) { const out = [];
 const EVT_Z = 0.2;
 const nzE = (x, sd) => afbm(x, sd);
 function evbThroat(u, j) { const T = EVC.thr; if (!T) return; const su = Math.sin(0.42 * j), sd = Math.sin(0.58 * j), cy = 0.5 * EVT_Z * (su - sd), hy = Math.max(0.01, 0.5 * EVT_Z * (su + sd) * 1.12), hx = 0.215;
-  const jf = sst((j - 0.14) / 0.34), cut = sst((u - EVB.cut) / 0.16), op = sst((u - 3.3) / 1.5) * jf * (0.72 + 0.28 * Math.sin(u * 1.15 + 0.6)) * (1 - 0.6 * cut * (1 - sst((u - EVB.look + 0.4) / 0.4))), ap = 0.1 + 0.46 * op, ax = 0.018, ay = -0.012;
+  const jf = sst((j - 0.14) / 0.34), cut = sst((u - EVB.cut) / 0.16), op = sst((u - 2.9) / 1.2) * jf * (0.72 + 0.28 * Math.sin(u * 1.15 + 0.6)) * (1 - 0.6 * cut * (1 - sst((u - EVB.look + 0.4) / 0.4))), ap = 0.1 + 0.46 * op, ax = 0.018, ay = -0.012;
   { const p = T.o.geometry.attributes.position; for (let i = 0; i < T.n; i++) { const v = i / (T.n - 1), w = Math.min(1, v / 0.62), back = Math.max(0, (v - 0.62) / 0.38);
       for (let k = 0; k <= T.m; k++) { const f = (k % T.m) / T.m, a = f * Math.PI * 2, mis = 1 + (0.2 * nzE(f * 5 + 0.3, 1971) + 0.09 * Math.sin(3 * a + 1.1)) * (0.3 + 0.7 * w), fold = Math.cos(a * 11 + 2.2 * nzE(f * 7, 1973)) * Math.sin(Math.PI * Math.pow(w, 0.8)) * (1 - 0.55 * op);
         const rho = (1.16 + (ap - 1.16) * Math.pow(w, 0.85)) * (1 - 0.28 * back) * mis + 0.05 * fold * (1 - back), z = EVT_Z + 0.062 * Math.pow(Math.sin(Math.PI * Math.min(1, w * 0.86)), 0.8) * (1.15 - 0.4 * op) * (1 + 0.3 * nzE(f * 9, 1975)) + 0.016 * fold - 0.2 * back;
         p.setXYZ(i * (T.m + 1) + k, ax * w + hx * rho * Math.cos(a), cy + ay * w + hy * rho * Math.sin(a), z); } }
     p.needsUpdate = true; T.o.geometry.computeVertexNormals(); }
   const lk = sst((u - EVB.look + 0.3) / 0.6);
-  for (const Q of EVC.tnt) { const e = (sst((u - 4.0 - 0.42 * Q.i) / 2.6) * (1 - 0.8 * cut) + 0.55 * lk * cut) * jf, L = Q.len * e, p = Q.o.geometry.attributes.position; Q.o.visible = L > 0.012 && op > 0.05; if (!Q.o.visible) continue;
+  for (const Q of EVC.tnt) { const e = (sst((u - 3.25 - 0.3 * Q.i) / 1.9) * (1 - 0.8 * cut) + 0.55 * lk * cut) * jf, L = Q.len * e, p = Q.o.geometry.attributes.position; Q.o.visible = L > 0.012 && op > 0.05; if (!Q.o.visible) continue;
     const bx = ax + hx * ap * 0.42 * Math.cos(Q.ph), by = hy * ap * 0.42 * Math.sin(Q.ph), z0 = EVT_Z - 0.13;
     for (let i = 0; i < Q.n; i++) { const s = i / (Q.n - 1), z = z0 + s * (0.13 + L), out = Math.max(0, z - EVT_Z) / Math.max(1e-4, L), tau = 1 - (1 - s) * (0.13 + L) / (0.13 + Q.len), o2 = out * out;
-      const x = bx + Q.sp * 0.13 * o2 * e + 0.04 * out * Math.sin(u * 0.8 + 3.0 * out + Q.ph), gd = z * sd, gu = z * su, y = cy * (1 - out) + by * (1 - out) + out * (-0.36 * gd + 0.16 * (gu + gd) * (0.5 + 0.5 * Math.sin(Q.ph * 1.7))) * Math.min(1, e * 1.6) + 0.035 * o2 * Math.sin(u * 0.62 + 2.2 * out + Q.ph * 2.1) + 0.05 * o2 * out * Math.sin(u * 0.7 + Q.i * 2.4);
+      const x = bx + Q.sp * 0.2 * o2 * e + 0.04 * out * Math.sin(u * 0.8 + 3.0 * out + Q.ph), gd = z * sd, gu = z * su, y = cy * (1 - out) + by * (1 - out) + out * (-0.36 * gd + 0.16 * (gu + gd) * (0.5 + 0.5 * Math.sin(Q.ph * 1.7))) * Math.min(1, e * 1.6) + 0.035 * o2 * Math.sin(u * 0.62 + 2.2 * out + Q.ph * 2.1) + 0.05 * o2 * out * Math.sin(u * 0.7 + Q.i * 2.4);
       const r = i === Q.n - 1 ? 0.004 : Q.rad * (1 - 0.3 * tau) * (1 + 0.24 * nzE(tau * 7 + Q.i * 7, 1963) + 0.3 * Math.exp(-Math.pow((tau - 0.84) / 0.09, 2)) + 0.07 * Math.sin(u * 1.3 - tau * 9 + Q.ph)) * Math.min(1, 1.25 * Math.pow(Math.max(0, 1 - Math.pow(s, 9)), 0.5)) * (0.55 + 0.45 * sst((op - 0.05) / 0.3));
       for (let k = 0; k <= Q.m; k++) { const th = (k % Q.m) / Q.m * Math.PI * 2, rr = r * (1 + 0.2 * Math.cos(2 * th + Q.ph + tau * 3) + 0.13 * nzE(tau * 5 + 2 * Math.cos(th) + Q.i, 1965)); p.setXYZ(i * (Q.m + 1) + k, x + Math.cos(th) * rr, y + Math.sin(th) * rr * 0.86, z); } }
     p.needsUpdate = true; Q.o.geometry.computeVertexNormals(); }
