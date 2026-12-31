@@ -43,7 +43,7 @@ const EXPLORER = (() => {
     const gm = new THREE.BufferGeometry(); for (const k in g.attributes) gm.setAttribute(k, g.attributes[k]); gm.setIndex(new THREE.BufferAttribute(G.I.slice(i0, i1), 1)); const rest = new Uint16Array(G.I.length - (i1 - i0)); rest.set(G.I.subarray(0, i0)); rest.set(G.I.subarray(i1), i0); g.setIndex(new THREE.BufferAttribute(rest, 1));
     const [mo, mh] = faces(G); U.uMo.value = mo; U.uTex.value = await textures(); const K = kinds.length;
     const vs = `#include <skinning_pars_vertex>
-in vec4 aP,aN,aC; in vec2 aU; uniform sampler2D uMo; uniform vec4 uEx,uEw; uniform float uHat;
+in vec4 aP,aN,aC; in vec2 aU; uniform highp sampler2D uMo; uniform vec4 uEx,uEw; uniform float uHat;
 const vec2 KV[${K}]=vec2[${K}](${kinds.map((m) => `vec2(${m.k.toFixed(5)},${m.h}.)`).join()});
 void mo(float e,float w,inout vec3 p,inout vec3 n){ vec4 d=texelFetch(uMo,ivec2(gl_VertexID%1024,gl_VertexID/1024+int(e+.5)*${mh}),0); p+=d.xyz*w; float a=floor(d.w/65536.),b=floor((d.w-a*65536.)/256.); n+=(vec3(d.w-a*65536.-b*256.,b,a)/254.-.5)*4.*w; }
 void vert(out vec3 P,out vec3 N){ int id=int(aP.w+.5); vec2 k=KV[id]; vec3 p=aP.xyz/20000.,n=normalize(aN.xyz);

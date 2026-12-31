@@ -4,7 +4,7 @@
 const TENT = (() => {
   const N = 10, NS = 48, W = NS, data = new Float32Array(W * N * 2 * 4); let tex, stalk, head, group;
   const uH = { value: Array.from({ length: N }, () => new THREE.Vector4()) }, uG = { value: Array.from({ length: N }, () => new THREE.Vector4()) };   // uH: jaw open, head size (0 = bare tip), tongue, visible; uG: swallow bulge at u, its size, wriggle phase, tone
-  const SPINE = `uniform sampler2D uSp; uniform vec4 uH[${N}],uG[${N}]; in float aId;
+  const SPINE = `uniform highp sampler2D uSp; uniform vec4 uH[${N}],uG[${N}]; in float aId;
 void frame(int id,float u,out vec3 c,out vec3 T,out vec3 Nn,out vec3 B,out float r){ float x=clamp(u,0.,1.)*${NS - 1}.; int i=int(min(floor(x),${NS - 2}.)); float f=x-float(i); ivec2 q=ivec2(0,id*2);
  vec4 a=texelFetch(uSp,ivec2(max(i-1,0),q.y),0),b=texelFetch(uSp,ivec2(i,q.y),0),d=texelFetch(uSp,ivec2(i+1,q.y),0),e=texelFetch(uSp,ivec2(min(i+2,${NS - 1}),q.y),0);
  vec4 k1=.5*(d-a),k2=a-2.5*b+2.*d-.5*e,k3=.5*(e-a)+1.5*(b-d); vec4 p=b+f*(k1+f*(k2+f*k3)),g=k1+f*(2.*k2+f*3.*k3); c=p.xyz; r=max(p.w,0.); T=normalize(g.xyz);

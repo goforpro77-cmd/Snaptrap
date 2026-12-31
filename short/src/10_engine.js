@@ -27,7 +27,7 @@ const ENG = (() => {
 float h31(vec3 p){p=fract(p*.3183099+vec3(.11,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.9375;}`;
-  const VCOM = `precision highp float; precision highp int;
+  const VCOM = `precision highp float; precision highp int; precision highp sampler2D;
 uniform float uTime; uniform mat4 uShM; out vec3 vW; out vec3 vN; out vec4 vA; out vec4 vB; out vec4 vSh;
 mat3 rotX(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);} mat3 rotY(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);} mat3 rotZ(float a){float c=cos(a),s=sin(a);return mat3(c,s,0,-s,c,0,0,0,1);}
 mat3 rotAx(vec3 k,float a){float c=cos(a),s=sin(a),t=1.-c;return mat3(t*k.x*k.x+c,t*k.x*k.y+s*k.z,t*k.x*k.z-s*k.y,t*k.x*k.y-s*k.z,t*k.y*k.y+c,t*k.y*k.z+s*k.x,t*k.x*k.z+s*k.y,t*k.y*k.z-s*k.x,t*k.z*k.z+c);}
@@ -86,7 +86,7 @@ void light(in Mat m,out vec3 col){ vec3 V=normalize(cameraPosition-vW),N=m.N; fl
 #ifndef NOFOG
  c=mix(c,uFog.rgb,f);
 #endif
- outC=vec4(c,m.alpha);
+ if(!(dot(c,c)<1e8))c=vec3(0.); outC=vec4(c,m.alpha);
 #endif
 }`;
   const mats = [];
@@ -118,7 +118,7 @@ void light(in Mat m,out vec3 col){ vec3 V=normalize(cameraPosition-vW),N=m.N; fl
     bakeFlesh(R, 1024); shRT = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     if (!R.extensions.get('EXT_color_buffer_float')) shRT = null; U.uShT.value = shRT && shRT.texture;
     qs = new THREE.Scene(); qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
-    const vs = 'out vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', mk = (fs, u) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: 'precision highp float; in vec2 v; out vec4 o; uniform sampler2D t;' + fs, uniforms: u, depthTest: false, depthWrite: false });
+    const vs = 'out vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', mk = (fs, u) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: 'precision highp float; precision highp sampler2D; in vec2 v; out vec4 o; uniform sampler2D t;' + fs, uniforms: u, depthTest: false, depthWrite: false });
     post.down = mk('uniform vec2 px; uniform float th; void main(){vec3 c=(texture(t,v+px*vec2(-1,-1)).rgb+texture(t,v+px*vec2(1,-1)).rgb+texture(t,v+px*vec2(-1,1)).rgb+texture(t,v+px).rgb)*.25; float l=max(c.r,max(c.g,c.b)); c*=smoothstep(th,th+.9,l)*step(.0001,th)+step(th,.0001); o=vec4(min(c,vec3(12.)),1.);}', { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 0 } });
     post.blur = mk('uniform vec2 d; void main(){vec3 c=texture(t,v).rgb*.227;c+=(texture(t,v+d*1.385).rgb+texture(t,v-d*1.385).rgb)*.316;c+=(texture(t,v+d*3.23).rgb+texture(t,v-d*3.23).rgb)*.0703;o=vec4(c,1.);}', { t: { value: null }, d: { value: new THREE.Vector2() } });
     post.fin = mk(`uniform sampler2D b1,b2; uniform float exposure,bloom,fade,flash,vig,grain,ca,time; uniform vec3 tint; vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
