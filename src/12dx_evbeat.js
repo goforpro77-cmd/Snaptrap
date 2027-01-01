@@ -186,7 +186,7 @@ float en(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       return { len, rad, ph, sp, i, n, m, o: grid(n, m, 1, (v, f) => { const q = 0.5 + 0.5 * nz(v * 9 + i * 5 + 3 * Math.sin(f * 6.283), 1967), bl = sst((nz(v * 4 + i * 3 + 2 * Math.cos(f * 6.283), 1969) - 0.1) / 0.5); return [0.1 + 0.12 * q * q - 0.05 * bl, 0.03 + 0.045 * q * q * (1 - bl), 0.045 + 0.05 * q * (1 - 0.5 * bl)]; }) }; });
     // and the sinew at the corners of its mouth, drawn out as its jaws part
     EVC.snw = []; for (const sx of [-1, 1]) for (let q = 0; q < 4; q++) EVC.snw.push({ sx, q, n: 7, m: 4, o: grid(7, 4, 1, (v) => { const c = 0.5 + 0.5 * Math.sin(v * Math.PI); return [0.16 - 0.07 * c, 0.035 - 0.015 * c, 0.035 - 0.012 * c]; }) }); }
-  EVC.g = g; EVC.up = up_; EVC.jaw = jaw; g.visible = false; sprGroup.add(g); if (typeof xrHook === "function") { xrHook(skin); xrHook(bone); xrHook(gum); }
+  EVC.skinM = skin; EVC.g = g; EVC.up = up_; EVC.jaw = jaw; g.visible = false; sprGroup.add(g); if (typeof xrHook === "function") { xrHook(skin); xrHook(bone); xrHook(gum); }
   // the roof's column of acid (SPHD's own acid)
   if (SPHD) { EVC.fall = Array.from({ length: 13 }, (_, q) => { const f = new SPHD.Surf(q < 4 ? 40 : 34, q < 4 ? 12 : 7, q < 4 ? SPHD.acidFilm : SPHD.acidTube, sprGroup); f.mesh.visible = false; return f; });   // (four thin sheets, nine streaks)
     EVC.sheet = Array.from({ length: 11 }, () => { const f = new SPHD.Surf(9, 7, SPHD.acidTube, sprGroup); f.mesh.visible = false; return f; }); }
@@ -248,7 +248,7 @@ function evbDraw(t, py) {
   if ((u > EVB.rise - 0.1 && u < EVB.under + 1.9) || (u > EVB.look - 0.32 && u < EVB.haul + 0.85)) { G.visible = true;
     evbPt(h.x + 0.06 * sway * Math.sin(u * 1.3), py - STO.y + h.y + 0.025 * Math.sin(u * 1.9), h.z, G.position); G.rotation.set(h.p, EVF.yaw + Math.PI + h.yw + 0.09 * sway * Math.sin(u * 1.1 + 1), h.r, "YXZ");
     if (EVC.eyes) { const lk = u > EVB.look - 0.4; EVC.hump.position.y = lk ? -0.3 : 0; for (const q of EVC.eyes) { q.e.visible = q.b.visible = q.gl.visible = lk; if (lk) { EVC.up.updateWorldMatrix(true, false); evbPt(-0.42, 1.0, 2.58, _ecA); EVC.up.worldToLocal(_ecA).sub(q.e.position).normalize(); q.gl.position.copy(q.e.position).addScaledVector(_ecA, 0.0285); } } }   // (only in the look: nearer shots before it keep the head they were made for)
-    EVC.up.rotation.x = -0.42 * h.j; EVC.jaw.rotation.x = 0.58 * h.j; evbThroat(u, h.j); EVC.U.uCut.value = sst((u - EVB.cut) / 0.1) * (0.7 + 0.3 * sst((u - EVB.cut - 0.3) / 0.8)); EVC.U.uOoze.value = sst((u - EVB.cut - 0.12) / 1.0); G.updateMatrixWorld(true);
+    EVC.up.rotation.x = -0.42 * h.j; EVC.jaw.rotation.x = 0.58 * h.j; evbThroat(u, h.j); EVC.U.uCut.value = sst((u - EVB.cut) / 0.1) * (0.7 + 0.3 * sst((u - EVB.cut - 0.3) / 0.8)) * (JAW_END ? 1 - 0.7 * sst((u - EVB.look + 0.35) / 1.1) : 1);   // (JAW_END: when it comes up to look at her the cut has all but closed) EVC.U.uOoze.value = sst((u - EVB.cut - 0.12) / 1.0); G.updateMatrixWorld(true);
     // the acid sheeting off it as it comes up: curtains from the edge of its upper jaw to the pool, thinning to strings, breaking
     if (F) EVC.sheet.forEach((f, q) => { const a = (q + 0.5) / 11 * Math.PI, s0 = 0.2 + 0.76 * Math.pow(Math.sin(a), 0.7), t0 = 0.95 + 0.9 * hash(q, 71), k = sst((u - t0) / 0.35) * (1 - sst((u - t0 - 1.5 - 1.6 * hash(q, 72)) / 0.9)), k2 = 0.5 * sst((u - EVB.lunge - 0.05) / 0.15) * (1 - sst((u - EVB.lunge - 0.5 - 0.4 * hash(q, 73)) / 0.4)), wd = Math.max(k, k2);
       if (wd < 0.02) return; const w0 = Math.max(0.02, 0.36 * Math.pow(Math.max(0, 1 - Math.pow(s0, 3.2)), 0.5)); EVC.up.localToWorld(_ecA.set(Math.cos(a) * w0 * 0.98 / Math.max(0.35, Math.abs(Math.cos(a)) > 0.35 ? Math.abs(Math.cos(a)) : 0.35), 0.0, s0 * 0.72));
@@ -314,3 +314,39 @@ if (EVB_ON) window.__evb = { pose: (t) => pose(t), fr: (v) => { const d = new V(
     BP.part.forEach((n, c) => { const k = c * 3; ab.set(BP.b[k] - BP.a[k], BP.b[k + 1] - BP.a[k + 1], BP.b[k + 2] - BP.a[k + 2]); ap.set(v.x - BP.a[k], v.y - BP.a[k + 1], v.z - BP.a[k + 2]); const h = clamp(ap.dot(ab) / Math.max(1e-9, ab.lengthSq()), 0, 1), d = ap.addScaledVector(ab, -h).length() - BP.r[c]; if (d < m[0]) m = [+d.toFixed(3), n]; }); } } return m; }, t0: T_EVB0, t1: T_EVB1, K: EVB, probe: (t) => { const f = (p) => { const q = p.clone().sub(EVF.o); return [q.dot(EVF.x), q.y, q.dot(EVF.z)].map((v) => +v.toFixed(2)); }; machete.updateMatrixWorld(true);
   const m = machete.matrixWorld; let sd = 9; if (EVC.g.visible) { const v = new V(); for (const pr of [EVC.up, EVC.jaw]) for (const o of pr.children) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); sd = Math.min(sd, bodySD(v.x, v.y, v.z)); } } }
   return [f(new V().applyMatrix4(m)), f(new V(0, -0.5, 0).applyMatrix4(m)), f(wp(R.armL.hand)), f(headW()), f(EVC.up.localToWorld(new V(0, 0.05, 0.72))), +sd.toFixed(3), (() => { if (!EVC.g.visible) return 9; let b = 9; const v = new V(), a = EVC.up.children[0].geometry.attributes.position, P0 = [0.2, 0.3, 0.4, 0.48].map((y) => new V(0, -y, 0).applyMatrix4(m)); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(EVC.up.matrixWorld); for (const p of P0) b = Math.min(b, p.distanceTo(v)); } return +b.toFixed(3); })()]; } };
+
+/* ---------- (parent) the thing in the pool has her in the end ----------
+   the user: "She slices the creature but doesn't kill it. I think it should play a part in her ultimate defeat/digestion" and "Why can't it bite
+   her and pull her under?". localStorage snaptrap-jaw-end = on (default) | off.
+   As the acid rises it comes for her under the surface, its back breaking it; it rears up beside her, its jaws apart and its throat open; it
+   shuts its front teeth on her left shoulder (a = 0, just before she goes under) and it has her all the way down. When the chamber
+   lies flooded it comes up once more by what is left, looks at the lens, and goes under. The cut she gave it has closed to a scar.
+   No clock moves: it is drawn into the shots that are there. Pure in t (her bones' places are) */
+const JAW_END = EVB_ON && (() => { try { return localStorage.getItem("snaptrap-jaw-end") !== "off"; } catch (e) { return true; } })();
+const _eeA = new V(), _eeB = new V(), _eeD = new V(), _eeM = new V(), _eeP = new V(), _eeQ = new V();
+function evbEndEyes(on) { if (EVC.eyes) { EVC.hump.position.y = on ? -0.3 : 0; for (const q of EVC.eyes) q.e.visible = q.b.visible = q.gl.visible = on; } }
+/* (the spewers' group is put away at T_BLACK: for its last look the creature stands in the scene itself) */
+function evbEndLate(t) { const G = EVC.g; if (!JAW_END || !G) return; const w = escapeAt === null && t > T_BONES + 0.45 && t < T_BONES_END + 0.9;
+  if (w) { if (G.parent !== scene) scene.add(G); G.visible = false; evbEnd(t, poolYAt(t)); } else if (G.parent !== sprGroup) { sprGroup.add(G); G.visible = false; EVC.skinM.emissive.setHex(0x050203); } }
+function evbEnd(t, py) { if (!JAW_END || !EVC.g || escapeAt !== null || evbOn(t)) return; EVC.skinM.emissive.setHex(0x050203); const G = EVC.g, tb = T_SUB - 0.15, a = t - tb;
+  if (a > -3.4 && a < 5.0) {
+    R.armL.sh.getWorldPosition(_eeM); R.armR.sh.getWorldPosition(_eeD).sub(_eeM); _eeD.y = 0; if (_eeD.lengthSq() < 1e-6) _eeD.copy(side); _eeD.normalize();   // (its front teeth on her left shoulder, from her left: its snout reaches no further in than that)
+    const stalk = sst((a + 3.4) / 2.0), rise = sst((a + 1.45) / 0.7), lunge = Math.pow(clamp((a + 0.4) / 0.4, 0, 1), 2.2), held = a >= 0 ? 1 : 0, dn = sst((a - 0.1) / 1.2);
+    const dist = lerp(lerp(2.5, 1.35, stalk), 0.62, lunge), y = lerp(lerp(lerp(py - 0.5, py - 0.17, stalk), py + 0.1, rise), _eeM.y - 0.02, lunge), thr = held * (1 - 0.6 * dn) * Math.sin(a * 5.2) * Math.exp(-0.5 * a);
+    G.visible = true; G.position.copy(_eeM).addScaledVector(_eeD, -dist); G.position.y = y;
+    EVC.skinM.emissive.setRGB(0.02 + 0.05 * held, 0.008 + 0.02 * held, 0.012 + 0.016 * held);   // (under the acid it is lit a little: the murk took it whole)
+    if (lunge < 1) { R.head.getWorldPosition(_eeA); _eeQ.copy(_eeA).sub(cam.position); _eeQ.y = 0; if (_eeQ.lengthSq() > 1e-6) { _eeQ.normalize(); _eeB.copy(_eeA).addScaledVector(_eeQ, 0.8).addScaledVector(_eeP.set(-_eeQ.z, 0, _eeQ.x), 0.5); _eeB.y = Math.max(y, _eeA.y - 0.22);   // (it rears where the lens sees it: behind her, past her shoulder)
+        G.position.lerp(_eeB, rise * (1 - lunge)); } }
+    G.rotation.set(-0.5 * rise * (1 - lunge) + 0.1 * thr, Math.atan2(_eeD.x, _eeD.z) + 0.16 * thr + 0.05 * (1 - lunge) * Math.sin(t * 1.1), 0.12 * thr, "YXZ");
+    const j = lerp(0.04 + 0.9 * rise, 0.33 + 0.04 * Math.sin(a * 2.1) * held, a < 0 ? Math.pow(lunge, 6) : 1);
+    EVC.up.rotation.x = -0.42 * j; EVC.jaw.rotation.x = 0.58 * j; EVC.U.uCut.value = 0.3; EVC.U.uOoze.value = 0; evbEndEyes(false); evbThroat(clamp(3.0 + (a + 1.6) * 2.4, 0, 8.6), a < 0 ? j : 0.5 * (1 - dn)); G.updateMatrixWorld(true);
+    _eeP.copy(_eeM).addScaledVector(_eeD, -0.5); for (const [da, big, k] of [[-1.3, 1.5, 0], [-0.42, 2.0, 1], [-0.05, 2.6, 2], [0.2, 2.2, 3]]) sprSplash(_eeP.x + _eeD.z * 0.2 * (k - 1.5), py, _eeP.z - _eeD.x * 0.2 * (k - 1.5), tb + da, t, big, 900 + k);
+    return; }
+  const b = t - (T_BONES + 0.45), b1 = T_BONES_END - 1.2 - (T_BONES + 0.45);
+  if (b > 0 && b < b1 + 1.2 && typeof bones !== "undefined") { const up = sst(b / 0.9) * (1 - sst((b - b1) / 1.0));
+    _eeQ.copy(bones.position).sub(cam.position); _eeQ.y = 0; if (_eeQ.lengthSq() < 1e-6) _eeQ.copy(away); _eeQ.normalize();
+    G.visible = true; EVC.skinM.emissive.setRGB(0.045 * up, 0.018 * up, 0.016 * up); G.position.copy(bones.position).addScaledVector(_eeQ, 0.5).addScaledVector(_eeP.set(-_eeQ.z, 0, _eeQ.x), 0.3); G.position.y = py - 0.62 + 0.7 * up + 0.012 * Math.sin(t * 1.7);
+    G.rotation.set(-0.1 * up, Math.atan2(-_eeQ.x, -_eeQ.z) + 0.5 - 0.42 * sst((b - 0.6) / 1.4), 0, "YXZ"); const j = 0.05 + 0.2 * sst((b - 1.2) / 1.0) * (1 - sst((b - b1 + 0.3) / 0.6));
+    EVC.up.rotation.x = -0.42 * j; EVC.jaw.rotation.x = 0.58 * j; EVC.U.uCut.value = 0.3; EVC.U.uOoze.value = 0; evbEndEyes(true); evbThroat(3.4, j); G.updateMatrixWorld(true);
+    if (EVC.eyes) for (const q of EVC.eyes) { _eeA.copy(cam.position); EVC.up.worldToLocal(_eeA).sub(q.e.position).normalize(); q.gl.position.copy(q.e.position).addScaledVector(_eeA, 0.0285); }
+    sprSplash(G.position.x, py, G.position.z, T_BONES + 0.45 + 0.3, t, 1.6, 921); sprSplash(G.position.x, py, G.position.z, T_BONES + 0.45 + b1 + 0.5, t, 1.8, 922); } }
