@@ -5,11 +5,14 @@ const EXPLORER = (() => {
   const v = (n) => Array.from({ length: n }, () => new V3()), X1 = new V3(1, 0, 0), Y1 = new V3(0, 1, 0), Z1 = new V3(0, 0, 1);
   const par = D.bones.map((b) => b[0]), bp = D.bones.map((b) => new V3(b[1], b[2], b[3])), bq = D.bones.map((b) => new Q4(b[4], b[5], b[6], b[7]));
   const Lp = bp.map((p) => p.clone()), Lq = bq.map((q) => q.clone()), Ls = bp.map(() => new V3(1, 1, 1)), W = bq.map(() => new Q4()), MW = Array.from({ length: NB + 1 }, () => new M4());
-  const grp = new THREE.Group(), U = { uTex: { value: null }, uMo: { value: null }, uEx: { value: new THREE.Vector4() }, uEw: { value: new THREE.Vector4() }, uWet: { value: 0 }, uGlint: { value: 1 }, uHat: { value: 1 } };
+  const grp = new THREE.Group(), U = { uTex: { value: null }, uMo: { value: null }, uEx: { value: new THREE.Vector4() }, uEw: { value: new THREE.Vector4() }, uWet: { value: 0 }, uGlint: { value: 1 }, uHat: { value: 1 },
+    /* what touches her: balls along the limbs near her (w < 0: shade only), and slime left on her, kept in her rest pose so it stays where it was put */
+    uCt: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uCn: { value: 0 }, uSl: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uSa: { value: new Float32Array(8) } };
 
   /* ---- what each kind of surface is like: rough, spec, wet coat, fuzz, own light ---- */
   const LOOK = { fur: [.85, .03, 0, 1, 0], head: [.8, .03, 0, 1, .012], fluff: [.85, .03, 0, 1, .012], tail: [.85, .03, 0, 1, 0], hair: [.42, .10, 0, .6, 0], glove: [.5, .07, .12, 0, 0], dark: [.45, .08, .15, 0, 0], strap: [.5, .06, .12, 0, 0], metal: [.28, .7, .5, 0, 0],
     top: [.9, .02, 0, .3, 0], shirt: [.9, .02, 0, .35, 0], shorts: [.9, .02, 0, .25, 0], sock: [.95, .02, 0, .5, 0], boot: [.45, .08, .2, 0, 0], bootCuff: [.55, .06, .1, 0, 0], mouth: [.4, .08, .5, 0, 0], eye: [.12, .3, 1, 0, .05], glint: [1, 0, 0, 0, 1], iris: [.12, .3, 1, 0, .1], felt: [.95, .02, 0, .5, 0], leather: [.5, .07, .15, 0, 0], lens: [.08, .8, 1, 0, 0], bandana: [.9, .03, 0, .4, 0] };
+  const INV = Array.from({ length: NB + 1 }, () => new M4());
   const f4 = (a) => `vec4(${a.map((x) => (+x).toFixed(4)).join()})`;
 
   async function unpack() {
@@ -33,8 +36,20 @@ const EXPLORER = (() => {
     const t = new THREE.DataTexture2DArray(all, Z, Z, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }
 
   let mesh, lamp;
+  /* points on her skin by name, found once from the mesh: a ray from inside the head. on(name, o) gives where that point is now, nrm its way out; goo(i, name, size, amount) lays slime there */
+  const PT = {}, DIR = { nose: [0, -.18, 1], cheekR: [-.80, -.42, .68], cheekL: [.80, -.42, .68], jawR: [-.62, -.72, .62], jawL: [.62, -.72, .62], chin: [0, -.85, .72], brow: [0, .42, 1], browR: [-.4, .40, .9], crown: [0, 1, .15], crownR: [-.45, .9, .25], crownL: [.45, .9, .25], sideR: [-1, .1, .1], sideL: [1, .1, .1], hairF: [0, .75, .75], hairR: [-.5, .55, .7], hairL: [.5, .55, .7] };
+  function skinPts(G) { const c = new V3(...bpHead()).add(a0.set(0, .10, .0)), p = new V3(), d = new V3(); let ho = 0; for (const m of D.mats) { if (m.m === 'hair') break; ho += m.n; } const hn = D.mats.find((m) => m.m === 'hair').n;
+    for (const k in DIR) { d.set(...DIR[k]).normalize(); let best = -1, bi = 0; const hair = /crown|hair|side/.test(k), [i0, i1] = hair ? [ho, ho + hn] : [0, D.nh]; for (let i = i0; i < i1; i++) { p.set(G.P[i * 3], G.P[i * 3 + 1], G.P[i * 3 + 2]).multiplyScalar(1 / 20000).sub(c); const l = p.length(), q = p.dot(d) / l; const sc = q > .985 ? 1 + l : q; if (sc > best) { best = sc; bi = i; } } PT[k] = [new V3(G.P[bi * 3], G.P[bi * 3 + 1], G.P[bi * 3 + 2]).multiplyScalar(1 / 20000), new V3(G.N[bi * 3], G.N[bi * 3 + 1], G.N[bi * 3 + 2]).normalize()]; } }
+  const bpHead = () => { const m = new M4(), q = new Q4(), a = []; let i = 3; while (i >= 0) { a.unshift(i); i = par[i]; } for (const j of a) m.multiply(new M4().compose(bp[j], bq[j], new V3(1, 1, 1))); return [m.elements[12], m.elements[13], m.elements[14]]; };
+  const mh = new M4(), on = (k, o, out = 0) => { mh.multiplyMatrices(MW[3], INV[3]); o.copy(PT[k][0]); if (out) o.addScaledVector(PT[k][1], out); return o.applyMatrix4(mh); }, nrm = (k, o) => o.copy(PT[k][1]).transformDirection(mh.multiplyMatrices(MW[3], INV[3]));
+  const gooAt = (i, k, r, a) => { const p = PT[k][0]; U.uSl.value[i].set(p.x, p.y, p.z, r); U.uSa.value[i] = a; }, gooOff = () => U.uSa.value.fill(0);
+  /* slime on any other bone: a point given in that bone's own space */
+  const gv = new V3(), gooBone = (i, b, x, y, z, r, a) => { gv.set(x, y, z).applyMatrix4(ma.copy(INV[b]).invert()); U.uSl.value[i].set(gv.x, gv.y, gv.z, r); U.uSa.value[i] = a; };
+  /* the balls nearest her, out of all that the limbs offer */
+  const cb = Array.from({ length: 12 }, () => new V3()), BL = [[3, .12, .02, .13], [1, .15, 0, .17], [1, .32, 0, .17], [0, 0, 0, .16], [5, -.05, 0, .06], [5, -.2, 0, .06], [6, -.05, 0, .06], [8, -.05, 0, .06], [8, -.2, 0, .06], [9, -.05, 0, .06], [12, 0, 0, .09], [15, 0, 0, .09]], CD = [];
+  function touch(list, n) { BL.forEach((b, i) => cb[i].set(0, b[1], b[2]).applyMatrix4(MW[b[0]])); CD.length = 0; for (let i = 0; i < n; i++) { const q = list[i]; let m = 1; for (let k = 0; k < 12; k++) m = Math.min(m, Math.hypot(q.x - cb[k].x, q.y - cb[k].y, q.z - cb[k].z) - BL[k][3] - Math.abs(q.w)); if (m < .05) { q.gap = m; CD.push(q); } } CD.sort((a, b) => a.gap - b.gap); const c = Math.min(24, CD.length); for (let i = 0; i < c; i++) U.uCt.value[i].copy(CD[i]); U.uCn.value = c; }
   async function init(scene) {
-    const G = await unpack(), n = D.nv, g = new THREE.BufferGeometry(), kinds = D.mats.map((m) => m), IR = kinds.length; kinds.push({ m: 'iris', l: -1, k: 1, h: 0 });
+    const G = await unpack(); skinPts(G); const n = D.nv, g = new THREE.BufferGeometry(), kinds = D.mats.map((m) => m), IR = kinds.length; kinds.push({ m: 'iris', l: -1, k: 1, h: 0 });
     const P4 = new Int16Array(n * 4), N4 = new Int8Array(n * 4), C4 = new Uint8Array(n * 4); let o = 0; D.mats.forEach((m, id) => { for (let i = o; i < o + m.n; i++) { let b = 0; for (let q = 1; q < 4; q++) if (G.sw[i * 4 + q] > G.sw[i * 4 + b]) b = q; b = G.si[i * 4 + b]; for (let c = 0; c < 3; c++) { P4[i * 4 + c] = G.P[i * 3 + c]; N4[i * 4 + c] = G.N[i * 3 + c]; C4[i * 4 + c] = G.C[i * 3 + c]; }
       P4[i * 4 + 3] = b === 56 || b === 57 || b === 62 || b === 63 ? IR : id; } o += m.n; });
     g.setAttribute('aP', new THREE.BufferAttribute(P4, 4)); g.setAttribute('aN', new THREE.BufferAttribute(N4, 4, true)); g.setAttribute('aU', new THREE.BufferAttribute(G.U, 2, true)); g.setAttribute('aC', new THREE.BufferAttribute(C4, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(G.si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(G.sw, 4, true)); 
@@ -43,23 +58,28 @@ const EXPLORER = (() => {
     const gm = new THREE.BufferGeometry(); for (const k in g.attributes) gm.setAttribute(k, g.attributes[k]); gm.setIndex(new THREE.BufferAttribute(G.I.slice(i0, i1), 1)); const rest = new Uint16Array(G.I.length - (i1 - i0)); rest.set(G.I.subarray(0, i0)); rest.set(G.I.subarray(i1), i0); g.setIndex(new THREE.BufferAttribute(rest, 1));
     const [mo, mh] = faces(G); U.uMo.value = mo; U.uTex.value = await textures(); const K = kinds.length;
     const vs = `#include <skinning_pars_vertex>
-in vec4 aP,aN,aC; in vec2 aU; uniform highp sampler2D uMo; uniform vec4 uEx,uEw; uniform float uHat;
+in vec4 aP,aN,aC; in vec2 aU; uniform highp sampler2D uMo; uniform vec4 uEx,uEw; uniform float uHat; uniform vec4 uCt[24]; uniform int uCn; out vec3 vR;
 const vec2 KV[${K}]=vec2[${K}](${kinds.map((m) => `vec2(${m.k.toFixed(5)},${m.h}.)`).join()});
 void mo(float e,float w,inout vec3 p,inout vec3 n){ vec4 d=texelFetch(uMo,ivec2(gl_VertexID%1024,gl_VertexID/1024+int(e+.5)*${mh}),0); p+=d.xyz*w; float a=floor(d.w/65536.),b=floor((d.w-a*65536.)/256.); n+=(vec3(d.w-a*65536.-b*256.,b,a)/254.-.5)*4.*w; }
 void vert(out vec3 P,out vec3 N){ int id=int(aP.w+.5); vec2 k=KV[id]; vec3 p=aP.xyz/20000.,n=normalize(aN.xyz);
  if(gl_VertexID<${D.nh}){ if(uEw.x>0.)mo(uEx.x,uEw.x,p,n); if(uEw.y>0.)mo(uEx.y,uEw.y,p,n); if(uEw.z>0.)mo(uEx.z,uEw.z,p,n);
   if(uEw.w>0.){ vec3 q=vec3(abs(p.x)-.038,p.y-.759,p.z-.1); float f=1.-smoothstep(.026,.042,length(q*vec3(1.,1.15,.7))); if(f>0.)mo(uEx.w,uEw.w*f,p,n); } }
  mat4 B=getBoneMatrix(skinIndex.x)*skinWeight.x+getBoneMatrix(skinIndex.y)*skinWeight.y+getBoneMatrix(skinIndex.z)*skinWeight.z+getBoneMatrix(skinIndex.w)*skinWeight.w;
- P=(B*vec4(p,1.)).xyz; N=normalize(mat3(B)*n); if(k.y>.5&&uHat<.5)P=vec3(0.,-99.,0.); vA=vec4(aU*k.x,aP.w,p.y); vB=vec4(aC.rgb,0.); }`;
-    const fs = `uniform highp sampler2DArray uTex; uniform float uWet,uGlint;
+ P=(B*vec4(p,1.)).xyz;  N=normalize(mat3(B)*n); vR=p;
+ for(int i=0;i<uCn;i++){ vec4 q=uCt[i]; if(q.w<=0.)continue; vec3 d=P-q.xyz; float l=length(d),g=l-q.w; if(g<.03){ d/=max(l,1e-4); float in_=dot(N,d); if(in_>.3)continue; if(g<0.)P+=d*min(-g,.022)*.95; else P+=N*.0035*(1.-g/.03)*step(g,.03); } }   // flesh gives under it, and swells beside it
+ if(k.y>.5&&uHat<.5)P=vec3(0.,-99.,0.); vA=vec4(aU*k.x,aP.w,p.y); vB=vec4(aC.rgb,0.); }`;
+    const fs = `uniform highp sampler2DArray uTex; uniform float uWet,uGlint; uniform vec4 uCt[24],uSl[8]; uniform float uSa[8]; uniform int uCn; in vec3 vR;
+float goo(vec3 p){ float n=vn(p*vec3(46.,20.,46.))*.7+vn(p*vec3(110.,46.,110.)+3.)*.3,g=0.; for(int i=0;i<8;i++){ if(uSa[i]<=0.)continue; vec3 d=p-uSl[i].xyz; d.y*=d.y<0.?.55:1.25; g=max(g,uSa[i]*smoothstep(1.,.35,length(d)/uSl[i].w+(n-.5)*1.1)); } return g; }
 const vec4 KA[${K}]=vec4[${K}](${kinds.map((m) => f4([m.l, ...LOOK[m.m].slice(0, 3)])).join()}); const vec2 KB[${K}]=vec2[${K}](${kinds.map((m) => `vec2(${LOOK[m.m][3].toFixed(3)},${LOOK[m.m][4].toFixed(3)})`).join()});
 void surf(inout Mat m){ int id=int(vA.z+.5); vec4 a=KA[id]; vec2 b=KB[id]; vec3 c=vB.rgb*vB.rgb,t=texture(uTex,vec3(vA.xy,max(a.x,0.))).rgb; if(a.x>=0.)c*=s2l(t);
  float w=uWet*(1.-step(.9,b.y)),so=smoothstep(.45,.85,a.y); m.alb=c*(1.-.5*w*so); m.rough=mix(a.y,mix(min(a.y,.32),.6,so),w); m.spec=mix(a.z,mix(max(a.z,.06),.035,so),w); m.wet=max(a.w,w*mix(.6,.05,so));   // cloth and fur soak dark; leather shines
 
  float nv=max(dot(m.N,normalize(cameraPosition-vW)),0.),r=1.-nv,fz=b.x*(1.-.65*w);
  if(b.x>.7&&a.x>=0.){ float h=dot(t,vec3(.33)); m.N=normalize(m.N+.10*fz*(dFdx(h)*normalize(dFdx(vW)+1e-6)+dFdy(h)*normalize(dFdy(vW)+1e-6))); }
- m.sss=c*fz*.7; m.emi=c*b.y+c*fz*r*r*(.9*uSky+.25*uRim.rgb); if(b.y>.9){m.alb=vec3(0.);m.emi=vec3(1.15*uGlint);} }`;
-    const mat = ENG.material({ vs, fs, uniforms: U, skinning: true, side: THREE.DoubleSide }), inv = Array.from({ length: NB + 1 }, () => new M4());
+ m.sss=c*fz*.7; m.emi=c*b.y+c*fz*r*r*(.9*uSky+.25*uRim.rgb); if(b.y>.9){m.alb=vec3(0.);m.emi=vec3(1.15*uGlint);return;}
+ float g=goo(vR); if(g>.01){ vec3 dx=dFdx(vW),dy=dFdy(vW); float gx=dFdx(g),gy=dFdy(g); vec3 gr=(gx*dx/max(dot(dx,dx),1e-9)+gy*dy/max(dot(dy,dy),1e-9))*.006; float gl=length(gr); m.N=normalize(m.N-gr/max(1.,gl)); float e=g*(1.-g)*4.; m.alb=mix(m.alb,m.alb*.62+vec3(.05,.055,.025),g); m.alb*=1.-.25*e; m.rough=mix(m.rough,.10,g); m.spec=mix(m.spec,.07,g); m.wet=max(m.wet,g); m.sss+=vec3(.10,.11,.05)*g; }
+ float o=1.; for(int i=0;i<uCn;i++){ vec4 q=uCt[i]; float w=abs(q.w),d=length(vW-q.xyz)-w; o=min(o,mix(1.,smoothstep(-.014,mix(.018,.040,smoothstep(.02,.06,w)),d),.68)); } m.ao*=o; m.alb*=o; m.sss*=o; m.emi*=o; }`;
+    const mat = ENG.material({ vs, fs, uniforms: U, skinning: true, side: THREE.DoubleSide }), inv = INV;
     { const a = bp.map(() => new M4()), one = new V3(1, 1, 1); for (let i = 0; i < NB; i++) { a[i].compose(bp[i], bq[i], one); if (par[i] >= 0) a[i].premultiply(a[par[i]]); inv[i].copy(a[i]).invert(); } inv[HAT].copy(inv[3]); }
     mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; mesh.bind(new THREE.Skeleton(MW.map((m) => ({ matrixWorld: m })), inv), new M4()); grp.add(mesh);
     const mm = new THREE.SkinnedMesh(gm, ENG.material({ vs, fs, uniforms: U, skinning: true, side: THREE.BackSide, shadow: false })); mm.frustumCulled = false; mm.userData.noShadow = true; mm.bind(mesh.skeleton, new M4()); grp.add(mm); lamp = makeLantern(); grp.add(lamp.mesh); lamp.mesh.visible = false; scene.add(grp); pose(P0()); }
@@ -256,5 +276,7 @@ void surf(inout Mat m){ int id=int(vA.z+.5); vec4 a=KA[id]; vec2 b=KB[id]; vec3 
   const lantern = { get mesh() { return lamp && lamp.mesh; }, light: new V3(),
     /* place(hand, swing, glow): swing is a quaternion or [forward, side] angles of the bail; returns where its flame is (put the light there) */
     place(p, sw, glow = 1, yaw = 0) { const m = lamp.mesh; m.visible = !!p; if (!p) return; set(m.position, p); if (sw && sw.isQuaternion) m.quaternion.copy(sw); else eul(m.quaternion, sw ? sw[0] : 0, yaw, sw ? sw[1] : 0, 'XZY'); m.scale.setScalar(1); lamp.u.uGlow.value = glow; return lantern.light.set(0, -.18, 0).applyQuaternion(m.quaternion).add(m.position); } };
-  return { hatState, hatFly, init, pose, mix, reset, make: P0, handPos, headPos, chestPos, pelvisPos, anklePos, lantern, group: grp, U, S, EX, get mesh() { return mesh; }, ...POSES };
+  const wrist = (s, o) => at(o, s === 'R' ? 5 : 8, 0, -.13, 0);
+  const shoulderPos = (s, o) => (s === 'R' ? at(o, 4, .035, .055, 0) : at(o, 7, -.035, .055, 0));
+  return { shoulderPos, wrist, on, nrm, gooAt, gooBone, gooOff, touch, hatState, hatFly, init, pose, mix, reset, make: P0, handPos, headPos, chestPos, pelvisPos, anklePos, lantern, group: grp, U, S, EX, get mesh() { return mesh; }, ...POSES };
 })();
