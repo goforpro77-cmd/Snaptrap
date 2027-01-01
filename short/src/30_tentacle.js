@@ -40,15 +40,15 @@ void frame(int id,float u,out vec3 c,out vec3 T,out vec3 Nn,out vec3 B,out float
     const [P, I] = stalkGeo(); stalk = new THREE.Mesh(inst(P, I), ENG.material({ uniforms, side: THREE.DoubleSide, vs: SPINE + `
 void vert(out vec3 P,out vec3 N){ int id=int(aId+.5); vec4 h=uH[id],g=uG[id]; if(h.w<.5){P=vec3(0.,-99.,0.);N=vec3(0,1,0);return;} vec3 c,T,Nn,B; float r,r2; float u=position.x,a=position.y; frame(id,u,c,T,Nn,B,r);
  vec3 c2,T2,N2,B2; frame(id,min(u+.012,1.),c2,T2,N2,B2,r2); float L=length(c2-c)+1e-4; float bu=(u-g.x)*22.; float b=1.+g.y*exp(-bu*bu); float dr=(r2-r)/L-r*g.y*2.*bu*22.*exp(-bu*bu)/(L/.012);
- float len=texelFetch(uSp,ivec2(0,id*2+1),0).w; float s=u*len; float rb=sin(s*70.); float under=smoothstep(.2,-.9,sin(a)); r*=b*(1.+.022*rb+.05*under*smoothstep(-.2,.8,sin(s*42.))); if(h.y<=0.)r*=sqrt(max(0.,1.-pow(u,40.)));
- vec3 d=cos(a)*Nn+sin(a)*B; P=c+d*r; N=normalize(d-T*(dr+.022*70.*cos(s*70.)*r)); vA=vec4(s,a,rb,under); vB=vec4(g.w,u,r,h.y); }`, fs: FLESH + `
+ float len=texelFetch(uSp,ivec2(0,id*2+1),0).w; float s=u*len; float rb=sin(s*70.); float under=smoothstep(.2,-.9,sin(a)); r*=b*(1.+.022*rb+.05*under*smoothstep(-.2,.8,sin(s*42.))); float ex=0.; if(h.y<=0.)r*=sqrt(max(0.,1.-pow(u,40.))); else { float q=smoothstep(.966,1.,u); ex=q*.16*h.y; r*=mix(1.,.965,smoothstep(.90,.966,u))*sqrt(max(0.,1.-q*q)); }
+ vec3 d=cos(a)*Nn+sin(a)*B; P=c+d*r+T*ex; N=normalize(d+T*(ex>0.?1.5*ex/(.16*h.y):0.)-T*(dr+.022*70.*cos(s*70.)*r)); vA=vec4(s,a,rb,under); vB=vec4(g.w,u,r,h.y); }`, fs: FLESH + `
 void surf(inout Mat m){ vec2 uv=vec2(vA.x*1.15,vA.y/6.2832*max(1.,2.)); vec4 f=texture(uFlesh,uv); vec4 n=texture(uFleshN,uv); m.N=bumpN(m.N,uv,(n.xy*2.-1.)*.9); vec3 c=skin(f,vB.x); c=mix(c,s2l(vec3(.62,.36,.33)),vA.w*.30); c*=.86+.14*vA.z;
  m.alb=c; m.rough=.42; m.spec=.05; m.wet=.85*(1.-.35*f.g); m.sss=c*.75+vec3(.012,.001,.001); m.ao=1.-.5*f.g; }` }));
     const [P2, I2, X] = headGeo(); head = new THREE.Mesh(inst(P2, I2, X), ENG.material({ uniforms, side: THREE.DoubleSide, vs: SPINE + `
 in vec4 aP; in vec4 aQ;
 vec3 hinge(vec3 p,float part,float wz,float o,inout vec3 n){ float w=smoothstep(.0,.36,wz)*o; vec3 pv=vec3(0.,.0,.10); mat3 M; if(part<.5)M=rotX(-.86*w); else {float s=part<1.5?-1.:1.; M=rotY(s*.40*w)*rotX(.80*w)*rotZ(s*.55*w);} n=M*n; return pv+M*(p-pv); }
 void vert(out vec3 P,out vec3 N){ int id=int(aId+.5); vec4 h=uH[id]; if(h.w<.5||h.y<=0.){P=vec3(0.,-99.,0.);N=vec3(0,1,0);return;} vec3 c,T,Nn,B; float r; frame(id,1.,c,T,Nn,B,r); float o=h.x; vec3 p=position,n=normal; vA=vec4(aP.y,aP.z,aP.w,atan(position.y,position.x)); vB=vec4(uG[id].w,0.,o,0.);
- if(aP.x<2.5){ float puls=.012*sin(uTime*5.+aP.z*6.); p=hinge(p*vec3(1.+puls,1.+puls,1.),aP.x,aP.z,o,n); }
+ if(aP.x<2.5){ float puls=.012*sin(uTime*5.+aP.z*6.); p*=vec3(1.+puls,1.+puls,1.); { float k=1.-smoothstep(.0,.34,p.z),in_=step(.5,aP.y),l=max(length(p.xy),1e-4); vec2 dd=p.xy/l; float back=1.-smoothstep(0.,.07,p.z),tr=r/h.y*mix(1.04,.90,back)*mix(1.,.84,in_); if(aP.y<1.5){ p.xy=dd*mix(l,tr,k); n=normalize(mix(n,vec3(dd*(1.-2.*in_),0.),k*.9)); p.z-=.10*back; } } p=hinge(p,aP.x,aP.z,o,n); }
  else if(aP.x<3.5){ float z=position.z,k=h.z; float off=aQ.y*(.06+.36*k*z*z+.09*z*k)*(1.+.25*sin(uTime*2.+aQ.w)); float an=aQ.x+.8*z*sin(uTime*1.7+aQ.w)*k; vec2 dr=vec2(cos(an),sin(an)); float wv=z*z*.09*(.3+k); p=vec3(dr*off,.08+z*aQ.z*(.10+.72*k)); p.xy+=wv*vec2(sin(uTime*4.1-z*7.+aQ.w),cos(uTime*3.3-z*6.+aQ.w*2.)); p.z-=.25*k*z*z*aQ.y; p.y-=.05*z; float rr=(.0095*(1.-.8*z)+.004*smoothstep(.93,.97,z)*(1.-smoothstep(.985,1.,z)))*step(.03,k); p.xy+=position.xy*rr; n=vec3(position.xy,.1); }
  else { vec3 q=vec3(0),dn=vec3(0); vec3 a=hinge(position,0.,position.z,o,dn),b=hinge(aQ.xyz,aQ.w,aQ.z,o,dn); float s=aP.z,len=distance(a,b); float brk=smoothstep(.75+.3*aP.w,.55+.3*aP.w,o)+0.; float gone=step(.02,o)*mix(0.,1.,brk); p=mix(a,b,s); p.y-=.10*len*4.*s*(1.-s); p.x+=.015*sin(uTime*4.+s*6.+aP.w*9.)*4.*s*(1.-s); p+=n*.0065*gone*(.35+1.1*pow(abs(s-.5)*2.,2.)); }
  mat3 F=mat3(B,Nn,T); P=c+F*(p*h.y); N=normalize(F*n); vB.y=length(position.xy); }`, fs: FLESH + `
@@ -70,10 +70,18 @@ void surf(inout Mat m){ float rg=vA.x; vec2 uv=vec2(vA.y*.8,vA.w/6.2832*2.); vec
   /* every ball of every visible limb, for what they press on. a jaw only shades */
   const BALL = Array.from({ length: N * (NS + 3) }, () => new THREE.Vector4()); function balls(f) { let c = 0; for (let i = 0; i < N; i++) { const h = uH.value[i]; if (h.w < 0.5) continue; const o = i * 2 * W * 4; for (let j = 4; j < NS; j++) { const q = o + j * 4; BALL[c++].set(data[q], data[q + 1], data[q + 2], data[q + 3]); }
       if (h.y > 0) { const q = o + (NS - 1) * 4, p = q - 4; let x = data[q] - data[p], y = data[q + 1] - data[p + 1], z = data[q + 2] - data[p + 2]; const l = Math.hypot(x, y, z) || 1; for (const k of [0.35, 0.62, 0.86]) BALL[c++].set(data[q] + x / l * h.y * k, data[q + 1] + y / l * h.y * k, data[q + 2] + z / l * h.y * k, -0.11 * h.y); } } f(BALL, c); }
+  /* a real point on jaw i, hinge and all: sd -1/1 its side, z 0..1 along it. low 0: the tip of an upper tooth; 1: the edge of the lower lip. in the shader's own terms, so slime hangs from what is drawn */
+  const hT = new V3(), hN = new V3(), hB = new V3(), hp = new V3();
+  function lip(i, sd, z, low, o) { const a = (i * 2 * W + NS - 1) * 4, b = a - 4, q = a + W * 4, h = uH.value[i], op = h.x, w = ss(0, 0.36, z) * op, n = (0.142 + 0.078 * ss(0.02, 0.30, z) - 0.105 * ss(0.30, 0.92, z)) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (z - 0.86) / 0.14), 2.2)));
+    hT.set(data[a] - data[b], data[a + 1] - data[b + 1], data[a + 2] - data[b + 2]).normalize(); hN.set(data[q], data[q + 1], data[q + 2]); hN.addScaledVector(hT, -hN.dot(hT)).normalize(); hB.crossVectors(hT, hN);
+    hp.set(sd * n * 0.97, 0.02 * Math.sin(z * 3.1) - (low ? 0.012 * ss(0.8, 1, z) + 0.02 : 0.045 * ss(0.72, 1, z) + 0.085), z - 0.10);
+    if (!low) hp.applyAxisAngle(XA, -0.86 * w); else { const s = sd < 0 ? -1 : 1; hp.applyAxisAngle(ZA, s * 0.55 * w).applyAxisAngle(XA, 0.80 * w).applyAxisAngle(YA, s * 0.40 * w); }
+    hp.z += 0.10; return o.set(data[a], data[a + 1], data[a + 2]).addScaledVector(hB, hp.x * h.y).addScaledVector(hN, hp.y * h.y).addScaledVector(hT, hp.z * h.y); }
+  const XA = new V3(1, 0, 0), YA = new V3(0, 1, 0), ZA = new V3(0, 0, 1);
   const end = (i, o) => { const q = (i * 2 * W + NS - 1) * 4; return o.set(data[q], data[q + 1], data[q + 2]); };
   const hide = () => { for (let i = 0; i < N; i++) uH.value[i].w = 0; };
   /* a cubic Bezier-ish path from a few points (Catmull-Rom), with a travelling wave that grows toward the tip */
   function through(P, wave) { const m = P.length - 1, d = new V3(); return (u, out) => { const x = clamp(u) * m, i = Math.min(m - 1, Math.floor(x)), f = x - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], e = P[Math.min(m, i + 2)]; const h = (k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + e[k]) * f * f * f);
     if (Array.isArray(a)) out.set(h(0), h(1), h(2)); else out.set(h('x'), h('y'), h('z')); if (wave) { const g = u * (wave.tip === 0 ? 4 * (1 - u) : 1) * wave.amp, ph = wave.t * wave.f - u * wave.k + (wave.s || 0); out.x += g * Math.sin(ph); out.y += g * 0.6 * Math.sin(ph * 0.83 + 2); out.z += g * Math.cos(ph * 0.91 + 1); } return out; }; }
-  return { init, set, hide, commit, balls, end, through, N, get group() { return group; } };
+  return { init, set, hide, commit, balls, end, lip, through, N, get group() { return group; } };
 })();
