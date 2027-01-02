@@ -419,7 +419,7 @@ function biteSect() { const h = headW(), wr = wp(R.armL.hand), c = h.clone().ler
   return { L: c.clone().addScaledVector(d, BITE_SECT[0]).add(up(BITE_SECT[1])), T: c, cut: { mode: 2, p: c.clone().addScaledVector(d, BITE_SECT[2]), n: d, axis: up(1), len: 1.3, rad: 2.6, open: 1 } }; }
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["Her feet come through (from below)", "Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
+const STORY_NEW = new Set(["Her feet come through (from below)", "It spits in her face", "Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 if (EVS_ON) for (const n of ["The everter unrolls (close)", "Her face: it unrolls at her", "It comes at her", "It rears over her", "The second one (close)", "It spews by her", "The roof lets go", ...(CAM19 ? ["It eats at her (close)"] : [])]) STORY_NEW.add(n);   // (round 19, acid18 12dz)
 if (typeof BURN_X !== "undefined" && BURN_X > 0) STORY_NEW.add("Her face: it burns");   // (face20: the added shot at the everter sequence's end)
 if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "It comes for her (close)", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her", "It looks at her", "The wall has the blade"]) STORY_NEW.add(n);   // (round 19, 12dx)
@@ -914,13 +914,16 @@ const fcShot0 = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]], f 
 // squeeze" > "Her face: the second mouth" (17 cm), > "It pulls her down" (15 cm), and "The slam" > "The choke" (the same axis, 24 cm in).
 // These become short glides into the next framing (the cut times and every shot's length unchanged). "Her face: it is choosing" (71.8)
 // reframes her and reads as a cut: left
+// (parent: the glide from the slam's lens, held up the tube, to the choke's, on her face further down it, ran straight through the tube's wall and out
+// into the void for its last frames. localStorage snaptrap-glide-safe = on (default): that one is a cut; "off": the glide, as it was)
+const GLIDE_SAFE = (() => { try { return localStorage.getItem("snaptrap-glide-safe") !== "off"; } catch (e) { return true; } })();
 const CAM19_GLIDE = { "The slam (behind her)": 0.4, "The choke (her face)": 0.45, "Her face: the second mouth": 0.4, "It pulls her down (her face)": 0.4 };
 function shotBase(t, P) {
   const shots = stagedShots(t, P);
   let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++;
   const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1]; SPW_SHOT.n1 = i + 1 < shots.length ? shots[i + 1][0] : null; SPW_SHOT.t1 = i + 1 < shots.length ? shots[i + 1][1] : Infinity;   /* (end20: the next shot and its cut, for 10b lk19Shot) */ SPW_SHOT.nx = null; SPW_SHOT.u = 0;   // (fix18 r20: the shot blended into and how far, for herBoldFrame's face fill)   // (r18d batch 11: the shot on screen, for 12dz)
   if (i === shots.length - 1) return a;
-  const tb = shots[i + 1][1], blendLen = shots[i][0] === "Her feet come through (from below)" ? 0 : (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
+  const tb = shots[i + 1][1], blendLen = shots[i][0] === "Her feet come through (from below)" || shots[i][0] === "It spits in her face" || (GLIDE_SAFE && shots[i][0] === "The slam (behind her)" && shots[i + 1][0] === "The choke (her face)") ? 0 : (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
   if (shots[i][4] || shots[i][5]) return a;                                 // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
@@ -1325,6 +1328,11 @@ function cutEdit(t, P, out, by, face) {
   // 1.5 s on her face going under, then the chamber in section (the lens and cut of "The acid rises (cross-section)") for the rest of it
   if (STO_BIG && XRAY_ON) { const u = find("Under"), xs = by.get("The acid rises (cross-section)") || find("The acid rises (cross-section)");
     if (u && xs && xs[4] && !find("Under (section)")) add(["Under (section)", u[1] + 1.5, xs[2], 0, xs[4]]); }
+  // (parent, 15d GSF: a nozzle spits in her face) its closeup, in the beat GSF_X adds to the relief: across the jet, the nozzle on one side of frame, her face on the other
+  if (typeof GSF_ON !== "undefined" && GSF_ON && escapeAt === null && !find("It spits in her face")) { const t0 = GSF_T - 0.8, t1 = T_SLAM - 0.55, srt = out.slice().sort((a, b) => a[1] - b[1]); let cur = null, nx = null;
+    for (const q of srt) { if (q[1] <= t0) cur = q; else if (!nx) nx = q; }
+    if (cur && (!nx || nx[1] > t0 + 1.2)) { out.push(["It spits in her face", t0, () => gsfGeom(t) ? [gutSafe(GSF.lens.clone(), t), GSF.look.clone(), GSF.up.clone()] : cur[2](), 0]);
+      if (!nx || nx[1] > t1 + 0.4) out.push([cur[0], t1, ...cur.slice(2)]); else if (nx[1] > t1) out[out.indexOf(nx)] = [nx[0], t1, ...nx.slice(2)]; } }   // (back to the take it cut into; or the next shot a little early: the slam's ring is over this lens by then)
   out.sort((a, b) => a[1] - b[1]);
   return out;
 }

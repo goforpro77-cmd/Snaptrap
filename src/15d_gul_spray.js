@@ -279,3 +279,57 @@ function gspShotLens(t, t0) {
   return [gutSafe(lens, t), look];
 }
 try { window.__gsp = { GSP, SR: GSP_SR, SC: GSP_SC, on: GUL_SPRAY, build: () => { if (!GSP.built) gspBuild(); return GSP.ev; } }; } catch (e) {}   // (tools / probes)
+
+/* ---------- (parent) a nozzle spits in her face ----------
+   the user: "there needs to be at least one closeup where the nozzles spray her face". localStorage snaptrap-gulspray-face = on (default) | off.
+   Its own beat, GSF_X (01_core) more of the false relief: the gullet lets up, she crawls back up it, and a nodule in the wall just ahead of
+   her swells and spits a thin jet of the same murky acid into her face (GSF_T): it lands on her cheek under her eye; her head snaps aside,
+   her eyes screwed shut, her ears back, her mouth shut (10_pose, FACE_HITS). It runs down her face. Then the slam. Creature horror: the
+   spitter. The nozzle is fixed in the tube (GSF_K up it from where her hips are at GSF_T); the wall there from the CPU grid, or one texel
+   of the GPU walls' radius. The shot "It spits in her face" (14_camera): across the jet, the nozzle on one side of frame, her face on the
+   other. Pure in t */
+const GSF_ON = GUL_SPRAY && GSF_X > 0, GSF_K = 0.62, GSF = { built: false, ok: false, lens: new V(), look: new V(), up: new V(), gi: -1, gj: 0, k: 0 };
+if (GSF_ON) FACE_HITS.push([GSF_T + 0.03, 0.05, 1.2, { blink: 1, squint: 1, earsBack: 1 }]);
+const GSF_NP = 33, GSF_C = new Float32Array(GSF_NP * 3), GSF_R = new Float32Array(GSF_NP), _gsfPx = new Float32Array(4), _gsfH = new V(), _gsfF = new V(), _gsfT = new V(), _gsfN = new V(), _gsfP = new V(), _gsfL = new V(), _gsfM = new V(), _gsfA = new V(), _gsfB = new V(), _gsfQ = new THREE.Quaternion(), _gsfX = new V(), _gsfZ = new V(), _gsfS = new V(), _gsfU = new V(), _gsfE = new V(), _gsfMx = new THREE.Matrix4();
+function gsfGeom(t) {   // her face, the nozzle in the wall ahead of her, where it lands, the lens: false if she is not in the gullet
+  if (!char.visible || !gullet.visible) return false; R.head.getWorldPosition(_gsfH); R.head.getWorldQuaternion(_gsfQ); _gsfF.set(0, 0, 1).applyQuaternion(_gsfQ).normalize(); _gsfX.set(1, 0, 0).applyQuaternion(_gsfQ); _gsfU.set(0, 1, 0).applyQuaternion(_gsfQ);
+  { const m0 = herM(t); let mB = 0, dB = 1e9; for (let k = 0; k <= 30; k++) { const m = m0 - 1.7 + k * 0.06, d = gulletCurve.getPointAt(clamp(m / GUL_LEN, 0, 1), _gsfA).distanceToSquared(_gsfH); if (d < dB) { dB = d; mB = m; } } GSF.k = m0 - mB; }   // (probes: what GSF_K is measured from)
+  const mN = herM(GSF_T) - GSF_K - 0.3, uN = clamp(mN / GUL_LEN, 0.01, 0.99), fr = tubeFrame(uN); gulletCurve.getPointAt(uN, _gsfA); _gsfT.copy(fr.tn); _gsfN.copy(fr.bn).multiplyScalar(-1);
+  let rr = GUL_R * (1 - WR_C * gulSqueezeAt(t, mN));
+  if (GPW.on) { if (GSF.gi < 0) { const C = GPW.cen, D = GPW.dir, RG = GPW.RG, CG = GPW.CG; let bd = 1e9; for (let I = 0; I < RG; I++) { const d = _gsfB.set(C[I * 4], C[I * 4 + 1], C[I * 4 + 2]).distanceToSquared(_gsfA); if (d < bd) { bd = d; GSF.gi = I; } }
+      let bq = -2; for (let J = 0; J < CG - 1; J++) { const v = GSF.gi * CG + J, q = D[v * 4] * _gsfN.x + D[v * 4 + 1] * _gsfN.y + D[v * 4 + 2] * _gsfN.z; if (q > bq) { bq = q; GSF.gj = J; } } }
+    const C = GPW.cen, D = GPW.dir, v = GSF.gi * GPW.CG + GSF.gj; _gsfA.set(C[GSF.gi * 4], C[GSF.gi * 4 + 1], C[GSF.gi * 4 + 2]); _gsfN.set(D[v * 4], D[v * 4 + 1], D[v * 4 + 2]).normalize();
+    if (GPW.live && GPW.fin) { try { renderer.readRenderTargetPixels(GPW.fin, GSF.gj, GSF.gi, 1, 1, _gsfPx); if (_gsfPx[0] > 0.02 && _gsfPx[0] < 3) rr = _gsfPx[0]; } catch (e) {} }
+    _gsfP.copy(_gsfA).addScaledVector(_gsfN, rr); }
+  else { const pos = gullet.geometry.attributes.position.array, row = clamp(Math.round(uN * GUL_SEG), 1, GUL_SEG - 1); let best = -1e9; _gsfP.copy(_gsfA).addScaledVector(_gsfN, rr);
+    for (let j = 0; j < GUL_RAD; j++) { _gsfB.fromArray(pos, (row * (GUL_RAD + 1) + j) * 3); const q = _gsfS.subVectors(_gsfB, _gsfA).normalize().dot(_gsfN); if (q > best) { best = q; _gsfP.copy(_gsfB); } } }
+  _gsfS.subVectors(_gsfA, _gsfP).normalize();   // (inward, at the nozzle)
+  _gsfL.copy(_gsfH).addScaledVector(_gsfF, 0.1).addScaledVector(_gsfX, 0.035).addScaledVector(_gsfU, 0.115);
+  // the lens: across the jet, from up the tube, on the side her face is turned to
+  _gsfM.copy(_gsfP).addScaledVector(_gsfS, 0.075); gulletCurve.getPointAt(clamp((herM(GSF_T) - GSF_K) / GUL_LEN, 0.01, 0.99), _gsfB).lerp(_gsfL, 0.35); GSF.look.copy(_gsfB).lerp(_gsfM, 0.5); _gsfB.sub(_gsfM).normalize();   // (the lens from fixed things: the tube at her head's station, the nozzle; a third of her own face's place, so her flinch barely moves it)
+  _gsfE.copy(_gsfT).multiplyScalar(-1); _gsfZ.crossVectors(_gsfB, _gsfE); if (_gsfZ.lengthSq() < 1e-4) _gsfZ.copy(fr.gu); _gsfZ.normalize(); if (_gsfZ.dot(fr.gu) < 0) _gsfZ.multiplyScalar(-1);
+  { const mL = herM(GSF_T) - GSF_K - 0.13, th = 0.15; let mf = mL - 1.2, q1 = gulSqueezeAt(t, mL - 0.05);   // (the slam's ring comes down the tube behind the lens: the lens keeps 0.22 m ahead of it, in toward her)
+    for (let m = mL - 0.1; m > mL - 1.0; m -= 0.05) { const q0 = gulSqueezeAt(t, m); if (q0 > th && q1 <= th) { mf = m + 0.05 * (q0 - th) / Math.max(1e-6, q0 - q1); break; } q1 = q0; }
+    const dd = clamp(mL - mf - 0.22, 0.04, 0.4); GSF.d = dd; GSF.lens.copy(GSF.look).addScaledVector(_gsfE, dd).addScaledVector(_gsfZ, 0.26 + 0.12 * (1 - dd / 0.4)).addScaledVector(_gsfS, 0.05); }   // (as it comes, the lens swings round beside her)
+  GSF.up.subVectors(GSF.look, GSF.lens).normalize(); GSF.up.crossVectors(GSF.up, _gsfB).normalize(); if (GSF.up.dot(_gsfU) < 0) GSF.up.multiplyScalar(-1);
+  return true; }
+function gsfFrame(t) { if (!GSF_ON || !GSP.built) return;
+  if (!GSF.built) { GSF.built = true; const nodMat = new THREE.MeshPhongMaterial({ color: 0x7a463c, specular: 0x2a1410, shininess: 70 }), tipMat = new THREE.MeshPhongMaterial({ color: 0x3e2c1a, specular: 0x2a2414, shininess: 50 }); for (const m of [nodMat, tipMat]) xrHook(m);
+    const g = new THREE.SphereGeometry(1, 18, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = 0.85 + 0.28 * (0.5 + 0.5 * Math.sin(x * 4.7 + y * 3.1 + z * 5.3 + 2.2)) + 0.1 * Math.sin(x * 10 - z * 8); p.setXYZ(i, x * h * 1.3, Math.max(-0.2, y) * h * 0.66, z * h); } g.computeVertexNormals();
+    const nod = new THREE.Group(), body = new THREE.Mesh(g, nodMat); body.scale.setScalar(0.055); nod.add(body); const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.022, 0.05, 10, 1, true), tipMat); tip.position.y = 0.04; nod.add(tip);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.0128, 0.004, 6, 12), tipMat); lip.rotation.x = Math.PI / 2; lip.position.y = 0.025; tip.add(lip); nod.visible = false; nod.matrixAutoUpdate = false; noOutline.add(nod); GSF.nod = nod; GSF.tip = tip;
+    GSF.str = gspTube(GSF_NP, GSP_SIDES, gspMat({ col: 0x272010, em: 0x060504, spec: 0x6e6244, sh: 70, op: 0.95, ps1: 0x150d06 })); }
+  const a = t - GSF_T, on = escapeAt === null && a > -2.2 && a < 2.6 && gsfGeom(t); GSF.ok = on; GSF.nod.visible = on; GSF.str.visible = false; if (!on) return;
+  const e = sm(-0.95, -0.35, a) * (1 - sm(0.5, 0.75, a)), hd = sm(-0.24, 0, a), tl = sm(0.42, 0.68, a), sw = 1 + 0.32 * e + 0.05 * e * Math.sin(t * 17);
+  _gsfB.copy(_gsfL).sub(_gsfP); _gsfB.addScaledVector(_gsfS, -_gsfB.dot(_gsfS)).normalize(); _gsfZ.crossVectors(_gsfB, _gsfS);   // (its nozzle leans toward her)
+  _gsfMx.makeBasis(_gsfB, _gsfS, _gsfZ).setPosition(_gsfP.x + _gsfS.x * 0.006, _gsfP.y + _gsfS.y * 0.006, _gsfP.z + _gsfS.z * 0.006); GSF.nod.matrix.copy(_gsfMx).scale(_gsfA.set(sw, sw * (1 + 0.12 * e), sw)); GSF.tip.rotation.z = -0.7; GSF.nod.updateMatrixWorld(true);
+  _gsfM.set(0, 0.027, 0).applyMatrix4(GSF.tip.matrixWorld); if (gspCut(_gsfM) > -0.01) return;
+  if (a > 0) { const ci = BP.part.indexOf("head"); if (ci >= 0) for (let k = 0; k < GSP_RUNS; k++) gspRun(ci, _gsfL, a - 0.07 * k, 2.3 + 0.2 * k, 611 + k);
+    if (a < 0.9) for (let g = 0; g < 4; g++) gspSplash(_gsfL, _gsfF, GSF_T + g * 0.17, t, g ? 0.7 : 1.15, 620 + g); }
+  if (!(hd > tl)) return; const L = _gsfM.distanceTo(_gsfL); _gsfA.addVectors(_gsfM, _gsfL).multiplyScalar(0.5).addScaledVector(_gsfS, 0.06 * L); _gsfA.y -= 0.08 * L;
+  for (let i = 0; i < GSF_NP; i++) { const f = i / (GSF_NP - 1), s = tl + (hd - tl) * f, q = 1 - s, x = s * L, o = i * 3;
+    _gsfB.set(0, 0, 0).addScaledVector(_gsfM, q * q).addScaledVector(_gsfA, 2 * q * s).addScaledVector(_gsfL, s * s); GSF_C[o] = _gsfB.x; GSF_C[o + 1] = _gsfB.y; GSF_C[o + 2] = _gsfB.z;
+    const slug = Math.pow(0.5 + 0.5 * Math.sin(2 * Math.PI * (x - 1.6 * a) / 0.085), 2), df = (hd - s) * L, front = sm(0, 0.02, df) * (1 + 0.35 * (1 - sm(0.01, 0.05, df))), dt = tl > 0 ? (s - tl) * L : 1, neck = tl > 0 ? lerp(0.25 + 0.75 * Math.pow(Math.abs(Math.sin(Math.PI * x / 0.03)), 0.7), 1, sm(0.02, 0.13, dt)) * sm(0, 0.008, dt) : 1;
+    GSF_R[i] = 0.0092 * (0.62 + 0.8 * slug) * front * neck; }
+  gspWrite(GSF.str, GSF_C, GSF_R, GSF_NP, null); }
+try { window.__gsf = GSF; } catch (e) {}   // (probes)

@@ -201,6 +201,7 @@ const FACE_TRACK = [
   [T_FOLDS + 1.3, "pain", 0.2, 0.55],
   [T_RELIEF + 0.08, "gasping", 0.12, 0.5, { tear: 0.95 }],                // the walls go slack: air
   [T_RELIEF + 0.75, "reaching", 0.2, 0.55, { eyeY: 0.9, tear: 0.95 }],    // "…it stopped… go— GO—": back up the tube, hand over hand
+  ...(GSF_X > 0 ? [[GSF_T - 0.5, "alarm", 0.12, 0.5, { tear: 0.95 }], [GSF_T + 0.01, "wince", 0.12, 0.4, { jaw: 0, lidL: 1, lidR: 1, tear: 1, mouthSmile: -1, mouthWide: 0.15, cheek: 0.3, teeth: 0.35, snarl: 0.8, browSad: 0.8 }], [GSF_T + 0.78, "pain", 0.18, 0.5, { lidL: 0.9, lidR: 0.95, tear: 1 }]] : []),   // (parent, 15d GSF: the nozzle ahead of her swells; it spits in her face: eyes and mouth shut, teeth set; it stings)
   [T_SLAM - 0.02, "crushed", 0.06, 0.4, { jaw: 0.3 }],                     // the ring behind her slams down
   [T_SLAM + 0.3, "panic", 0.12, 0.5, { jaw: 0.8, tear: 1, eyeY: 0.7 }],
   [T_CHOKE - 0.02, "crushed", 0.1, 0.4, { lidL: 0.8, lidR: 0.85 }],        // it shuts on all of her

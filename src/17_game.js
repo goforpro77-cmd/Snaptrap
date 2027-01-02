@@ -229,7 +229,7 @@ const CUES = [
   [T_POCKET + 0.35, "squelch", 0.4], [T_POCKET + 0.6, "scrabble", 0.6], [T_POCKET + 1.0, "scrabble", 0.5], [T_POCKET + 1.35, "scrabble", 0.55], [ductBeatT(4) + 0.05, "drag", 0.7],
   [T_FOLDS + 0.1, "seep", 0.5], [T_FOLDS + 0.9, "seep", 0.4], [T_FOLDS + 1.5, "squelch", 0.35],
   // the relief: the walls let go (a long wet sigh), she scrabbles back up the tube, the ring slams down behind her
-  [T_RELIEF + 0.05, "seep", 0.55], [T_RELIEF + 0.4, "gurgle"], ...[0, 1, 2].map((i) => [T_RELIEF + 0.85 + i * (T_SLAM - 0.12 - T_RELIEF - 0.75) / 3, "scrabble", 0.45 + 0.08 * i]),
+  [T_RELIEF + 0.05, "seep", 0.55], [T_RELIEF + 0.4, "gurgle"], ...[0, 1, 2].map((i) => [T_RELIEF + 0.85 + i * (T_SLAM0 - 0.12 - T_RELIEF - 0.75) / 3, "scrabble", 0.45 + 0.08 * i]), ...(GSF_X > 0 ? [[GSF_T - 0.7, "gurgle", 0.7], [GSF_T - 0.22, "squirt", 0.9], [GSF_T + 0.02, "wetslap", 0.7], [GSF_T + 0.5, "drip", 0.5]] : []),
   [T_SLAM - 0.1, "peristalsis", 0.9], [T_SLAM, "clamp", 0.9], [T_SLAM + 0.08, "squelch", 0.6], [T_SLAM + 0.15, "drag", 0.6],
   [T_CHOKE - 0.1, "peristalsis", 0.8], [T_CHOKE, "clamp", 0.8], [T_CHOKE + 0.62, "clamp", 0.75],
   ...Array.from({ length: Math.max(0, Math.floor((T_UNCHOKE - 0.5 - (T_CHOKE + 1.0)) / 0.45)) }, (_, i) => [T_CHOKE + 1.0 + i * 0.45 + 0.1 * hash(i, 403), "creak", 0.28 + 0.12 * hash(i, 404)]),   // the long hold: only the flesh creaking
@@ -275,7 +275,7 @@ const INT_CUES = [
   [T_SNAP + 0.35, "cry", 2, "her"], [T_GULP + 0.12, "cry", 2, "her"], [T_THROAT + 1.4, "cry", 3, "her"], [T_THROAT + 2.6, "gasp", 0.6, "her"], [T_SQUEEZE + 0.35, "cry", 0, "her"],
   [T_SHOVE + 0.15, "cry", 3, "her"], [T_BRACE + 0.4, "cry", 3, "her"], [T_SLIP + 0.12, "cry", 2, "her"], [T_VALVE + 0.75, "cry", 3, "her"], [T_VALVE + 1.75, "cry", 0, "her"],
   [T_DUCT + 0.95, "gasp", 0.5, "her"], [T_POCKET + 0.75, "cry", 3, "her"], [ductBeatT(4) + 0.12, "cry", 2, "her"], [T_FOLDS + 0.6, "cry", 1, "her"],
-  [T_RELIEF + 0.15, "gasp", 0.9, "her"], [T_RELIEF + 0.62, "gasp", 0.7, "her"], [T_RELIEF + 1.05, "gasp", 0.6, "her"], [T_RELIEF + 1.35, "cry", 1, "her"],
+  [T_RELIEF + 0.15, "gasp", 0.9, "her"], [T_RELIEF + 0.62, "gasp", 0.7, "her"], [T_RELIEF + 1.05, "gasp", 0.6, "her"], [T_RELIEF + 1.35, "cry", 1, "her"], ...(GSF_X > 0 ? [[GSF_T - 0.45, "gasp", 0.6, "her"], [GSF_T + 0.8, "cry", 1, "her"]] : []),
   [T_SLAM, "slam", 0, "her"], [T_SLAM + 0.25, "cry", 2, "her"], [T_CHOKE + 0.25, "cry", 3, "her"],
   [T_UNCHOKE + 0.04, "gasp", 1, "her"], [T_UNCHOKE + 0.42, "gasp", 0.8, "her"], [T_CARDIA + 0.15, "cry", 1, "her"], [T_CARDIA + 1.6, "cry", 3, "her"],
   [T_SPHINCTER + 0.5, "cry", 0, "her"], [T_SPHINCTER + 1.9, "cry", 3, "her"], [T_FALL + 0.02, "cry", 2, "her"], [tsto(T_SPLASH, 0.35), "gasp", 1, "her"], [tsto(T_SPLASH, 0.8), "gasp", 0.7, "her"],
@@ -646,7 +646,7 @@ function frameBody(now, force) {
   post.uniforms.time.value = real;
   if (GSQ_ON) gsqFrame(GSQ_T !== null ? GSQ_T : t);   // (round 14b, 12a6: her squash under the gullet's rings; uniforms only)
   const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
-  if (GUL_SPRAY) gulSprayFrame(t);   // (gul18 r2, 15d: the gullet's acid nozzles, after the X-ray uniforms (a stream hides with its cut-away nozzle); off: nothing built)
+  if (GUL_SPRAY) { gulSprayFrame(t); gsfFrame(t); }   // (gul18 r2, 15d: the gullet's acid nozzles, after the X-ray uniforms (a stream hides with its cut-away nozzle); off: nothing built)
   gutLookFrame(t, xrMode);   // (round 15, 12d1: the gut's look: its lights, the acid, the walls' uniforms, the post grade)
   herBoldFrame(t);   // (round 16, b16h: her rim / fill / mucus coat and the 80s grade; uniforms only)
   boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)

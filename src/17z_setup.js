@@ -76,6 +76,8 @@ const SETUP_LIST = [
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-gulclamp", "Gullet clamp", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
+  ["snaptrap-glide-safe", "Slam to choke: cut, not a glide through the wall", [["on", "On"], ["off", "Off"]], "Camera"],
+  ["snaptrap-gulspray-face", "Gullet: a nozzle spits in her face (closeup)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-gulspray", "Gullet acid spray (wrack)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sleeve", "Gullet sleeve (needs Gullet waves: Classic)", [["off", "Off"], ["on", "On"]], "Throat and gullet"],
   ["snaptrap-wave", "Wave shape", [["deep", "Deep"], ["lobes", "Lobes"], ["classic", "Classic"]], "Throat and gullet"],

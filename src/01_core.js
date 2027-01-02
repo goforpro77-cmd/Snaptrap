@@ -189,11 +189,15 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8 + 
       //             longer at its start; the third wave lands on her 1.5 s later in it, so the section opens on the held tube between waves
       PERI_FX = PERI_ON && (() => { try { return localStorage.getItem("snaptrap-peri-folds") !== "classic"; } catch (e) { return true; } })() ? 1.5 : 0,
       PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX + PERI_FX,
-      THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
+      //   GSF_X     (parent, 15d: a nozzle spits in her face; localStorage snaptrap-gulspray-face, on by default, under the peri / wrack gullet with
+      //             its acid spray on) 2.2 s more of the false relief, after her crawl back up: the nozzle over her swells and spits (GSF_T), she
+      //             flinches, and then the slam comes (T_SLAM and everything after it carry it). T_SLAM0: when the slam came without it
+      GSF_X = (() => { try { const g = localStorage.getItem("snaptrap-bold-gul"); return g !== "bold" && g !== "classic" && localStorage.getItem("snaptrap-gulspray") !== "off" && localStorage.getItem("snaptrap-gulspray-face") !== "off" ? 2.2 : 0; } catch (e) { return 2.2; } })(),
+      THROAT_X = 3.8, RELIEF_X = 1.8 + GSF_X, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
       T_SQUEEZE = 21.55 + OPEN_S + GULP_X + THROAT_X, T_SHOVE = 23.1 + OPEN_S + GULP_X + THROAT_X, T_BRACE = 24.3 + OPEN_S + GULP_X + THROAT_X, T_SLIP = 25.4 + OPEN_S + GULP_X + THROAT_X,
       T_VALVE = 26.6 + OPEN_S + GULP_X + THROAT_X, T_DUCT = 29.0 + OPEN_S + GULP_X + THROAT_X + PERI_BX, T_POCKET = 30.6 + OPEN_S + GULP_X + THROAT_X + PERI_BX, T_FOLDS = 32.4 + OPEN_S + GULP_X + THROAT_X + PERI_X, T_RELIEF = 33.8 + OPEN_S + GULP_X + THROAT_X + PERI_X,
       T_CHOKE = 34.2 + OPEN_S + GULP_X + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + OPEN_S + GULP_X + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
-      T_SLAM = T_RELIEF + RELIEF_X - 0.1, T_UNCHOKE = T_CHOKE + 1.3 + CHOKE_X,   // the ring that ends the relief slams down behind her; the choke lets go
+      T_SLAM = T_RELIEF + RELIEF_X - 0.1, T_SLAM0 = T_SLAM - GSF_X, GSF_T = T_SLAM0 + 0.3, T_UNCHOKE = T_CHOKE + 1.3 + CHOKE_X,   // the ring that ends the relief slams down behind her; the choke lets go
       // from the second mouth on, everything is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus the pacing above
       LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X + OPEN_S + GULP_X,   // (open20: + OPEN_X, so the second mouth and everything after it carry the opening's insert; LAB_X is only ever a shift)
       //   EXIT_X    (round 18, sph18, "Grip: slam" only) the cardia's exit, inserted at the old drop (T_EXIT): she is wedged at the waist in
@@ -374,7 +378,7 @@ const BARKS = [
   [T_BRACE + 0.2, T_BRACE + 0.75, "Up— get UP— get UP—"], [T_SLIP + 0.02, T_SLIP + 0.5, "No— no no NO—"],
   [T_VALVE + 0.15, T_VALVE + 0.5, "*nngh—*"], [T_VALVE + 1.55, T_VALVE + 1.85, "*hhh—*"], [T_DUCT + 0.35, T_DUCT + 0.95, "Where is it taking me— WHERE—"],
   [T_POCKET + 0.35, T_POCKET + 0.9, "What— what's IN there—"], [T_POCKET + 1.1, T_POCKET + 1.5, "No— hold— HOLD—"], [T_FOLDS + 0.5, T_FOLDS + 1.1, "…it burns… why does it burn…"],
-  [T_RELIEF + 0.3, T_RELIEF + 0.65, "*hhah— hhah—*"], [T_RELIEF + 0.8, T_SLAM - 0.2, "…it stopped… go— GO—"], [T_SLAM + 0.05, T_SLAM + 0.35, "*hk—*"],
+  [T_RELIEF + 0.3, T_RELIEF + 0.65, "*hhah— hhah—*"], [T_RELIEF + 0.8, T_SLAM0 - 0.2, "…it stopped… go— GO—"], ...(GSF_X > 0 ? [[GSF_T + 0.78, GSF_T + 1.7, "AGH— it's in my eyes—"]] : []), [T_SLAM + 0.05, T_SLAM + 0.35, "*hk—*"],
   [T_CHOKE + 0.2, T_CHOKE + 0.5, "*glk—*"], [T_UNCHOKE + 0.05, T_UNCHOKE + 0.5, "*gasp*— let me— let me GO—"],
   [T_CARDIA + 0.75, T_CARDIA + 1.05, "*nnngh—*"], [T_SPHINCTER - 0.4, T_SPHINCTER - 0.22, "*hah—*"],
   [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"],

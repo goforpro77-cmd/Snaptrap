@@ -660,8 +660,8 @@ function corkAt(t) { if (t < CHEW_MK[0]) return 0; let s = 0; for (let i = 0; i 
 const reliefSlack = (t) => sm(T_RELIEF - 0.1, T_RELIEF + 0.35, t) * (1 - sm(T_SLAM - 0.08, T_SLAM, t));
 const reliefSt = (t) => sm(T_RELIEF - 0.1, T_RELIEF + 0.25, t) * (1 - sm(T_SLAM + 0.05, T_SLAM + 0.3, t));
 const RELIEF_BACK = 0.2;                                                    // how far she gets back up the tube (m), hand over hand, three pulls
-function reliefM(t) { if (t < T_RELIEF) return 0; const u = sm(T_RELIEF + 0.75, T_SLAM - 0.12, t), st = u - 0.9 * Math.sin(6 * Math.PI * u) / (6 * Math.PI);
-  return -RELIEF_BACK * st + RELIEF_BACK * yank(T_SLAM - 0.03, 0.3, t); }   // (driven on down the tube by the slam: most of it in the first 0.1 s)
+function reliefM(t) { if (t < T_RELIEF) return 0; const u = sm(T_RELIEF + 0.75, T_SLAM0 - 0.12, t), st = u - 0.9 * Math.sin(6 * Math.PI * u) / (6 * Math.PI);
+  return -RELIEF_BACK * st + (GSF_X > 0 ? 0.05 * sm(GSF_T + 0.02, GSF_T + 0.3, t) : 0) + RELIEF_BACK * yank(T_SLAM - 0.03, 0.3, t); }   // (driven on down the tube by the slam: most of it in the first 0.1 s)
 /* round 7, THE SLAM (end of the false relief): the ring behind her and the walls round her smash onto her. slamSt 0..1: an accelerating
    attack over SLAM_IN (fastest on the impact, T_SLAM, which the thud, the black cut and the hit-stop land on), a grinding hold, then it
    eases into the choke (which takes over the clamp). slamHit the impact itself (her flinch); slamGrind a -1..1 shudder in the hold (the
@@ -889,13 +889,16 @@ function gulletStages(P, t, o) {
   // behind her (T_SLAM) knocks her flat and the arms are dragged back up over her head as it drives her on
   const rl = reliefSt(t);
   if (rl > 0) {
-    const R0 = T_RELIEF, gp = sm(R0, R0 + 0.25, t) * (1 - sm(R0 + 0.8, R0 + 1.1, t)), u = sm(R0 + 0.75, T_SLAM - 0.12, t), cw = sm(R0 + 0.6, R0 + 0.85, t) * (1 - sm(T_SLAM - 0.1, T_SLAM + 0.05, t));
+    const R0 = T_RELIEF, gp = sm(R0, R0 + 0.25, t) * (1 - sm(R0 + 0.8, R0 + 1.1, t)), u = sm(R0 + 0.75, T_SLAM0 - 0.12, t), cw = sm(R0 + 0.6, R0 + 0.85, t) * (1 - sm(T_SLAM - 0.1, T_SLAM + 0.05, t));
     const ph = 6 * Math.PI * u, hL = Math.max(0, Math.sin(ph)), hR = Math.max(0, -Math.sin(ph)), heave = Math.sin(gPh(t) * 7.5);
     P.lSh = [lerp(P.lSh[0], lerp(-1.2, -2.75 + 0.95 * hL, cw), rl), lerp(P.lSh[1], lerp(0.5, 0.35, cw), rl)]; P.rSh = [lerp(P.rSh[0], lerp(-1.1, -2.75 + 0.95 * hR, cw), rl), lerp(P.rSh[1], lerp(-0.5, -0.35, cw), rl)];
     P.lEl = lerp(P.lEl, lerp(-1.0, -0.3 - 0.9 * hL, cw), rl); P.rEl = lerp(P.rEl, lerp(-1.0, -0.3 - 0.9 * hR, cw), rl);
     P.lHip = lerp(P.lHip, -0.35 - 0.35 * cw * hR, rl); P.rHip = lerp(P.rHip, -0.35 - 0.35 * cw * hL, rl); P.lKnee = lerp(P.lKnee, 0.5 + 0.7 * cw * hR, rl); P.rKnee = lerp(P.rKnee, 0.5 + 0.7 * cw * hL, rl);   // knees pushing her up after each hand
     P.headX = lerp(P.headX, lerp(-0.85 + 0.05 * heave, -0.95, cw), rl); P.mouth = lerp(P.mouth, lerp(0.6 + 0.4 * gp, 0.55 + 0.2 * Math.abs(heave), cw), rl);
     P.squint = lerp(P.squint, 0.15 + 0.25 * cw, rl); P.spine = lerp(P.spine, -0.18 * gp - 0.06 * heave * (1 - cw), rl);
+    if (GSF_X > 0) { const fl = sm(GSF_T, GSF_T + 0.1, t) * (1 - 0.45 * sm(GSF_T + 0.5, GSF_T + 1.2, t)) * rl;   // (the spit in her face: her head snaps aside and down, her mouth shuts, her hands come in)
+      P.headX = lerp(P.headX, -0.9, fl); P.headY = lerp(P.headY || 0, 0.3, fl); P.mouth = lerp(P.mouth, 0.06, fl); P.squint = lerp(P.squint, 1, fl);
+      P.lSh = [lerp(P.lSh[0], -1.95, 0.8 * fl), P.lSh[1]]; P.rSh = [lerp(P.rSh[0], -2.05, 0.8 * fl), P.rSh[1]]; P.lEl = lerp(P.lEl, -1.85, 0.8 * fl); P.rEl = lerp(P.rEl, -1.7, 0.8 * fl); }
   }
   // the slam (round 7): the walls smash onto her mid-crawl. The breath is driven out of her, her arms (up the tube, reaching) are jolted in
   // and pinned together over her head, her head snapped down, back curled, knees forced up and together; her trunk crushed (sqS / sqP).
